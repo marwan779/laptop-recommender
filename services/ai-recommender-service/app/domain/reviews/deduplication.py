@@ -11,6 +11,7 @@ import re
 from collections import Counter, defaultdict
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from app.domain.enrichment.scoring import MAX_REVIEW_BULLETS, dedupe_and_cap_bullets
 from app.domain.reviews.source_filter import (
     is_relevant_community_post,
     is_relevant_editorial_review,
@@ -685,10 +686,22 @@ def audit_and_deduplicate_payload(
         missing_aspects_overall = [a for a in CRITICAL_ASPECTS if a not in all_aspects_covered]
         missing_aspects_scraped = [a for a in CRITICAL_ASPECTS if a not in scraped_aspects_covered]
 
-        clean_pros_en = [c["text"] for c in tagged_chunks if c["source_type"] == "synthesized_profile" and c["polarity"] == "pro" and c.get("lang") == "en"]
-        clean_pros_ar = [c["text"] for c in tagged_chunks if c["source_type"] == "synthesized_profile" and c["polarity"] == "pro" and c.get("lang") == "ar"]
-        clean_cons_en = [c["text"] for c in tagged_chunks if c["source_type"] == "synthesized_profile" and c["polarity"] == "con" and c.get("lang") == "en"]
-        clean_cons_ar = [c["text"] for c in tagged_chunks if c["source_type"] == "synthesized_profile" and c["polarity"] == "con" and c.get("lang") == "ar"]
+        clean_pros_en = dedupe_and_cap_bullets(
+            [c["text"] for c in tagged_chunks if c["source_type"] == "synthesized_profile" and c["polarity"] == "pro" and c.get("lang") == "en"],
+            max_items=MAX_REVIEW_BULLETS,
+        )
+        clean_pros_ar = dedupe_and_cap_bullets(
+            [c["text"] for c in tagged_chunks if c["source_type"] == "synthesized_profile" and c["polarity"] == "pro" and c.get("lang") == "ar"],
+            max_items=MAX_REVIEW_BULLETS,
+        )
+        clean_cons_en = dedupe_and_cap_bullets(
+            [c["text"] for c in tagged_chunks if c["source_type"] == "synthesized_profile" and c["polarity"] == "con" and c.get("lang") == "en"],
+            max_items=MAX_REVIEW_BULLETS,
+        )
+        clean_cons_ar = dedupe_and_cap_bullets(
+            [c["text"] for c in tagged_chunks if c["source_type"] == "synthesized_profile" and c["polarity"] == "con" and c.get("lang") == "ar"],
+            max_items=MAX_REVIEW_BULLETS,
+        )
 
         balance_gaps = _build_balance_gaps(
             scraped_doc_count=scraped_doc_count,

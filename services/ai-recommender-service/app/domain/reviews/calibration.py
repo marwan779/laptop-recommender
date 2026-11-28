@@ -3,13 +3,48 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 _BASELINE_ASPECT_RE = re.compile(
     r"Thermals:\s*([\d.]+)/100,\s*Fan Noise/Acoustics:\s*([\d.]+)/100,\s*"
     r"Chassis Build & Hinges:\s*([\d.]+)/100,\s*Keyboard & Trackpad:\s*([\d.]+)/100,\s*"
     r"Real Battery & Reliability:\s*([\d.]+)/100"
 )
+_NEGATED_METAL_RE = re.compile(
+    r"(?i)\b(?:not|no|non[-\s]?|rather\s+than|instead\s+of|unlike|without|than)\s+"
+    r"(?:an?\s+|all[-\s]?)?(?:metal|alumin(?:um|ium)|magnesium|alloy)\b"
+)
+_POSITIVE_METAL_RE = re.compile(r"(?i)\b(?:metal|alumin(?:um|ium)|magnesium|alloy)\b")
+_PLASTIC_CHASSIS_RE = re.compile(
+    r"(?i)\b(?:all[-\s]?plastic|fully\s+plastic|entirely\s+plastic|mostly\s+plastic|"
+    r"plastic\s+(?:chassis|build|body|frame|lid|deck|shell|construction)|polycarbonate)\b|بلاستيك"
+)
+_FLEX_WOBBLE_RE = re.compile(
+    r"(?i)\b(?:flex|flexing|wobble|wobbly|creak|creaking|flimsy|weak\s+hinges?)\b|مرونة|اهتزاز|مفصلات\s+ضعيفة"
+)
+_MIL_STD_RE = re.compile(r"(?i)\bmil[-\s]?std(?:[-\s]?810[gh])?\b")
+
+
+def has_positive_metal_mention(text: str) -> bool:
+    """Return True when `text` mentions metal/aluminum/alloy outside negation or comparison."""
+    cleaned = _NEGATED_METAL_RE.sub(" ", str(text or ""))
+    return bool(_POSITIVE_METAL_RE.search(cleaned))
+
+
+def has_plastic_build_complaint(cons: Optional[Sequence[str]]) -> bool:
+    """Return True when cons complain of a plastic build with flex/wobble or negated metal."""
+    if not cons:
+        return False
+    joined = " ".join(str(c) for c in cons if c).strip()
+    if not joined or not _PLASTIC_CHASSIS_RE.search(joined):
+        return False
+    low = joined.lower()
+    return bool(
+        _FLEX_WOBBLE_RE.search(joined)
+        or _NEGATED_METAL_RE.search(joined)
+        or "all-plastic" in low
+        or "fully plastic" in low
+    )
 
 
 def _extract_baseline_aspects(prof: Dict[str, Any], fallback_aspects: Dict[str, Any]) -> Dict[str, float]:
@@ -39,6 +74,10 @@ def _recalibrate_item(
     base_aspects: Dict[str, float],
     cat_map: Dict[str, Any],
     item_specs: Optional[Dict[str, Any]] = None,
+    *,
+    pros_en: Optional[Sequence[str]] = None,
+    cons_en: Optional[Sequence[str]] = None,
+    cons_ar: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
     primary_lap = cat_map.get(primary_cid) if primary_cid else None
     if not primary_lap:
@@ -92,11 +131,27 @@ def _recalibrate_item(
     build = stretch(base_aspects.get("build_and_hinges_score", 78.0))
     kb = stretch(base_aspects.get("keyboard_and_trackpad_score", 78.0))
 
-    # 2. Differentiate Build & Hinges by actual chassis material & convertible/budget class
-    if "Metal" in chassis_tier or any(k in fam_low for k in ["prestige", "zenbook", "proart", "zephyrus", "legion pro", "strix scar", "omnibook", "yoga", "thinkpad", "latitude"]):
+    # 2. Differentiate Build & Hinges by actual chassis material & review evidence
+    cons_texts = [str(c) for c in (*(cons_en or ()), *(cons_ar or ())) if c]
+    pros_texts = [str(p) for p in (pros_en or ()) if p]
+    plastic_complaint = has_plastic_build_complaint(cons_texts)
+    chassis_is_metal = has_positive_metal_mention(chassis_tier)
+    has_positive_metal_in_pros = any(has_positive_metal_mention(p) for p in pros_texts)
+    has_mil_std_in_pros = any(_MIL_STD_RE.search(p) for p in pros_texts)
+
+    if plastic_complaint:
+        # Explicit plastic + flex/wobble or negated-metal cons forbid jumping to metal-tier 89.0
+        build = min(build, 71.5)
+    elif chassis_is_metal or any(
+        k in fam_low
+        for k in ["prestige", "zenbook", "proart", "zephyrus", "legion pro", "strix scar", "omnibook", "yoga", "thinkpad", "latitude"]
+    ):
         build = max(build, 84.5 if "omnibook" in fam_low or "latitude" in fam_low else 89.0)
     elif any(k in fam_low for k in ["flex", "victus", "15-fd", "15-fc", "255 g", "250 g", "aspire", "modern", "ideapad 1", "ideapad 3"]):
         build = min(build, 71.5)
+    elif has_positive_metal_in_pros and has_mil_std_in_pros:
+        # Hybrid metal-lid + MIL-STD-810H (e.g., ASUS TUF) without plastic-flex cons
+        build = max(build, 78.0)
 
     # 3. Anchor Real Battery Run-Time to actual estimated battery endurance & HX/dGPU power draw
     raw_batt_score = 38.0 + (batt_hrs - 2.5) * 7.2

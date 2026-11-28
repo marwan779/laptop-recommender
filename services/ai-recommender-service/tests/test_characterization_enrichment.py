@@ -21,8 +21,11 @@ from app.domain.enrichment.chunking import (
 )
 from app.domain.enrichment.models import ASPECT_KEYS
 from app.domain.enrichment.scoring import (
+    MAX_REVIEW_BULLETS,
+    _build_llm_messages,
     _build_synthesized_texts,
     _finalize_profile_with_recalibration,
+    dedupe_and_cap_bullets,
     is_valid_nlp_profile,
     validate_enriched_profile,
 )
@@ -799,3 +802,147 @@ def test_embedded_item_specs_take_precedence_over_stale_catalog_entry() -> None:
     recal = cre._recalibrate_item(ident, ["new-unseen-sku"], "new-unseen-sku", dict(BASE), stale_cat, item_specs=live_specs)
     recal_no_cat = cre._recalibrate_item(ident, ["new-unseen-sku"], "new-unseen-sku", dict(BASE), {}, item_specs=live_specs)
     assert recal == recal_no_cat
+
+
+def test_dedupe_and_cap_bullets_enforces_case_insensitive_dedup_and_max_5() -> None:
+    assert MAX_REVIEW_BULLETS == 5
+    raw = [
+        "  Strong cooling under load  ",
+        "strong cooling under load",
+        "Sturdy metal hinges",
+        "STURDY   METAL   HINGES",
+        "Quiet fans in balanced mode",
+        "Comfortable keyboard travel",
+        "Smooth glass trackpad",
+        "Clear stereo speakers",
+    ]
+    cleaned = dedupe_and_cap_bullets(raw, max_items=MAX_REVIEW_BULLETS)
+    assert cleaned == [
+        "Strong cooling under load",
+        "Sturdy metal hinges",
+        "Quiet fans in balanced mode",
+        "Comfortable keyboard travel",
+        "Smooth glass trackpad",
+    ]
+
+    prof = _finalize_profile_with_recalibration(
+        item=_item(),
+        base_aspects=dict(BASE),
+        pros_en=raw,
+        pros_ar=[
+            "نظام تبريد ممتاز يحافظ على حرارة مستقرة",
+            "نظام تبريد ممتاز   يحافظ على حرارة مستقرة",
+            "جودة بناء معدنية متينة ومفصلات ثابتة",
+            "كيبورد مريح للكتابة الطويلة والاستخدام اليومي",
+            "لوحة لمس زجاجية سلسة ودقيقة الاستجابة",
+            "صوت سماعات واضح ومتوازن في الاستخدام اليومي",
+            "ميزة إضافية سابعة يجب قصها",
+        ],
+        cons_en=raw,
+        cons_ar=[
+            "صوت المراوح مرتفع في وضع الأداء الأقصى",
+            "صوت المراوح مرتفع في وضع الأداء الأقصى",
+            "عمر البطارية خارج الشاحن متوسط نسبياً",
+            "وزن الجهاز ثقيل قليلاً عند التنقل اليومي",
+            "حجم الشاحن كبير نسبياً أثناء السفر",
+            "سطح الهيكل يظهر عليه أثر البصمات بسهولة",
+            "عيب إضافي سابع يجب قصه",
+        ],
+        evidence_count=4,
+        cat_map=None,
+    )
+    for field in ("pros_en", "pros_ar", "cons_en", "cons_ar"):
+        assert len(prof[field]) <= 5
+        folded = [s.casefold() for s in prof[field]]
+        assert len(folded) == len(set(folded))
+
+    calls: List[str] = []
+    llm_out = _valid_profile()
+    llm_out["pros_en"] = [
+        "Consistent vapor chamber cooling performance",
+        "consistent vapor chamber cooling performance",
+        "Rigid lid and sturdy display hinges",
+        "Tactile keyboard with crisp key travel",
+        "Smooth responsive glass touchpad surface",
+        "Balanced stereo speaker clarity",
+        "Extra seventh point that must be capped",
+    ]
+    prof_llm, _ = enrich_chassis_with_fallback(
+        item=_item(),
+        cat_map=None,
+        evidence_pack=_evidence_pack(),
+        primary_model="primary-model",
+        llm_caller=_fake_caller_factory([llm_out], calls),
+    )
+    assert len(prof_llm["pros_en"]) == 5
+    assert "Extra seventh point that must be capped" not in prof_llm["pros_en"]
+
+
+def test_build_llm_messages_enforces_chassis_only_rules_and_excludes_variant_specs() -> None:
+    msgs = _build_llm_messages(_item(), _evidence_pack())
+    system_msg = msgs[0]["content"]
+    user_msg = msgs[1]["content"]
+
+    assert "MAXIMUM 5" in system_msg
+    assert "3 to 5" in system_msg
+    for required_term in ("CPU", "GPU", "VRAM", "RAM", "SSD", "OLED", "IPS", "nits", "thermals", "acoustics", "hinges", "keyboard"):
+        assert required_term.lower() in system_msg.lower()
+
+    assert "MAX 5" in user_msg
+    for leaked_variant in ("Intel Core i9-13980HX", "NVIDIA RTX 4090", "Mini LED"):
+        assert leaked_variant not in user_msg
+
+
+def test_plastic_loq_with_negated_metal_cons_never_gets_89_and_scores_below_tuf() -> None:
+    assert cre.has_positive_metal_mention("Plastic chassis feels less premium than metal") is False
+    assert cre.has_positive_metal_mention("plastic rather than metal") is False
+    assert cre.has_positive_metal_mention("not metal") is False
+    assert cre.has_positive_metal_mention("instead of metal") is False
+    assert cre.has_positive_metal_mention("no metal") is False
+    assert cre.has_positive_metal_mention("Aluminum lid with MIL-STD-810H durability") is True
+
+    loq_specs = _format_a_specs_envelope()
+    loq_specs["derived_metrics"]["longevity"]["chassis_tier"] = "Metal / Reinforced Alloy"
+    loq_item = {
+        "chassis_key": "lenovo:loq:15irx9",
+        "primary_canonical_id": "loq-sku-1",
+        "matched_canonical_ids": ["loq-sku-1"],
+        "identity": {"brand": "Lenovo", "laptop_family": "LOQ", "laptop_model": "15IRX9"},
+        "specs": loq_specs,
+    }
+    loq_prof = rre._finalize_profile_with_recalibration(
+        item=loq_item,
+        base_aspects=dict(BASE),
+        pros_en=["Consistent thermal performance under gaming loads", "Comfortable keyboard layout for typing"],
+        pros_ar=["أداء تبريد مستقر تحت ضغط الألعاب", "كيبورد مريح للكتابة والاستخدام اليومي"],
+        cons_en=["Plastic chassis feels less premium than metal, noticeable flex and hinge wobble"],
+        cons_ar=["شاسيه بلاستيكي يظهر مرونة ملحوظة واهتزازاً في المفصلات مقارنة بالمعدن"],
+        evidence_count=5,
+        cat_map=None,
+    )
+
+    tuf_specs = _format_a_specs_envelope()
+    tuf_specs["derived_metrics"]["longevity"]["chassis_tier"] = "MIL-STD / High-Grade PC-ABS"
+    tuf_item = {
+        "chassis_key": "asus:tuf:a15",
+        "primary_canonical_id": "tuf-sku-1",
+        "matched_canonical_ids": ["tuf-sku-1"],
+        "identity": {"brand": "Asus", "laptop_family": "TUF Gaming", "laptop_model": "A15"},
+        "specs": tuf_specs,
+    }
+    tuf_prof = rre._finalize_profile_with_recalibration(
+        item=tuf_item,
+        base_aspects=dict(BASE),
+        pros_en=["Aluminum lid with MIL-STD-810H certified durability", "Sturdy chassis hinges"],
+        pros_ar=["غطاء ألومنيوم متين بشهادة التحمل العسكري", "مفصلات قوية وثابتة مع الاستخدام"],
+        cons_en=["Loud fan noise under sustained turbo loads", "Heavy power adapter for travel"],
+        cons_ar=["صوت المراوح مرتفع في وضع الأداء الأقصى", "حجم الشاحن ثقيل نسبياً عند السفر"],
+        evidence_count=5,
+        cat_map=None,
+    )
+
+    loq_build = loq_prof["aspect_scores"]["build_and_hinges_score"]
+    tuf_build = tuf_prof["aspect_scores"]["build_and_hinges_score"]
+    assert loq_build != 89.0
+    assert loq_build <= 71.5
+    assert loq_build < tuf_build

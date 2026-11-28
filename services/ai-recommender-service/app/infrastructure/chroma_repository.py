@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from app.domain.enrichment.scoring import MAX_REVIEW_BULLETS, dedupe_and_cap_bullets
 from app.infrastructure.jina_embedder import JinaV3EmbeddingFunction
 from app.infrastructure.protocols import IReviewsVectorStore
 
@@ -93,10 +94,22 @@ class ChromaReviewsRepository(IReviewsVectorStore):
                     if c.get("source_type") == "scraped_editorial" and c.get("polarity") == "con"
                 ]
 
-                pros_ar_list = list(clean_lists.get("pros_ar", []))
-                cons_ar_list = list(clean_lists.get("cons_ar", []))
-                pros_en_list = list(dict.fromkeys(list(clean_lists.get("pros_en", [])) + ed_pros))
-                cons_en_list = list(dict.fromkeys(list(clean_lists.get("cons_en", [])) + ed_cons))
+                pros_ar_list = dedupe_and_cap_bullets(
+                    clean_lists.get("pros_ar", []),
+                    max_items=MAX_REVIEW_BULLETS,
+                )
+                cons_ar_list = dedupe_and_cap_bullets(
+                    clean_lists.get("cons_ar", []),
+                    max_items=MAX_REVIEW_BULLETS,
+                )
+                pros_en_list = dedupe_and_cap_bullets(
+                    list(clean_lists.get("pros_en", [])) + ed_pros,
+                    max_items=MAX_REVIEW_BULLETS,
+                )
+                cons_en_list = dedupe_and_cap_bullets(
+                    list(clean_lists.get("cons_en", [])) + ed_cons,
+                    max_items=MAX_REVIEW_BULLETS,
+                )
 
                 prof_summary = {
                     "community_nlp_score": comm_score,
@@ -121,10 +134,34 @@ class ChromaReviewsRepository(IReviewsVectorStore):
         else:
             for item in data.get("laptops", []):
                 ckey = item["chassis_key"]
-                prof = item.get("nlp_review_profile", {})
+                raw_prof = item.get("nlp_review_profile", {})
                 cids_list = self._resolve_canonical_ids(item)
                 brand = item.get("identity", {}).get("brand", "") or ""
-                comm_score = float(prof.get("community_nlp_score", 75.0))
+                comm_score = float(raw_prof.get("community_nlp_score", 75.0))
+
+                sanitized_pros_ar = dedupe_and_cap_bullets(
+                    raw_prof.get("pros_ar", []),
+                    max_items=MAX_REVIEW_BULLETS,
+                )
+                sanitized_pros_en = dedupe_and_cap_bullets(
+                    raw_prof.get("pros_en", []),
+                    max_items=MAX_REVIEW_BULLETS,
+                )
+                sanitized_cons_ar = dedupe_and_cap_bullets(
+                    raw_prof.get("cons_ar", []),
+                    max_items=MAX_REVIEW_BULLETS,
+                )
+                sanitized_cons_en = dedupe_and_cap_bullets(
+                    raw_prof.get("cons_en", []),
+                    max_items=MAX_REVIEW_BULLETS,
+                )
+                prof = {
+                    **raw_prof,
+                    "pros_ar": sanitized_pros_ar,
+                    "pros_en": sanitized_pros_en,
+                    "cons_ar": sanitized_cons_ar,
+                    "cons_en": sanitized_cons_en,
+                }
 
                 for cid in cids_list:
                     db_update_payload[cid] = prof
@@ -134,30 +171,30 @@ class ChromaReviewsRepository(IReviewsVectorStore):
                         "brand": brand,
                         "cids": list(cids_list),
                         "scores": [comm_score],
-                        "pros_ar": list(prof.get("pros_ar", [])),
-                        "pros_en": list(prof.get("pros_en", [])),
-                        "cons_ar": list(prof.get("cons_ar", [])),
-                        "cons_en": list(prof.get("cons_en", [])),
+                        "pros_ar": list(sanitized_pros_ar),
+                        "pros_en": list(sanitized_pros_en),
+                        "cons_ar": list(sanitized_cons_ar),
+                        "cons_en": list(sanitized_cons_en),
                     }
                 else:
                     entry = merged_by_ckey[ckey]
                     entry["cids"].extend(cids_list)
                     entry["scores"].append(comm_score)
-                    entry["pros_ar"].extend(prof.get("pros_ar", []))
-                    entry["pros_en"].extend(prof.get("pros_en", []))
-                    entry["cons_ar"].extend(prof.get("cons_ar", []))
-                    entry["cons_en"].extend(prof.get("cons_en", []))
+                    entry["pros_ar"].extend(sanitized_pros_ar)
+                    entry["pros_en"].extend(sanitized_pros_en)
+                    entry["cons_ar"].extend(sanitized_cons_ar)
+                    entry["cons_en"].extend(sanitized_cons_en)
 
         records_by_id: Dict[str, tuple] = {}
         for ckey, entry in merged_by_ckey.items():
             cids_csv = ",".join(dict.fromkeys(c for c in entry["cids"] if c))
             avg_score = round(sum(entry["scores"]) / len(entry["scores"]), 2)
 
-            # Preserve order while deduplicating sentences across merged duplicate chassis entries
-            pros_ar_u = list(dict.fromkeys(s.strip() for s in entry["pros_ar"] if s and s.strip()))
-            pros_en_u = list(dict.fromkeys(s.strip() for s in entry["pros_en"] if s and s.strip()))
-            cons_ar_u = list(dict.fromkeys(s.strip() for s in entry["cons_ar"] if s and s.strip()))
-            cons_en_u = list(dict.fromkeys(s.strip() for s in entry["cons_en"] if s and s.strip()))
+            # Preserve order while deduplicating case-insensitively and capping merged chassis bullets
+            pros_ar_u = dedupe_and_cap_bullets(entry["pros_ar"], max_items=MAX_REVIEW_BULLETS)
+            pros_en_u = dedupe_and_cap_bullets(entry["pros_en"], max_items=MAX_REVIEW_BULLETS)
+            cons_ar_u = dedupe_and_cap_bullets(entry["cons_ar"], max_items=MAX_REVIEW_BULLETS)
+            cons_en_u = dedupe_and_cap_bullets(entry["cons_en"], max_items=MAX_REVIEW_BULLETS)
 
             pros_text = " | ".join(pros_ar_u + pros_en_u)
             if pros_text:

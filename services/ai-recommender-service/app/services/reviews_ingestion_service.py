@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from app.domain.enrichment.chunking import detect_reviews_format
+from app.domain.enrichment.scoring import MAX_REVIEW_BULLETS, dedupe_and_cap_bullets
 from app.domain.reviews.calibration import _extract_baseline_aspects, _recalibrate_item
 from app.infrastructure.chroma_repository import (
     CHROMA_DEFAULT_DIR,
@@ -135,6 +136,22 @@ class ReviewsIngestionService:
                 cids = item.get("matched_canonical_ids", [])
                 base_asp = baseline_by_ckey.get(ck) or item.get("aspect_scores") or {}
                 item_specs = item.get("specs") if isinstance(item.get("specs"), dict) else None
+                clean_lists = item.get("clean_profile_lists", {})
+                ed_pros = [c["text"] for c in item.get("deduplicated_chunks", []) if c.get("source_type") == "scraped_editorial" and c.get("polarity") == "pro"]
+                ed_cons = [c["text"] for c in item.get("deduplicated_chunks", []) if c.get("source_type") == "scraped_editorial" and c.get("polarity") == "con"]
+                base_prof = dict(legacy_prof_by_ckey.get(ck, {}))
+                pros_en_vals = dedupe_and_cap_bullets(
+                    list(clean_lists.get("pros_en", base_prof.get("pros_en", []))) + ed_pros,
+                    max_items=MAX_REVIEW_BULLETS,
+                )
+                cons_en_vals = dedupe_and_cap_bullets(
+                    list(clean_lists.get("cons_en", base_prof.get("cons_en", []))) + ed_cons,
+                    max_items=MAX_REVIEW_BULLETS,
+                )
+                cons_ar_vals = dedupe_and_cap_bullets(
+                    clean_lists.get("cons_ar", base_prof.get("cons_ar", [])),
+                    max_items=MAX_REVIEW_BULLETS,
+                )
                 if base_asp:
                     recal = _recalibrate_item(
                         item.get("identity", {}),
@@ -143,6 +160,9 @@ class ReviewsIngestionService:
                         base_asp,
                         cat_map,
                         item_specs=item_specs,
+                        pros_en=pros_en_vals,
+                        cons_en=cons_en_vals,
+                        cons_ar=cons_ar_vals,
                     )
                 else:
                     recal = {
@@ -158,17 +178,16 @@ class ReviewsIngestionService:
                 item["community_nlp_score"] = recal["community_nlp_score"]
                 item["aspect_scores"] = recal["aspect_scores"]
 
-                clean_lists = item.get("clean_profile_lists", {})
-                ed_pros = [c["text"] for c in item.get("deduplicated_chunks", []) if c.get("source_type") == "scraped_editorial" and c.get("polarity") == "pro"]
-                ed_cons = [c["text"] for c in item.get("deduplicated_chunks", []) if c.get("source_type") == "scraped_editorial" and c.get("polarity") == "con"]
-                base_prof = dict(legacy_prof_by_ckey.get(ck, {}))
                 base_prof.update({
                     "community_nlp_score": recal["community_nlp_score"],
                     "aspect_scores": recal["aspect_scores"],
-                    "pros_ar": list(clean_lists.get("pros_ar", base_prof.get("pros_ar", []))),
-                    "cons_ar": list(clean_lists.get("cons_ar", base_prof.get("cons_ar", []))),
-                    "pros_en": list(dict.fromkeys(list(clean_lists.get("pros_en", base_prof.get("pros_en", []))) + ed_pros)),
-                    "cons_en": list(dict.fromkeys(list(clean_lists.get("cons_en", base_prof.get("cons_en", []))) + ed_cons)),
+                    "pros_ar": dedupe_and_cap_bullets(
+                        clean_lists.get("pros_ar", base_prof.get("pros_ar", [])),
+                        max_items=MAX_REVIEW_BULLETS,
+                    ),
+                    "cons_ar": cons_ar_vals,
+                    "pros_en": pros_en_vals,
+                    "cons_en": cons_en_vals,
                 })
                 for mcid in cids:
                     prof_by_cid[mcid] = base_prof
@@ -188,6 +207,9 @@ class ReviewsIngestionService:
                     base_asp,
                     cat_map,
                     item_specs=item_specs,
+                    pros_en=prof.get("pros_en") or [],
+                    cons_en=prof.get("cons_en") or [],
+                    cons_ar=prof.get("cons_ar") or [],
                 )
                 prof["community_nlp_score"] = recal["community_nlp_score"]
                 prof["aspect_scores"] = recal["aspect_scores"]

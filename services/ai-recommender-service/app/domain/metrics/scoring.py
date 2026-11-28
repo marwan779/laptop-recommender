@@ -10,6 +10,8 @@ import math
 import re
 from typing import Any, Dict, Optional
 
+from app.domain.reviews.calibration import has_positive_metal_mention
+
 # Reference Benchmark Scores (Normalized 0-100 scale across mobile silicon)
 CPU_BENCHMARK_MAP: Dict[str, float] = {
     "Core Ultra 9 285HX": 99.0,
@@ -575,7 +577,7 @@ def compute_laptop_metrics(
 
     chassis_mat = str(sec.get("chassis_material") or "").lower()
     fam_low = str(laptop.get("laptop_family") or "").lower()
-    if any(k in chassis_mat for k in ["alumin", "magnesium", "metal", "carbon"]) or any(
+    if (has_positive_metal_mention(chassis_mat) or "carbon" in chassis_mat) or any(
         k in fam_low
         for k in [
             "zenbook",
