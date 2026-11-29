@@ -27,9 +27,11 @@ from app.domain.enrichment.models import (
     _ASPECT_FALLBACK_EN,
 )
 from app.domain.enrichment.scoring import (
+    MAX_REVIEW_BULLETS,
     _build_llm_messages,
     _finalize_profile_with_recalibration,
     build_unreviewed_profile,
+    dedupe_and_cap_bullets,
     is_valid_nlp_profile,
     validate_enriched_profile,
 )
@@ -141,18 +143,10 @@ class ReviewsEnrichmentService:
             used_con_aspects.add(ar_asp)
             cons_ar.append(f"{_ASPECT_FALLBACK_AR[ar_asp][1]} — ملاحظة من ({snip['source']})")
 
-        # Backfill from verified catalog hardware specs so every list always has 2..4 rich bullets
-        cpu = specs.get("cpu") or "modern multi-core processor"
-        gpu = specs.get("gpu") or "integrated/discrete graphics"
-        srgb = specs.get("display_srgb_pct")
+        # Backfill from chassis-invariant aspect fallbacks so every list always has 2..4 rich bullets
         whr = specs.get("battery_whr")
-        panel = specs.get("display_panel") or "IPS"
 
         if len(pros_en) < 2:
-            spec_pro_en = f"Equipped with {cpu} and {gpu} tailored for dependable {specs.get('category') or 'everyday'} workloads."
-            spec_pro_ar = f"يقدم أداءً قوياً ومستقراً بفضل معالج {cpu} وكارت {gpu} مع شاشة {panel} مناسبة للاستخدام اليومي."
-            pros_en.append(spec_pro_en)
-            pros_ar.append(spec_pro_ar)
             for asp in ranked_high:
                 if len(pros_en) >= 3:
                     break
@@ -163,12 +157,9 @@ class ReviewsEnrichmentService:
                 pros_ar.append(_ASPECT_FALLBACK_AR[asp][0])
 
         if len(cons_en) < 2:
-            if srgb and float(srgb) < 85:
-                cons_en.append(f"Display color gamut (~{srgb}% sRGB) is limited for color-critical creative work.")
-                cons_ar.append(f"تغطية ألوان الشاشة محدودة نسبياً ({srgb}% sRGB) ولا تناسب أعمال التصميم الدقيقة.")
             if whr and float(whr) <= 58 and "gaming" in str(specs.get("category") or "").lower():
-                cons_en.append(f"Compact {whr}Wh battery delivers shorter unplugged runtime under heavy workloads.")
-                cons_ar.append(f"البطارية بسعة {whr}Wh تمنح ساعات تشغيل محدودة خارج الشاحن تحت الاستخدام القوي.")
+                cons_en.append("Unplugged battery endurance is limited under heavy sustained workloads.")
+                cons_ar.append("عمر البطارية خارج الشاحن يظل محدوداً عند تشغيل المهام الثقيلة أو الألعاب المتواصلة.")
             for asp in ranked_low:
                 if len(cons_en) >= 2:
                     break
@@ -178,10 +169,11 @@ class ReviewsEnrichmentService:
                 cons_en.append(_ASPECT_FALLBACK_EN[asp][1])
                 cons_ar.append(_ASPECT_FALLBACK_AR[asp][1])
 
-        pros_en = pros_en[:4]
-        pros_ar = pros_ar[:4]
-        cons_en = cons_en[:4]
-        cons_ar = cons_ar[:4]
+        zero_llm_cap = min(4, MAX_REVIEW_BULLETS)
+        pros_en = dedupe_and_cap_bullets(pros_en, max_items=zero_llm_cap)
+        pros_ar = dedupe_and_cap_bullets(pros_ar, max_items=zero_llm_cap)
+        cons_en = dedupe_and_cap_bullets(cons_en, max_items=zero_llm_cap)
+        cons_ar = dedupe_and_cap_bullets(cons_ar, max_items=zero_llm_cap)
 
         evidence_count = max(1, len(snippets) + int(evidence_pack.get("doc_count") or 0))
         prof = _finalize_profile_with_recalibration(
@@ -274,18 +266,28 @@ class ReviewsEnrichmentService:
             total_rtok += int(tel.get("reasoning_tokens") or 0)
             total_cost += float(tel.get("estimated_cost_egp") or 0.0)
 
-            if parsed is not None:
-                ok, errs = validate_enriched_profile(parsed)
+            sanitized_parsed = parsed
+            if isinstance(parsed, dict):
+                sanitized_parsed = dict(parsed)
+                for list_key in ("pros_en", "pros_ar", "cons_en", "cons_ar"):
+                    if isinstance(parsed.get(list_key), list):
+                        sanitized_parsed[list_key] = dedupe_and_cap_bullets(
+                            parsed[list_key],
+                            max_items=MAX_REVIEW_BULLETS,
+                        )
+
+            if sanitized_parsed is not None:
+                ok, errs = validate_enriched_profile(sanitized_parsed)
             else:
                 ok, errs = False, [str(tel.get("error") or "LLM call failed")]
 
             attempts.append({"model": model_name, "valid": ok, "errors": errs, "telemetry": tel})
-            if ok and parsed is not None:
-                raw_aspects = {k: float(parsed["aspect_scores"][k]) for k in ASPECT_KEYS}
-                pros_en = [str(s).strip() for s in parsed["pros_en"] if str(s).strip()][:6]
-                pros_ar = [str(s).strip() for s in parsed["pros_ar"] if str(s).strip()][:6]
-                cons_en = [str(s).strip() for s in parsed["cons_en"] if str(s).strip()][:6]
-                cons_ar = [str(s).strip() for s in parsed["cons_ar"] if str(s).strip()][:6]
+            if ok and isinstance(sanitized_parsed, dict):
+                raw_aspects = {k: float(sanitized_parsed["aspect_scores"][k]) for k in ASPECT_KEYS}
+                pros_en = dedupe_and_cap_bullets(sanitized_parsed["pros_en"], max_items=MAX_REVIEW_BULLETS)
+                pros_ar = dedupe_and_cap_bullets(sanitized_parsed["pros_ar"], max_items=MAX_REVIEW_BULLETS)
+                cons_en = dedupe_and_cap_bullets(sanitized_parsed["cons_en"], max_items=MAX_REVIEW_BULLETS)
+                cons_ar = dedupe_and_cap_bullets(sanitized_parsed["cons_ar"], max_items=MAX_REVIEW_BULLETS)
 
                 evidence_count = max(
                     1,

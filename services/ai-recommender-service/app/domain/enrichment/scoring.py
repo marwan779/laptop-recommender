@@ -20,6 +20,39 @@ from app.domain.enrichment.models import (
     ASPECT_KEYS,
     SOVEREIGNEG_PRICING_EGP_PER_1M,
 )
+from app.domain.reviews.calibration import (
+    _FLEX_WOBBLE_RE,
+    _NEGATED_METAL_RE,
+    has_positive_metal_mention,
+)
+
+
+MAX_REVIEW_BULLETS = 5
+
+
+def dedupe_and_cap_bullets(
+    items: Sequence[Any],
+    max_items: int = MAX_REVIEW_BULLETS,
+) -> List[str]:
+    """Normalize whitespace, deduplicate case-insensitively, and cap to `max_items`."""
+    if not items or max_items <= 0:
+        return []
+    out: List[str] = []
+    seen_folded: set[str] = set()
+    for raw in items:
+        if not isinstance(raw, str):
+            continue
+        cleaned = re.sub(r"\s+", " ", raw).strip()
+        if not cleaned:
+            continue
+        folded = cleaned.casefold()
+        if folded in seen_folded:
+            continue
+        seen_folded.add(folded)
+        out.append(cleaned)
+        if len(out) >= max_items:
+            break
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -93,7 +126,9 @@ def _compute_zero_llm_aspect_scores(
     cat = str(specs.get("category") or "").lower()
     is_gaming = "gaming" in cat or bool(re.search(r"rtx\s*[345]0\d\d|gtx|radeon rx", str(specs.get("gpu") or "").lower()))
     whr = float(specs.get("battery_whr") or (70.0 if is_gaming else 56.0))
-    is_metal = bool(specs.get("verified_metal_chassis")) or "alum" in str(specs.get("chassis_material") or "").lower()
+    is_metal = bool(specs.get("verified_metal_chassis")) or has_positive_metal_mention(
+        str(specs.get("chassis_material") or "")
+    )
 
     # Prior baseline by category & verified hardware properties
     priors: Dict[str, float] = {
@@ -119,11 +154,26 @@ def _compute_zero_llm_aspect_scores(
         top_con = sorted(con_vals, reverse=True)[:5]
         sem_diff = float(np.mean(top_pro)) - float(np.mean(top_con))
 
-        kw_pro = sum(
-            1
-            for r in selected_rows
-            if any(tok in r["text"].lower() for tok in _ASPECT_KEYWORDS[k]["pro"])
-        )
+        if k == "build_and_hinges_score":
+            kw_pro = 0
+            for r in selected_rows:
+                if r.get("polarity") == "con":
+                    continue
+                cleaned_row = _NEGATED_METAL_RE.sub(" ", r["text"])
+                has_flex_complaint = bool(_FLEX_WOBBLE_RE.search(cleaned_row))
+                low_row = cleaned_row.lower()
+                for tok in _ASPECT_KEYWORDS[k]["pro"]:
+                    if tok == "hinge" and has_flex_complaint:
+                        continue
+                    if tok in low_row:
+                        kw_pro += 1
+                        break
+        else:
+            kw_pro = sum(
+                1
+                for r in selected_rows
+                if any(tok in r["text"].lower() for tok in _ASPECT_KEYWORDS[k]["pro"])
+            )
         kw_con = sum(
             1
             for r in selected_rows
@@ -265,38 +315,64 @@ def _score_snippets_from_vectors(
 # ---------------------------------------------------------------------------
 
 def _build_llm_messages(item: Dict[str, Any], evidence_pack: Dict[str, Any]) -> List[Dict[str, str]]:
-    """Build concise, hardware-grounded bilingual prompt from Jina-filtered snippets + specs."""
+    """Build concise, chassis-invariant bilingual prompt from Jina-filtered snippets."""
     specs = evidence_pack.get("specs_summary") or {}
     snippets = evidence_pack.get("snippets") or []
     jina_scores = evidence_pack.get("jina_aspect_scores_raw") or {}
     model_name = specs.get("laptop_model") or item.get("chassis_key") or "Laptop"
+
+    chassis_context = {
+        k: specs.get(k)
+        for k in (
+            "brand",
+            "laptop_family",
+            "laptop_model",
+            "category",
+            "chassis_material",
+            "verified_metal_chassis",
+            "cooling_system",
+            "weight_kg",
+        )
+        if specs.get(k) not in (None, "")
+    }
 
     snippets_lines = "\n".join(
         f"- [{s['source']} | {s['aspect']} | {s['polarity']}] {s['text']}"
         for s in snippets[:20]
     )
     if not snippets_lines:
-        snippets_lines = "- No full-length user or YouTube transcript snippets scraped; rely strictly on verified catalog hardware specs below and state evidence limits honestly."
+        snippets_lines = "- No full-length user or YouTube transcript snippets scraped; rely strictly on chassis-level context below and state evidence limits honestly."
 
     system_msg = (
         "You are an expert laptop hardware engineer & Egyptian tech reviewer. "
-        "Synthesize an accurate JSON review profile grounded strictly in the verified hardware specs and extracted review snippets. "
+        "Synthesize an accurate JSON review profile grounded strictly in the chassis-level context and extracted review snippets. "
         "CRITICAL RULES:\n"
         "1. Output ONLY a single valid JSON object matching this schema:\n"
         "   - aspect_scores: {thermals_score, acoustics_score, build_and_hinges_score, keyboard_and_trackpad_score, real_battery_and_reliability_score} — each a number strictly between 35.0 and 98.0.\n"
-        "   - pros_en: 3 to 5 concise, specific hardware strengths in English (mention thermals/cooling, display panel/Hz/nits/color, chassis/hinges, battery, and M.2/DDR5 upgradeability where supported).\n"
-        "   - pros_ar: 3 to 5 matching strengths in clear technical/Egyptian-friendly Arabic (every item >= 15 Arabic characters; keep GPU/CPU/Hz/Wh/M.2/DDR5 specs in English).\n"
-        "   - cons_en: 3 to 5 honest hardware weaknesses or trade-offs in English (mention loud fan noise, plastic flex/hinge wobble, dim 45% NTSC screen, battery drain, soldered non-upgradeable RAM, or GPU TGP/power limits where supported).\n"
-        "   - cons_ar: 3 to 5 matching weaknesses/trade-offs in clear Arabic (every item >= 15 Arabic characters).\n"
-        "2. Differentiate scores sharply using evidence (do NOT score everything 80-85): penalize loud Turbo fans (<65), thermal throttling (<65), plastic flex (<72), dim 45% NTSC displays or short battery (<62).\n"
-        "3. Ignore any off-topic desktop GPU/motherboard or mismatched brand mentions."
+        "   - pros_en: 3 to 5 unique, non-duplicate chassis strengths in English (MAXIMUM 5 items).\n"
+        "   - pros_ar: 3 to 5 matching unique chassis strengths in clear technical/Egyptian-friendly Arabic (MAXIMUM 5 items; every item >= 15 Arabic characters).\n"
+        "   - cons_en: 3 to 5 unique, non-duplicate chassis weaknesses or trade-offs in English (MAXIMUM 5 items).\n"
+        "   - cons_ar: 3 to 5 matching unique chassis weaknesses/trade-offs in clear Arabic (MAXIMUM 5 items; every item >= 15 Arabic characters).\n"
+        "2. CHASSIS-ONLY RULE (STRICTLY FORBIDDEN VARIANT SPECS): Multiple SKUs share the same chassis_key. "
+        "In pros_en, pros_ar, cons_en, and cons_ar, you MUST NEVER mention any SKU/variant-specific hardware specs: "
+        "NO CPU model or tier, NO GPU model/tier/VRAM/TGP, NO RAM or SSD capacity/speed, and NO display panel type, size, refresh rate, brightness, or color gamut "
+        "(e.g., do NOT mention OLED, IPS, Mini-LED, 14-inch, 16-inch, 144Hz, 240Hz, 300 nits, 100% sRGB, 45% NTSC, RTX, Core i7/i9, Ryzen, 16GB, or 1TB).\n"
+        "3. FOCUS EXCLUSIVELY ON CHASSIS-INVARIANT REAL-WORLD EXPERIENCE NOT IN SPEC TABLES: "
+        "cooling performance & surface temperatures (thermals), fan noise & acoustics (dB / coil whine), "
+        "chassis build quality, hinges & lid/keyboard deck flex or wobble, keyboard typing feel & trackpad responsiveness, "
+        "speaker quality, and real-world battery/charging stability.\n"
+        "4. Differentiate scores sharply using evidence (do NOT score everything 80-85): penalize loud Turbo fans (<65), thermal throttling (<65), plastic flex (<72), or short battery/reliability (<62).\n"
+        "5. Ignore any off-topic desktop GPU/motherboard or mismatched brand mentions."
     )
 
     user_msg = (
-        f"Target Laptop: {specs.get('brand', '')} {model_name}\n"
+        f"Target Chassis: {specs.get('brand', '')} {model_name}\n"
         f"Chassis Key: {item.get('chassis_key', '')}\n"
-        f"Verified Catalog Specs: {json.dumps(specs, ensure_ascii=False)}\n"
-        f"Local Jina-v3 Anchor Baseline Scores (reference prior): {json.dumps(jina_scores)}\n\n"
+        f"Chassis Context (chassis-invariant only): {json.dumps(chassis_context, ensure_ascii=False)}\n"
+        f"Local Jina-v3 Anchor Baseline Scores (reference prior): {json.dumps(jina_scores)}\n"
+        "Reminder: Return 3 to 5 non-duplicate items (MAX 5) per list focusing ONLY on chassis traits "
+        "(thermals, acoustics, build/hinges/flex, keyboard/trackpad, speakers, battery/charging stability) "
+        "and NEVER mention CPU, GPU, VRAM, RAM, SSD, or display panel/size/Hz/nits/gamut specs.\n\n"
         f"Top Jina-v3 Filtered Hardware Review Snippets ({len(snippets)} chunks across {evidence_pack.get('doc_count', 0)} docs):\n"
         f"{snippets_lines}"
     )
@@ -404,13 +480,22 @@ def _finalize_profile_with_recalibration(
     specs = _format_catalog_specs_summary(item, cat_map)
     model_label = str(ident.get("laptop_model") or specs.get("laptop_model") or item.get("chassis_key") or "Laptop")
 
+    pros_en = dedupe_and_cap_bullets(pros_en, max_items=MAX_REVIEW_BULLETS)
+    pros_ar = dedupe_and_cap_bullets(pros_ar, max_items=MAX_REVIEW_BULLETS)
+    cons_en = dedupe_and_cap_bullets(cons_en, max_items=MAX_REVIEW_BULLETS)
+    cons_ar = dedupe_and_cap_bullets(cons_ar, max_items=MAX_REVIEW_BULLETS)
+
     # Optionally merge non-duplicate existing verified bullets when enriching incrementally
     if preserve_existing_bullets and isinstance(item.get("nlp_review_profile"), dict):
         old_prof = item["nlp_review_profile"]
-        pros_en = _merge_unique_bullets(pros_en, old_prof.get("pros_en") or [], cap=5)
-        pros_ar = _merge_unique_bullets(pros_ar, old_prof.get("pros_ar") or [], cap=5, arabic_only=True)
-        cons_en = _merge_unique_bullets(cons_en, old_prof.get("cons_en") or [], cap=5)
-        cons_ar = _merge_unique_bullets(cons_ar, old_prof.get("cons_ar") or [], cap=5, arabic_only=True)
+        pros_en = _merge_unique_bullets(pros_en, old_prof.get("pros_en") or [], cap=MAX_REVIEW_BULLETS)
+        pros_ar = _merge_unique_bullets(pros_ar, old_prof.get("pros_ar") or [], cap=MAX_REVIEW_BULLETS, arabic_only=True)
+        cons_en = _merge_unique_bullets(cons_en, old_prof.get("cons_en") or [], cap=MAX_REVIEW_BULLETS)
+        cons_ar = _merge_unique_bullets(cons_ar, old_prof.get("cons_ar") or [], cap=MAX_REVIEW_BULLETS, arabic_only=True)
+        pros_en = dedupe_and_cap_bullets(pros_en, max_items=MAX_REVIEW_BULLETS)
+        pros_ar = dedupe_and_cap_bullets(pros_ar, max_items=MAX_REVIEW_BULLETS)
+        cons_en = dedupe_and_cap_bullets(cons_en, max_items=MAX_REVIEW_BULLETS)
+        cons_ar = dedupe_and_cap_bullets(cons_ar, max_items=MAX_REVIEW_BULLETS)
 
     # Enforce strict [35.0, 98.0] bounds on raw baseline scores before physical recalibration
     clean_base = {
@@ -427,6 +512,9 @@ def _finalize_profile_with_recalibration(
             clean_base,
             cat_map or {},
             item_specs=item_specs,
+            pros_en=pros_en,
+            cons_en=cons_en,
+            cons_ar=cons_ar,
         )
         final_aspects = recal["aspect_scores"]
         final_score = recal["community_nlp_score"]
@@ -476,11 +564,11 @@ def build_unreviewed_profile() -> Dict[str, Any]:
 def _merge_unique_bullets(
     primary: List[str],
     secondary: Sequence[str],
-    cap: int = 5,
+    cap: int = MAX_REVIEW_BULLETS,
     arabic_only: bool = False,
 ) -> List[str]:
     """Append complementary bullets from `secondary` if not lexically/semantically redundant."""
-    out = list(primary[:cap])
+    out = dedupe_and_cap_bullets(primary, max_items=cap)
     if len(out) >= cap or not secondary:
         return out
 

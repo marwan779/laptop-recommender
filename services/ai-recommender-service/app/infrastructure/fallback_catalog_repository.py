@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List
 
+from app.domain.enrichment.scoring import MAX_REVIEW_BULLETS, dedupe_and_cap_bullets
 from app.domain.metrics.scoring import DEFAULT_COMMUNITY_NLP_SCORE
 
 
@@ -34,10 +35,16 @@ def extract_review_profiles_from_payload(payload: Dict[str, Any]) -> Dict[str, D
             profile = {
                 "community_nlp_score": float(entry.get("community_nlp_score", DEFAULT_COMMUNITY_NLP_SCORE)),
                 "aspect_scores": dict(entry.get("aspect_scores", {})),
-                "pros_ar": list(clean_lists.get("pros_ar", [])),
-                "cons_ar": list(clean_lists.get("cons_ar", [])),
-                "pros_en": list(dict.fromkeys(list(clean_lists.get("pros_en", [])) + ed_pros)),
-                "cons_en": list(dict.fromkeys(list(clean_lists.get("cons_en", [])) + ed_cons)),
+                "pros_ar": dedupe_and_cap_bullets(clean_lists.get("pros_ar", []), max_items=MAX_REVIEW_BULLETS),
+                "cons_ar": dedupe_and_cap_bullets(clean_lists.get("cons_ar", []), max_items=MAX_REVIEW_BULLETS),
+                "pros_en": dedupe_and_cap_bullets(
+                    list(clean_lists.get("pros_en", [])) + ed_pros,
+                    max_items=MAX_REVIEW_BULLETS,
+                ),
+                "cons_en": dedupe_and_cap_bullets(
+                    list(clean_lists.get("cons_en", [])) + ed_cons,
+                    max_items=MAX_REVIEW_BULLETS,
+                ),
             }
             cids = list(entry.get("matched_canonical_ids") or [])
             for fb in (entry.get("primary_canonical_id"), entry.get("canonical_id")):
@@ -53,13 +60,20 @@ def extract_review_profiles_from_payload(payload: Dict[str, Any]) -> Dict[str, D
             prof = entry.get("nlp_review_profile")
             if not isinstance(prof, dict) or not prof:
                 continue
+            sanitized_prof = dict(prof)
+            for field in ("pros_ar", "cons_ar", "pros_en", "cons_en"):
+                if isinstance(sanitized_prof.get(field), list):
+                    sanitized_prof[field] = dedupe_and_cap_bullets(
+                        sanitized_prof[field],
+                        max_items=MAX_REVIEW_BULLETS,
+                    )
             cids = list(entry.get("matched_canonical_ids") or [])
             for fb in (entry.get("primary_canonical_id"), entry.get("canonical_id")):
                 if fb and fb not in cids:
                     cids.append(fb)
             for cid in cids:
                 if cid:
-                    lookup[str(cid)] = dict(prof)
+                    lookup[str(cid)] = dict(sanitized_prof)
 
     return lookup
 

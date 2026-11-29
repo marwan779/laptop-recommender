@@ -600,3 +600,82 @@ def test_reviews_pipeline_defaults_catalog_path_to_none_and_dedup_ignores_static
     assert dedup["audit_metadata"]["source_catalog"] == ""
     assert dedup["audit_metadata"]["deduplication_summary"]["unmatched_catalog_skus_added"] == 0
     assert dedup["chassis_reviews"][0]["matched_canonical_ids"] == ["laptop_lenovo_thinkpad_21m7s11y00_16gb_512gb"]
+
+
+def test_deduplicator_and_chroma_cap_merged_chassis_bullets_at_five() -> None:
+    sku_items: List[Dict[str, Any]] = []
+    for idx in range(1, 5):
+        cid = f"asus-strix-g16-sku-{idx}"
+        sku_items.append(
+            {
+                "chassis_key": "asus:rog:strix-g16",
+                "canonical_id": cid,
+                "primary_canonical_id": cid,
+                "matched_canonical_ids": [cid],
+                "identity": {"brand": "Asus", "laptop_family": "ROG Strix", "laptop_model": "G16"},
+                "nlp_review_profile": {
+                    "community_nlp_score": 81.0,
+                    "aspect_scores": {"thermals_score": 82.0},
+                    "pros_en": [
+                        "Solid cooling system under sustained load",
+                        f"Unique chassis pro {idx}A with sturdy hinges",
+                        f"Unique chassis pro {idx}B with tactile keyboard",
+                        "solid cooling system under sustained load",
+                        "Rigid aluminum lid with minimal flex",
+                        "Responsive glass trackpad surface",
+                    ],
+                    "pros_ar": [
+                        "نظام تبريد قوي يحافظ على حرارة مستقرة تحت الضغط",
+                        f"ميزة هيكل رقم {idx} بمفصلات ثابتة وجودة تصنيع عالية",
+                        "كيبورد مريح في الكتابة مع استجابة جيدة للأزرار",
+                        "تاتش باد زجاجي سلس ودقيق في الاستخدام اليومي",
+                        "سماعات واضحة بتجربة صوت متوازنة نسبياً",
+                        "شاسيه متين يتحمل التنقل والعمل اليومي بثبات",
+                    ],
+                    "cons_en": [
+                        "Loud fan noise in Turbo mode",
+                        f"Unique chassis con {idx}A with heavy weight",
+                        "loud fan noise in turbo mode",
+                        "Plastic bottom cover exhibits minor flex",
+                        "Modest battery endurance unplugged",
+                        "Noticeable power brick weight for travel",
+                    ],
+                    "cons_ar": [
+                        "صوت المراوح مرتفع بوضوح في وضع الأداء الأقصى",
+                        f"ملاحظة هيكل رقم {idx} بخصوص الوزن الثقيل للتنقل",
+                        "بعض المرونة الطفيفة في الغطاء السفلي البلاستيكي",
+                        "عمر البطارية خارج الشاحن يظل محدوداً تحت الضغط",
+                        "حجم الشاحن كبير نسبياً عند السفر والتنقل",
+                        "سطح الهيكل يجذب بصمات الأصابع بسرعة ملحوظة",
+                    ],
+                },
+            }
+        )
+
+    b1_payload = {"laptops": sku_items}
+    dedup = DomainReviewsDeduplicator().deduplicate(b1_payload)
+    entry = dedup["chassis_reviews"][0]
+    for field in ("pros_en", "pros_ar", "cons_en", "cons_ar"):
+        bullets = entry["clean_profile_lists"][field]
+        assert len(bullets) <= 5
+        folded = [b.casefold() for b in bullets]
+        assert len(folded) == len(set(folded))
+
+    repo = ChromaReviewsRepository()
+    _, b1_profiles = repo._extract_records_and_profiles(b1_payload)
+    assert len(b1_profiles) == 4
+    for prof in b1_profiles.values():
+        for field in ("pros_en", "pros_ar", "cons_en", "cons_ar"):
+            bullets = prof[field]
+            assert len(bullets) <= 5
+            folded = [b.casefold() for b in bullets]
+            assert len(folded) == len(set(folded))
+
+    _, b2_profiles = repo._extract_records_and_profiles(dedup)
+    assert len(b2_profiles) == 4
+    for prof in b2_profiles.values():
+        for field in ("pros_en", "pros_ar", "cons_en", "cons_ar"):
+            bullets = prof[field]
+            assert len(bullets) <= 5
+            folded = [b.casefold() for b in bullets]
+            assert len(folded) == len(set(folded))
