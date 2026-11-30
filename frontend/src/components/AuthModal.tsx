@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { X, Lock, Mail, User as UserIcon } from 'lucide-react'
 import { loginUser, registerUser } from '../services/usersApi'
 import { useUserSession } from '../context/UserSessionContext'
+import { isSuspiciousBotTelemetry, useInteractionTelemetry } from '../hooks/useInteractionTelemetry'
 
 interface AuthModalProps {
   lang: 'ar' | 'en'
@@ -9,6 +10,7 @@ interface AuthModalProps {
 
 export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
   const { authModalOpen, setAuthModalOpen, handleAuthSuccess } = useUserSession()
+  const { getSnapshot } = useInteractionTelemetry(authModalOpen)
   const isAr = lang === 'ar'
 
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -35,6 +37,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    if (isSuspiciousBotTelemetry(getSnapshot())) {
+      setError(isAr ? 'يرجى التفاعل مع النموذج بشكل طبيعي قبل الإرسال' : 'Please interact with the form normally before submitting.')
+      return
+    }
     setSubmitting(true)
     try {
       const auth =

@@ -3,6 +3,7 @@ import { CheckCircle, Flag, History, Send, X } from 'lucide-react'
 import { useUserSession } from '../context/UserSessionContext'
 import { fetchMyFeedback, submitFeedback } from '../services/usersApi'
 import type { FeedbackCategory, FeedbackReport } from '../types/users'
+import { isSuspiciousBotTelemetry, useInteractionTelemetry } from '../hooks/useInteractionTelemetry'
 
 interface FeedbackModalProps {
   lang: 'ar' | 'en'
@@ -19,6 +20,7 @@ const CATEGORIES: Array<{ value: FeedbackCategory; en: string; ar: string }> = [
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({ lang }) => {
   const { user, feedbackModalOpen, feedbackInitialTab, feedbackContext, closeFeedbackModal } = useUserSession()
+  const { getSnapshot } = useInteractionTelemetry(feedbackModalOpen)
   const isAr = lang === 'ar'
 
   const [tab, setTab] = useState<'submit' | 'mine'>('submit')
@@ -69,6 +71,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ lang }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    if (isSuspiciousBotTelemetry(getSnapshot())) {
+      setError(isAr ? 'يرجى التفاعل مع النموذج بشكل طبيعي قبل الإرسال' : 'Please interact with the form normally before submitting.')
+      return
+    }
     setSubmitting(true)
     try {
       await submitFeedback({

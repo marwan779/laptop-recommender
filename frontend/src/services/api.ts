@@ -6,8 +6,14 @@ import type {
   RecommendationRequest,
   RecommendationResponse,
 } from '../types/api'
+import {
+  ensurePageTelemetryListener,
+  formatTelemetryHeader,
+  getPageTelemetrySnapshot,
+} from '../hooks/useInteractionTelemetry'
 
 const API_BASE = '/api/v1'
+ensurePageTelemetryListener()
 
 let cachedRecommendToken: string | null = null
 let cachedRecommendTokenExpiresAt = 0
@@ -39,6 +45,7 @@ export async function fetchRecommendations(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
+    'X-Interaction-Telemetry': formatTelemetryHeader(getPageTelemetrySnapshot()),
   }
   if (token) {
     headers['X-Recommend-Token'] = token
