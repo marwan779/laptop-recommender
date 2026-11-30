@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Users.Application.Common.Interfaces;
 using Users.Application.Common.Interfaces.Caching;
 using Users.Application.Common.Interfaces.Repositories;
@@ -11,7 +12,8 @@ public sealed class NotificationService(
     INotificationRepository notificationRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider,
-    ICacheProvider cacheProvider) : INotificationService
+    ICacheProvider cacheProvider,
+    ILogger<NotificationService> logger) : INotificationService
 {
     public async Task<Result<NotificationListResponse>> GetMyNotificationsAsync(
         Guid userId,
@@ -21,6 +23,13 @@ public sealed class NotificationService(
     {
         var items = await notificationRepository.GetByUserIdAsync(userId, unreadOnly, limit, cancellationToken);
         var unreadCount = await notificationRepository.GetUnreadCountAsync(userId, cancellationToken);
+
+        logger.LogDebug(
+            "Loaded notifications [userId={UserId}, unreadOnly={UnreadOnly}, itemCount={ItemCount}, unreadCount={UnreadCount}]",
+            userId,
+            unreadOnly,
+            items.Count,
+            unreadCount);
 
         return Result<NotificationListResponse>.Success(new NotificationListResponse(
             items.Select(MapToResponse).ToList(),
@@ -32,6 +41,10 @@ public sealed class NotificationService(
         CancellationToken cancellationToken = default)
     {
         var unreadCount = await notificationRepository.GetUnreadCountAsync(userId, cancellationToken);
+        logger.LogDebug(
+            "Loaded unread notification count [userId={UserId}, unreadCount={UnreadCount}]",
+            userId,
+            unreadCount);
         return Result<UnreadCountResponse>.Success(new UnreadCountResponse(unreadCount));
     }
 
@@ -47,6 +60,10 @@ public sealed class NotificationService(
 
         if (notification is null)
         {
+            logger.LogDebug(
+                "Notification mark-as-read skipped: not found [userId={UserId}, notificationId={NotificationId}]",
+                userId,
+                notificationId);
             return Result<NotificationResponse>.NotFound("Notification was not found.");
         }
 
@@ -55,6 +72,11 @@ public sealed class NotificationService(
             notification.MarkAsRead(dateTimeProvider.UtcNow);
             await unitOfWork.SaveChangesAsync(cancellationToken);
             await InvalidateUserNotificationsAsync(userId, cancellationToken);
+
+            logger.LogInformation(
+                "Notification marked as read [userId={UserId}, notificationId={NotificationId}]",
+                userId,
+                notificationId);
         }
 
         return Result<NotificationResponse>.Success(MapToResponse(notification));
@@ -70,6 +92,12 @@ public sealed class NotificationService(
             cancellationToken);
 
         await InvalidateUserNotificationsAsync(userId, cancellationToken);
+
+        logger.LogInformation(
+            "All notifications marked as read [userId={UserId}, markedCount={MarkedCount}]",
+            userId,
+            markedCount);
+
         return Result<MarkAllReadResponse>.Success(new MarkAllReadResponse(markedCount));
     }
 
@@ -79,11 +107,23 @@ public sealed class NotificationService(
     {
         var deletedCount = await notificationRepository.DeleteAllByUserIdAsync(userId, cancellationToken);
         await InvalidateUserNotificationsAsync(userId, cancellationToken);
+
+        logger.LogInformation(
+            "All notifications cleared [userId={UserId}, deletedCount={DeletedCount}]",
+            userId,
+            deletedCount);
+
         return Result<ClearAllNotificationsResponse>.Success(new ClearAllNotificationsResponse(deletedCount));
     }
 
-    private Task<int> InvalidateUserNotificationsAsync(Guid userId, CancellationToken cancellationToken)
-        => cacheProvider.ClearPrefixAsync($"users:{userId}:notifications:", cancellationToken);
+    private async Task InvalidateUserNotificationsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var cleared = await cacheProvider.ClearPrefixAsync($"users:{userId}:notifications:", cancellationToken);
+        logger.LogDebug(
+            "Invalidated notification cache [userId={UserId}, clearedKeys={ClearedKeys}]",
+            userId,
+            cleared);
+    }
 
     private static NotificationResponse MapToResponse(Notification n)
         => new(

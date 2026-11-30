@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Users.Application.Common.Models;
 using Users.Application.Features.Auth.DTOs;
@@ -12,7 +13,8 @@ namespace Users.Api.Areas.Users.Controllers;
 public sealed class AuthController(
     IAuthService authService,
     IHostEnvironment hostEnvironment,
-    IOptions<JwtSettings> jwtOptions) : UsersBaseController
+    IOptions<JwtSettings> jwtOptions,
+    ILogger<AuthController> logger) : UsersBaseController
 {
     private const string RefreshCookieName = "lr_refresh_token";
     private const string RefreshCookiePath = "/api/v1/users/auth";
@@ -28,6 +30,9 @@ public sealed class AuthController(
     {
         if (!string.IsNullOrWhiteSpace(request.CompanyWebsite))
         {
+            logger.LogWarning(
+                "Auth honeypot triggered [endpoint=register, clientIp={ClientIp}]",
+                ResolveClientIp());
             return BadRequest(new { detail = "Invalid request." });
         }
 
@@ -46,6 +51,9 @@ public sealed class AuthController(
     {
         if (!string.IsNullOrWhiteSpace(request.CompanyWebsite))
         {
+            logger.LogWarning(
+                "Auth honeypot triggered [endpoint=login, clientIp={ClientIp}]",
+                ResolveClientIp());
             return BadRequest(new { detail = "Invalid request." });
         }
 
@@ -63,12 +71,20 @@ public sealed class AuthController(
     {
         if (!IsSameOriginRequest())
         {
+            logger.LogWarning(
+                "Auth refresh rejected: cross-origin request [origin={Origin}, host={Host}, clientIp={ClientIp}]",
+                Request.Headers.Origin.ToString(),
+                Request.Host.Value,
+                ResolveClientIp());
             return Unauthorized();
         }
 
         var refreshToken = ResolveRefreshToken(request);
         if (string.IsNullOrWhiteSpace(refreshToken))
         {
+            logger.LogWarning(
+                "Auth refresh rejected: refresh token is missing [clientIp={ClientIp}]",
+                ResolveClientIp());
             return Unauthorized();
         }
 
@@ -91,6 +107,11 @@ public sealed class AuthController(
     {
         if (!IsSameOriginRequest())
         {
+            logger.LogWarning(
+                "Auth logout rejected: cross-origin request [origin={Origin}, host={Host}, clientIp={ClientIp}]",
+                Request.Headers.Origin.ToString(),
+                Request.Host.Value,
+                ResolveClientIp());
             return Unauthorized();
         }
 
@@ -99,6 +120,9 @@ public sealed class AuthController(
 
         if (string.IsNullOrWhiteSpace(refreshToken))
         {
+            logger.LogDebug(
+                "Auth logout completed without an active refresh token [clientIp={ClientIp}]",
+                ResolveClientIp());
             return Ok();
         }
 
@@ -198,5 +222,20 @@ public sealed class AuthController(
         }
 
         return true;
+    }
+
+    private string ResolveClientIp()
+    {
+        var forwardedFor = Request.Headers["X-Forwarded-For"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(forwardedFor))
+        {
+            var first = forwardedFor.Split(',', 2)[0].Trim();
+            if (!string.IsNullOrWhiteSpace(first))
+            {
+                return first;
+            }
+        }
+
+        return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
     }
 }

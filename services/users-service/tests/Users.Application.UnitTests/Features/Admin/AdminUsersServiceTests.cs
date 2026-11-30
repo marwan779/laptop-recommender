@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Users.Application.Common.Interfaces;
 using Users.Application.Common.Interfaces.Caching;
 using Users.Application.Common.Interfaces.Repositories;
@@ -19,7 +20,7 @@ public sealed class AdminUsersServiceTests
 
     public AdminUsersServiceTests()
     {
-        _sut = new AdminUsersService(_userRepo, _roleRepo, _uow, _clock, _cache);
+        _sut = new AdminUsersService(_userRepo, _roleRepo, _uow, _clock, _cache, NullLogger<AdminUsersService>.Instance);
     }
 
     [Fact]

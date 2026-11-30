@@ -48,8 +48,20 @@ public sealed class FeedbackService(
         }
         catch (DomainException ex)
         {
+            logger.LogWarning(
+                ex,
+                "Feedback submission rejected by validation [category={Category}, userId={UserId}]",
+                request.Category,
+                userId);
             return Result<FeedbackResponse>.Validation(ex.Message);
         }
+
+        logger.LogInformation(
+            "Feedback report submitted [reportId={ReportId}, userId={UserId}, category={Category}, guest={IsGuest}]",
+            report.Id,
+            report.UserId,
+            report.Category,
+            report.UserId is null);
 
         await NotifyAdminsAsync(report, cancellationToken);
         return Result<FeedbackResponse>.Success(MapToResponse(report));
@@ -72,6 +84,13 @@ public sealed class FeedbackService(
         CancellationToken cancellationToken = default)
     {
         var items = await feedbackRepository.ListAsync(status, category, limit, offset, cancellationToken);
+        logger.LogDebug(
+            "Admin listed feedback reports [status={Status}, category={Category}, limit={Limit}, offset={Offset}, count={ReportCount}]",
+            status,
+            category,
+            limit,
+            offset,
+            items.Count);
         return Result<IReadOnlyList<FeedbackResponse>>.Success(items.Select(MapToResponse).ToList());
     }
 
@@ -84,6 +103,10 @@ public sealed class FeedbackService(
         var report = await feedbackRepository.GetByIdAsync(feedbackId, cancellationToken);
         if (report is null)
         {
+            logger.LogWarning(
+                "Feedback review failed: report not found [reportId={ReportId}, adminUserId={AdminUserId}]",
+                feedbackId,
+                adminUserId);
             return Result<FeedbackResponse>.NotFound("Feedback report was not found.");
         }
 
@@ -94,8 +117,20 @@ public sealed class FeedbackService(
         }
         catch (DomainException ex)
         {
+            logger.LogWarning(
+                ex,
+                "Feedback review rejected by validation [reportId={ReportId}, adminUserId={AdminUserId}, status={Status}]",
+                feedbackId,
+                adminUserId,
+                request.Status);
             return Result<FeedbackResponse>.Validation(ex.Message);
         }
+
+        logger.LogInformation(
+            "Feedback report reviewed [reportId={ReportId}, adminUserId={AdminUserId}, status={Status}]",
+            report.Id,
+            adminUserId,
+            report.Status);
 
         await NotifyReporterAsync(report, cancellationToken);
         return Result<FeedbackResponse>.Success(MapToResponse(report));
@@ -139,6 +174,11 @@ public sealed class FeedbackService(
                     report.ReporterEmail,
                     report.LaptopTitleSnapshot));
             }
+
+            logger.LogDebug(
+                "Dispatched feedback admin alerts [reportId={ReportId}, adminCount={AdminCount}]",
+                report.Id,
+                admins.Count);
         }
         catch (Exception ex)
         {
@@ -183,6 +223,11 @@ public sealed class FeedbackService(
                     report.Status,
                     report.AdminNotes,
                     report.LaptopTitleSnapshot));
+
+                logger.LogDebug(
+                    "Dispatched feedback reviewed alert [reportId={ReportId}, status={Status}]",
+                    report.Id,
+                    report.Status);
             }
         }
         catch (Exception ex)
