@@ -17,6 +17,7 @@ import {
   formatCardTitle,
 } from '../utils/laptopSummary'
 import { isPlaceholderPrice, isValidDisplayPrice } from '../utils/availability'
+import { safeExternalUrl } from '../utils/url'
 import { ShareButton } from './ShareButton'
 import { WishlistButton } from './WishlistButton'
 
@@ -303,23 +304,25 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
 
       {/* Actions */}
       <div className="rc-foot">
-        <a
-          href={laptop.cheapest_offer_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`btn btn-sm flex-1 min-h-[42px] ${hasValidPrice ? 'btn-primary' : 'btn-secondary'}`}
-        >
-          <span>
-            {hasValidPrice
-              ? isAr
-                ? `اعرض السعر في ${laptop.cheapest_store}`
-                : `View price at ${laptop.cheapest_store}`
-              : isAr
-              ? `تحقق في ${laptop.cheapest_store}`
-              : `Check at ${laptop.cheapest_store}`}
-          </span>
-          <ExternalLink className="w-3.5 h-3.5" strokeWidth={2} />
-        </a>
+        {safeExternalUrl(laptop.cheapest_offer_url) && (
+          <a
+            href={safeExternalUrl(laptop.cheapest_offer_url)!}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`btn btn-sm flex-1 min-h-[42px] ${hasValidPrice ? 'btn-primary' : 'btn-secondary'}`}
+          >
+            <span>
+              {hasValidPrice
+                ? isAr
+                  ? `اعرض السعر في ${laptop.cheapest_store}`
+                  : `View price at ${laptop.cheapest_store}`
+                : isAr
+                ? `تحقق في ${laptop.cheapest_store}`
+                : `Check at ${laptop.cheapest_store}`}
+            </span>
+            <ExternalLink className="w-3.5 h-3.5" strokeWidth={2} />
+          </a>
+        )}
 
         <div className="foot-btns flex flex-wrap gap-2">
           <button

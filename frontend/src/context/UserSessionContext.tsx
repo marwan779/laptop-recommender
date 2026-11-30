@@ -14,11 +14,10 @@ import {
   fetchNotifications,
   fetchUnreadCount,
   fetchWishlist,
-  getAccessToken,
-  getRefreshToken,
   logoutUser,
   markAllNotificationsRead,
   markNotificationRead,
+  refreshAccessToken,
   removeFromWishlist,
   setOnAuthExpired,
   updateWishlistPreferences,
@@ -73,7 +72,7 @@ const UserSessionContext = createContext<UserSessionContextValue | null>(null)
 
 export const UserSessionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null)
-  const [authLoading, setAuthLoading] = useState<boolean>(() => Boolean(getAccessToken() || getRefreshToken()))
+  const [authLoading, setAuthLoading] = useState<boolean>(true)
   const [wishlistItems, setWishlistItems] = useState<WishlistItem[]>([])
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [unreadCount, setUnreadCount] = useState<number>(0)
@@ -153,16 +152,18 @@ export const UserSessionProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return () => setOnAuthExpired(null)
   }, [resetSession])
 
-  // Hydrate existing session on mount
+  // Hydrate existing session on mount via HttpOnly refresh cookie
   useEffect(() => {
-    if (!getAccessToken() && !getRefreshToken()) {
-      setAuthLoading(false)
-      return
-    }
-
     let cancelled = false
-    fetchCurrentUser()
-      .then(async (profile) => {
+    refreshAccessToken()
+      .then(async (token) => {
+        if (cancelled) return
+        if (!token) {
+          clearTokens()
+          resetSession()
+          return
+        }
+        const profile = await fetchCurrentUser()
         if (cancelled) return
         setUser(profile)
         await loadUserData()

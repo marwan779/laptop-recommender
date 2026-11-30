@@ -12,6 +12,7 @@ from typing import Any, Dict, Optional
 
 from app.domain.gpu_power_policy import evaluate_gpu_tgp
 from app.domain.pricing import DEFAULT_COMMUNITY_NLP_SCORE, calculate_calibrated_value_score
+from app.domain.reviews.chassis_material import has_positive_metal_mention
 
 # Reference Benchmark Scores (Normalized 0-100 scale across mobile silicon)
 CPU_BENCHMARK_MAP: Dict[str, float] = {
@@ -556,7 +557,7 @@ def compute_laptop_metrics(
 
     chassis_mat = str(sec.get("chassis_material") or "").lower()
     fam_low = str(laptop.get("laptop_family") or "").lower()
-    if any(k in chassis_mat for k in ["alumin", "magnesium", "metal", "carbon"]) or any(
+    if (has_positive_metal_mention(chassis_mat) or "carbon" in chassis_mat) or any(
         k in fam_low
         for k in [
             "zenbook",

@@ -20,6 +20,7 @@ FROM nginx:1.27-alpine AS runner
 
 # Copy customized Nginx configuration for SPA routing on port 3000
 COPY nginx.conf /etc/nginx/nginx.conf
+COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
 
 # Copy compiled static assets from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html

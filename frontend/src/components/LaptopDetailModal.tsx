@@ -47,6 +47,7 @@ import { ShareButton } from './ShareButton'
 import { WishlistButton } from './WishlistButton'
 import { useUserSession } from '../context/UserSessionContext'
 import { getAvailabilityState, isOfferAvailable, isPlaceholderPrice, isValidDisplayPrice } from '../utils/availability'
+import { safeExternalUrl } from '../utils/url'
 
 interface LaptopDetailModalProps {
   laptop: RankedLaptop | CatalogListItem | null
@@ -602,9 +603,9 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                               : 'N/A'}
                             {isValidDisplayPrice(off.price_egp) && <small>EGP</small>}
                           </span>
-                          {off.product_url && (
+                          {safeExternalUrl(off.product_url) && (
                             <a
-                              href={off.product_url}
+                              href={safeExternalUrl(off.product_url)!}
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label={off.store_name}
@@ -1406,9 +1407,9 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
               lang={lang}
               compact={false}
             />
-            {cheapestOfferUrl ? (
+            {safeExternalUrl(cheapestOfferUrl) ? (
               <a
-                href={cheapestOfferUrl}
+                href={safeExternalUrl(cheapestOfferUrl)!}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`btn btn-sm flex-1 sm:flex-none ${isAvailable ? 'btn-primary' : 'btn-secondary'}`}
