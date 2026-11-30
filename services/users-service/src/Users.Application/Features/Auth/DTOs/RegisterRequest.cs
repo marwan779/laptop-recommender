@@ -4,4 +4,5 @@ public sealed record RegisterRequest(
     string Email,
     string FullName,
     string Password,
-    string PreferredLanguage = "ar");
+    string PreferredLanguage = "ar",
+    string? CompanyWebsite = null);

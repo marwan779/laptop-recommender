@@ -26,6 +26,11 @@ public sealed class AuthController(
         [FromBody] RegisterRequest request,
         CancellationToken cancellationToken)
     {
+        if (!string.IsNullOrWhiteSpace(request.CompanyWebsite))
+        {
+            return BadRequest(new { detail = "Invalid request." });
+        }
+
         var result = await authService.RegisterAsync(request, cancellationToken);
         return ToAuthCookieActionResult(result);
     }
@@ -39,6 +44,11 @@ public sealed class AuthController(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
+        if (!string.IsNullOrWhiteSpace(request.CompanyWebsite))
+        {
+            return BadRequest(new { detail = "Invalid request." });
+        }
+
         var result = await authService.LoginAsync(request, cancellationToken);
         return ToAuthCookieActionResult(result);
     }

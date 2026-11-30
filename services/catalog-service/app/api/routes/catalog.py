@@ -9,6 +9,11 @@ All database access is delegated to application services and repositories.
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies.anti_scraping import (
+    guard_catalog_pagination,
+    guard_laptop_detail_enumeration,
+    guard_price_history_enumeration,
+)
 from app.common.cursor import InvalidCursorError
 from app.core.database import get_db
 from app.schemas.laptop import (
@@ -25,6 +30,7 @@ router = APIRouter(tags=["Catalog & Laptop Details"])
     "/laptops",
     response_model=CatalogListResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(guard_catalog_pagination)],
     summary="Browse the paginated laptop catalog",
     description=(
         "Returns compact catalog cards with pricing, key hardware specs, and community review "
@@ -56,7 +62,7 @@ async def list_laptops(
         pattern="^(next|prev)$",
         description="Pagination direction: 'next' or 'prev'.",
     ),
-    limit: int = Query(default=12, ge=1, le=100, description="Page size (1-100)."),
+    limit: int = Query(default=12, ge=1, le=24, description="Page size (1-24)."),
     min_acoustics_score: float | None = Query(
         default=None, ge=0, le=100, description="Minimum real-world acoustics/fan-noise score."
     ),
@@ -119,6 +125,7 @@ async def list_laptops(
     "/laptops/{laptop_id}",
     response_model=FullLaptopDetailResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(guard_laptop_detail_enumeration)],
     summary="Get complete laptop specifications, offers, and hardware scores",
     description=(
         "Retrieve comprehensive 35+ hardware dimensions, all live store offers with direct "
@@ -155,6 +162,7 @@ async def get_catalog_laptop_detail(
     "/laptops/{laptop_id}/price-history",
     response_model=LaptopPriceHistoryResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(guard_price_history_enumeration)],
     summary="Get multi-store price history telemetry over time",
     description=(
         "Returns one piecewise-constant price step series per active store offer, each extended "

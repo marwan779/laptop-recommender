@@ -15,6 +15,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
   const [password, setPassword] = useState('')
+  const [companyWebsite, setCompanyWebsite] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -24,6 +25,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
       setEmail('')
       setFullName('')
       setPassword('')
+      setCompanyWebsite('')
       setError(null)
     }
   }, [authModalOpen])
@@ -37,12 +39,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
     try {
       const auth =
         mode === 'login'
-          ? await loginUser({ email: email.trim(), password })
+          ? await loginUser({ email: email.trim(), password, companyWebsite })
           : await registerUser({
               email: email.trim(),
               fullName: fullName.trim(),
               password,
               preferredLanguage: lang,
+              companyWebsite,
             })
       await handleAuthSuccess(auth)
       setPassword('')
@@ -132,6 +135,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}>
+              <label htmlFor="auth-company-website">Company Website</label>
+              <input
+                id="auth-company-website"
+                name="companyWebsite"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={companyWebsite}
+                onChange={(e) => setCompanyWebsite(e.target.value)}
+              />
+            </div>
             {mode === 'register' && (
               <div className="space-y-1.5">
                 <label className="block text-[12px] font-medium text-[var(--text-secondary)]">

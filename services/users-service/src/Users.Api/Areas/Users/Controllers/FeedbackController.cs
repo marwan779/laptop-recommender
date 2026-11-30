@@ -16,6 +16,11 @@ public sealed class FeedbackController(IFeedbackService feedbackService) : Users
         [FromBody] CreateFeedbackRequest request,
         CancellationToken cancellationToken)
     {
+        if (!string.IsNullOrWhiteSpace(request.CompanyWebsite))
+        {
+            return Accepted();
+        }
+
         var userId = GetCurrentUserId();
         var email = User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email");
         var result = await feedbackService.SubmitAsync(userId, email, request, cancellationToken);
