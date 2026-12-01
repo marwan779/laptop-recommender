@@ -1,10 +1,10 @@
 import itertools
-import json
 import re
-import urllib.request
 from datetime import date, datetime
 from typing import Any
 from urllib.parse import urljoin, urlparse
+
+import httpx
 
 from app.engine.base import ScrapedDocument
 from app.core.normalizer import ModelNormalizer
@@ -419,10 +419,10 @@ class AsusBrandScraper(BaseBrandScraper):
             print(f"[ASUS Scraper] Fetching catalog page {page_idx} (max: {max_pages_display}, API): {api_url}...")
 
             try:
-                req = urllib.request.Request(api_url, headers=odin_headers)
-                with urllib.request.urlopen(req, timeout=15) as r:
-                    data = json.loads(r.read().decode("utf-8"))
-                    products = data.get("Result", {}).get("ProductList", [])
+                r = httpx.get(api_url, headers=odin_headers, timeout=15, follow_redirects=True)
+                r.raise_for_status()
+                data = r.json()
+                products = data.get("Result", {}).get("ProductList", [])
             except Exception as e:
                 print(f"[ASUS Scraper] Odin API request failed on page {page_idx}: {e}")
                 break

@@ -1,11 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Users.Application.Common.Interfaces;
 
 namespace Users.Api.Controllers;
 
 [ApiController]
 [Route("health")]
-public sealed class HealthController(IHealthCheckService healthCheckService) : ControllerBase
+public sealed class HealthController(
+    IHealthCheckService healthCheckService,
+    ILogger<HealthController> logger) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken cancellationToken)
@@ -18,8 +21,12 @@ public sealed class HealthController(IHealthCheckService healthCheckService) : C
             database = dbHealthy ? "ok" : "unreachable",
         };
 
-        return dbHealthy
-            ? Ok(payload)
-            : StatusCode(StatusCodes.Status503ServiceUnavailable, payload);
+        if (!dbHealthy)
+        {
+            logger.LogWarning("Health check degraded: the users database is unreachable.");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, payload);
+        }
+
+        return Ok(payload);
     }
 }

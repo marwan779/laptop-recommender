@@ -23,12 +23,14 @@ public sealed class AdminSeederHostedService(
     {
         if (!_options.Enabled)
         {
+            logger.LogInformation("Admin seeding is disabled via configuration.");
             return;
         }
 
         var normalizedEmail = (_options.Email ?? string.Empty).Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(normalizedEmail))
         {
+            logger.LogWarning("Admin seeding skipped: AdminSeed:Email is not configured.");
             return;
         }
 

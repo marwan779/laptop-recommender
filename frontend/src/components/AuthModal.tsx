@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { X, Lock, Mail, User as UserIcon } from 'lucide-react'
 import { loginUser, registerUser } from '../services/usersApi'
 import { useUserSession } from '../context/UserSessionContext'
+import { isSuspiciousBotTelemetry, useInteractionTelemetry } from '../hooks/useInteractionTelemetry'
 
 interface AuthModalProps {
   lang: 'ar' | 'en'
@@ -9,12 +10,14 @@ interface AuthModalProps {
 
 export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
   const { authModalOpen, setAuthModalOpen, handleAuthSuccess } = useUserSession()
+  const { getSnapshot } = useInteractionTelemetry(authModalOpen)
   const isAr = lang === 'ar'
 
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
   const [password, setPassword] = useState('')
+  const [companyWebsite, setCompanyWebsite] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -24,6 +27,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
       setEmail('')
       setFullName('')
       setPassword('')
+      setCompanyWebsite('')
       setError(null)
     }
   }, [authModalOpen])
@@ -33,16 +37,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    if (isSuspiciousBotTelemetry(getSnapshot())) {
+      setError(isAr ? 'يرجى التفاعل مع النموذج بشكل طبيعي قبل الإرسال' : 'Please interact with the form normally before submitting.')
+      return
+    }
     setSubmitting(true)
     try {
       const auth =
         mode === 'login'
-          ? await loginUser({ email: email.trim(), password })
+          ? await loginUser({ email: email.trim(), password, companyWebsite })
           : await registerUser({
               email: email.trim(),
               fullName: fullName.trim(),
               password,
               preferredLanguage: lang,
+              companyWebsite,
             })
       await handleAuthSuccess(auth)
       setPassword('')
@@ -132,6 +141,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}>
+              <label htmlFor="auth-company-website">Company Website</label>
+              <input
+                id="auth-company-website"
+                name="companyWebsite"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={companyWebsite}
+                onChange={(e) => setCompanyWebsite(e.target.value)}
+              />
+            </div>
             {mode === 'register' && (
               <div className="space-y-1.5">
                 <label className="block text-[12px] font-medium text-[var(--text-secondary)]">

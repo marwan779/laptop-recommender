@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     enable_cache: bool = True
     cache_default_ttl_seconds: int = 3600
 
+    # Behavioral Anti-Scraping & Request Proof
+    enable_anti_scraping: bool = True
+    require_recommend_nonce: bool = False
+    recommend_nonce_secret: str = "dev-recommend-nonce-secret-change-in-prod"
+
     # Transactional Outbox Relay
     outbox_lease_duration_minutes: int = 5
     outbox_batch_size: int = 50

@@ -237,6 +237,8 @@ jobs:
           scanners: vuln,secret,misconfig
           image-ref: ${{ env.IMAGE }}:${{ github.sha }}
           format: 'sarif'
+          limit-severities-for-sarif: true
+          ignore-unfixed: true
           exit-code: '0'
           severity: 'HIGH,CRITICAL'
           output: 'trivy_scraper_image.sarif'

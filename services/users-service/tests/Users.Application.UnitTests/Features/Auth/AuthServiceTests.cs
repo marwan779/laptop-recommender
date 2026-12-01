@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Users.Application.Common.Interfaces;
 using Users.Application.Common.Interfaces.Repositories;
 using Users.Application.Common.Interfaces.Security;
@@ -22,7 +23,7 @@ public sealed class AuthServiceTests
     public AuthServiceTests()
     {
         _tokens = new FakeRefreshTokenRepository(_users);
-        _sut = new AuthService(_users, _roles, _tokens, _hasher, _jwt, _clock, _uow);
+        _sut = new AuthService(_users, _roles, _tokens, _hasher, _jwt, _clock, _uow, NullLogger<AuthService>.Instance);
     }
 
     [Fact]

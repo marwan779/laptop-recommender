@@ -20,6 +20,7 @@ export interface AuthResponse {
 export interface LoginRequest {
   email: string
   password: string
+  companyWebsite?: string
 }
 
 export interface RegisterRequest {
@@ -27,6 +28,7 @@ export interface RegisterRequest {
   fullName: string
   password: string
   preferredLanguage?: string
+  companyWebsite?: string
 }
 
 export interface WishlistItem {
@@ -125,6 +127,7 @@ export interface CreateFeedbackRequest {
   canonicalId?: string | null
   laptopTitleSnapshot?: string | null
   pageUrl?: string | null
+  companyWebsite?: string
 }
 
 export interface UpdateFeedbackStatusRequest {

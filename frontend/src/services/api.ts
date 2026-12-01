@@ -6,20 +6,64 @@ import type {
   RecommendationRequest,
   RecommendationResponse,
 } from '../types/api'
+import {
+  ensurePageTelemetryListener,
+  formatTelemetryHeader,
+  getPageTelemetrySnapshot,
+} from '../hooks/useInteractionTelemetry'
 
 const API_BASE = '/api/v1'
+ensurePageTelemetryListener()
+
+let cachedRecommendToken: string | null = null
+let cachedRecommendTokenExpiresAt = 0
+
+async function getRecommendSessionToken(forceRefresh = false): Promise<string | null> {
+  if (!forceRefresh && cachedRecommendToken && Date.now() < cachedRecommendTokenExpiresAt - 15_000) {
+    return cachedRecommendToken
+  }
+  try {
+    const resp = await fetch(`${API_BASE}/recommendations/session-token`, {
+      headers: { Accept: 'application/json' },
+    })
+    if (!resp.ok) return null
+    const data = (await resp.json()) as { token?: string; expires_in_seconds?: number }
+    if (!data.token) return null
+    cachedRecommendToken = data.token
+    cachedRecommendTokenExpiresAt = Date.now() + (data.expires_in_seconds ?? 900) * 1000
+    return cachedRecommendToken
+  } catch {
+    return null
+  }
+}
 
 export async function fetchRecommendations(
-  req: RecommendationRequest
+  req: RecommendationRequest,
+  retryOnForbidden = true,
 ): Promise<RecommendationResponse> {
+  const token = await getRecommendSessionToken()
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    'X-Interaction-Telemetry': formatTelemetryHeader(getPageTelemetrySnapshot()),
+  }
+  if (token) {
+    headers['X-Recommend-Token'] = token
+  }
+
   const response = await fetch(`${API_BASE}/recommendations`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
+    headers,
     body: JSON.stringify(req),
   })
+
+  if (response.status === 403 && retryOnForbidden) {
+    cachedRecommendToken = null
+    const freshToken = await getRecommendSessionToken(true)
+    if (freshToken) {
+      return fetchRecommendations(req, false)
+    }
+  }
 
   if (!response.ok) {
     const rawBody = (await response.text()).trim()

@@ -161,16 +161,15 @@ def test_lenovo_brand_scraper_fetch_specs_via_api():
         }
     }
     mock_resp = MagicMock()
-    mock_resp.read.return_value = json.dumps(api_response).encode("utf-8")
-    mock_resp.__enter__.return_value = mock_resp
+    mock_resp.json.return_value = api_response
 
-    with patch("urllib.request.urlopen", return_value=mock_resp):
+    with patch("httpx.get", return_value=mock_resp):
         tables = scraper._fetch_specs_via_api("82XW000NED")
     assert len(tables) == 1
     assert tables[0]["groupHeadline"] == "Memory"
 
     # API failure returns empty list
-    with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("Failed")):
+    with patch("httpx.get", side_effect=RuntimeError("Failed")):
         tables_fail = scraper._fetch_specs_via_api("82XW000NED")
     assert tables_fail == []
 
@@ -210,10 +209,9 @@ def test_lenovo_get_laptop_summaries_dlp_api_success():
     }
 
     mock_resp = MagicMock()
-    mock_resp.read.return_value = json.dumps(dlp_payload).encode("utf-8")
-    mock_resp.__enter__.return_value = mock_resp
+    mock_resp.json.return_value = dlp_payload
 
-    with patch("urllib.request.urlopen", return_value=mock_resp):
+    with patch("httpx.get", return_value=mock_resp):
         summaries = scraper.get_laptop_summaries(max_pages=1)
 
     assert len(summaries) == 2
@@ -257,18 +255,16 @@ def test_lenovo_get_laptop_summaries_watermark_and_limit():
     }
 
     mock_resp = MagicMock()
-    mock_resp.read.return_value = json.dumps(dlp_payload).encode("utf-8")
-    mock_resp.__enter__.return_value = mock_resp
+    mock_resp.json.return_value = dlp_payload
 
     # Watermark stop at X1 Carbon: only P1 should be returned!
-    with patch("urllib.request.urlopen", return_value=mock_resp):
+    with patch("httpx.get", return_value=mock_resp):
         summaries = scraper.get_laptop_summaries(until_model="thinkpad-x1-carbon-gen-12")
     assert len(summaries) == 1
     assert summaries[0].name == "ThinkPad T14 Gen 4"
 
     # Limit stop
-    mock_resp.read.return_value = json.dumps(dlp_payload).encode("utf-8")
-    with patch("urllib.request.urlopen", return_value=mock_resp):
+    with patch("httpx.get", return_value=mock_resp):
         summaries_lim = scraper.get_laptop_summaries(limit=1)
     assert len(summaries_lim) == 1
 

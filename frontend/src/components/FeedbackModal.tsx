@@ -3,6 +3,7 @@ import { CheckCircle, Flag, History, Send, X } from 'lucide-react'
 import { useUserSession } from '../context/UserSessionContext'
 import { fetchMyFeedback, submitFeedback } from '../services/usersApi'
 import type { FeedbackCategory, FeedbackReport } from '../types/users'
+import { isSuspiciousBotTelemetry, useInteractionTelemetry } from '../hooks/useInteractionTelemetry'
 
 interface FeedbackModalProps {
   lang: 'ar' | 'en'
@@ -19,6 +20,7 @@ const CATEGORIES: Array<{ value: FeedbackCategory; en: string; ar: string }> = [
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({ lang }) => {
   const { user, feedbackModalOpen, feedbackInitialTab, feedbackContext, closeFeedbackModal } = useUserSession()
+  const { getSnapshot } = useInteractionTelemetry(feedbackModalOpen)
   const isAr = lang === 'ar'
 
   const [tab, setTab] = useState<'submit' | 'mine'>('submit')
@@ -26,6 +28,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ lang }) => {
   const [reporterEmail, setReporterEmail] = useState('')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [companyWebsite, setCompanyWebsite] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -41,6 +44,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ lang }) => {
       setTitle('')
       setDescription('')
       setReporterEmail('')
+      setCompanyWebsite('')
       return
     }
 
@@ -67,6 +71,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ lang }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    if (isSuspiciousBotTelemetry(getSnapshot())) {
+      setError(isAr ? 'يرجى التفاعل مع النموذج بشكل طبيعي قبل الإرسال' : 'Please interact with the form normally before submitting.')
+      return
+    }
     setSubmitting(true)
     try {
       await submitFeedback({
@@ -77,11 +85,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ lang }) => {
         canonicalId: feedbackContext?.canonicalId ?? null,
         laptopTitleSnapshot: feedbackContext?.laptopTitle ?? null,
         pageUrl: window.location.href,
+        companyWebsite,
       })
       setSubmitted(true)
       setTitle('')
       setDescription('')
       setReporterEmail('')
+      setCompanyWebsite('')
     } catch (err) {
       setError(err instanceof Error ? err.message : isAr ? 'تعذر إرسال البلاغ' : 'Failed to submit feedback')
     } finally {
@@ -203,6 +213,18 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ lang }) => {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-3.5">
+                <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}>
+                  <label htmlFor="feedback-company-website">Company Website</label>
+                  <input
+                    id="feedback-company-website"
+                    name="companyWebsite"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={companyWebsite}
+                    onChange={(e) => setCompanyWebsite(e.target.value)}
+                  />
+                </div>
                 {feedbackContext?.laptopTitle && (
                   <div className="rounded-[8px] border border-[var(--cyan)] bg-[var(--cyan-dim)] px-3 py-2 text-[12px]">
                     <span className="font-semibold text-[var(--cyan)]">

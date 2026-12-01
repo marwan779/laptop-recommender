@@ -321,3 +321,12 @@ def test_benchmark_coverage() -> None:
     assert "Core Ultra 9 285HX" in CPU_BENCHMARK_MAP
     assert "GeForce RTX 5090" in GPU_BENCHMARK_MAP
     assert "Intel Arc 140V" in GPU_BENCHMARK_MAP
+
+
+def test_negated_metal_chassis_material_not_scored_as_metal(sample_gaming_laptop: dict[str, Any]) -> None:
+    sample_gaming_laptop["laptop_family"] = "LOQ"
+    sample_gaming_laptop["specs"]["identity"]["laptop_family"] = "LOQ"
+    sample_gaming_laptop["specs"]["build_security"]["chassis_material"] = "PC-ABS plastic (not metal)"
+
+    metrics = compute_laptop_metrics(sample_gaming_laptop)
+    assert metrics["longevity"]["chassis_tier"] != "Metal / Reinforced Alloy"

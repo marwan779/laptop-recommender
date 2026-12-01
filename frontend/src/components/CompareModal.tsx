@@ -21,6 +21,7 @@ import {
   getUpgradeabilityTierInfo,
 } from '../utils/hardwareTiers'
 import { isOfferAvailable, isPlaceholderPrice, isValidDisplayPrice } from '../utils/availability'
+import { safeExternalUrl } from '../utils/url'
 
 interface CompareModalProps {
   entries: CompareEntry[]
@@ -1002,17 +1003,18 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
                     <div className="bg-[var(--bg-raised)] cmp-sticky-cell" />
                     {entries.map((entry, index) => {
                       const detail = states[index]?.detail
+                      const safeOfferUrl = safeExternalUrl(detail?.cheapest_offer_url)
                       return (
                         <div key={`cta-${entry.id}`} className="bg-[var(--bg-surface)] p-2">
-                          {detail?.cheapest_offer_url ? (
+                          {safeOfferUrl ? (
                             <a
-                              href={detail.cheapest_offer_url}
+                              href={safeOfferUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="btn btn-primary btn-sm w-full min-h-[40px]"
                             >
                               <span>
-                                {isAr ? `اشترِ من ${detail.cheapest_store}` : `Buy at ${detail.cheapest_store}`}
+                                {isAr ? `اشترِ من ${detail?.cheapest_store ?? ''}` : `Buy at ${detail?.cheapest_store ?? ''}`}
                               </span>
                               <ExternalLink className="w-3 h-3" strokeWidth={2} />
                             </a>

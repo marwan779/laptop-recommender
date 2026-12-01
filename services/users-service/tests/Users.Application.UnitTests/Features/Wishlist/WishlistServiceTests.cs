@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Users.Application.Common.Interfaces;
 using Users.Application.Common.Interfaces.Caching;
 using Users.Application.Common.Interfaces.Repositories;
@@ -18,7 +19,7 @@ public sealed class WishlistServiceTests
 
     public WishlistServiceTests()
     {
-        _sut = new WishlistService(_repo, _clock, _uow, _cache);
+        _sut = new WishlistService(_repo, _clock, _uow, _cache, NullLogger<WishlistService>.Instance);
     }
 
     [Fact]

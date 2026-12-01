@@ -7,7 +7,8 @@ public sealed record CreateFeedbackRequest(
     string? ReporterEmail = null,
     string? CanonicalId = null,
     string? LaptopTitleSnapshot = null,
-    string? PageUrl = null);
+    string? PageUrl = null,
+    string? CompanyWebsite = null);
 
 public sealed record UpdateFeedbackStatusRequest(
     string Status,

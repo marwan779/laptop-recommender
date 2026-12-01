@@ -3,17 +3,34 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies.anti_scraping import verify_recommendation_nonce
+from app.core.config import settings
 from app.core.database import get_db
+from app.domain.security.request_nonce import DEFAULT_TOKEN_TTL_SECONDS, issue_recommend_token
 from app.schemas.recommendation import RecommendationRequest, RecommendationResponse
 from app.services.recommendation_service import RecommendationService
 
 router = APIRouter(prefix="/recommendations", tags=["Recommendations"])
 
 
+@router.get(
+    "/session-token",
+    status_code=status.HTTP_200_OK,
+    summary="Issue a short-lived signed session token for recommendation requests",
+)
+async def get_recommendation_session_token() -> dict[str, object]:
+    """Return an HMAC-signed token valid for 15 minutes."""
+    return {
+        "token": issue_recommend_token(settings.recommend_nonce_secret),
+        "expires_in_seconds": DEFAULT_TOKEN_TTL_SECONDS,
+    }
+
+
 @router.post(
     "",
     response_model=RecommendationResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(verify_recommendation_nonce)],
     summary="Generate personalized 10-criteria TOPSIS laptop recommendations",
     description=(
         "Executes dynamic in-memory TOPSIS ranking across all candidate laptops meeting budget "

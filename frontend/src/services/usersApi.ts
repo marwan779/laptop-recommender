@@ -18,9 +18,10 @@ import type {
 } from '../types/users'
 
 const USERS_API_BASE = '/api/v1/users'
-const ACCESS_TOKEN_KEY = 'lr_access_token'
-const REFRESH_TOKEN_KEY = 'lr_refresh_token'
+const LEGACY_ACCESS_TOKEN_KEY = 'lr_access_token'
+const LEGACY_REFRESH_TOKEN_KEY = 'lr_refresh_token'
 
+let inMemoryAccessToken: string | null = null
 let refreshPromise: Promise<string | null> | null = null
 let onAuthExpiredCallback: (() => void) | null = null
 
@@ -29,21 +30,21 @@ export function setOnAuthExpired(callback: (() => void) | null): void {
 }
 
 export function getAccessToken(): string | null {
-  return localStorage.getItem(ACCESS_TOKEN_KEY)
+  return inMemoryAccessToken
 }
 
-export function getRefreshToken(): string | null {
-  return localStorage.getItem(REFRESH_TOKEN_KEY)
-}
-
-export function storeTokens(accessToken: string, refreshToken: string): void {
-  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
-  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
+export function storeTokens(accessToken: string, _refreshToken?: string): void {
+  inMemoryAccessToken = accessToken
 }
 
 export function clearTokens(): void {
-  localStorage.removeItem(ACCESS_TOKEN_KEY)
-  localStorage.removeItem(REFRESH_TOKEN_KEY)
+  inMemoryAccessToken = null
+  try {
+    localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY)
+    localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY)
+  } catch {
+    // ignore storage errors
+  }
 }
 
 async function parseErrorMessage(response: Response): Promise<string> {
@@ -57,24 +58,19 @@ async function parseErrorMessage(response: Response): Promise<string> {
   }
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise
-
-  const refreshToken = getRefreshToken()
-  if (!refreshToken) {
-    clearTokens()
-    return null
-  }
 
   refreshPromise = (async () => {
     try {
       const response = await fetch(`${USERS_API_BASE}/auth/refresh`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({ refreshToken }),
+        body: JSON.stringify({}),
       })
 
       if (!response.ok) {
@@ -84,7 +80,7 @@ async function refreshAccessToken(): Promise<string | null> {
       }
 
       const data = (await response.json()) as AuthResponse
-      storeTokens(data.accessToken, data.refreshToken)
+      storeTokens(data.accessToken)
       return data.accessToken
     } catch {
       return null
@@ -113,10 +109,11 @@ async function usersFetch<T>(
 
   const response = await fetch(`${USERS_API_BASE}${path}`, {
     ...init,
+    credentials: 'include',
     headers,
   })
 
-  if (response.status === 401 && retryOnUnauthorized && getRefreshToken()) {
+  if (response.status === 401 && retryOnUnauthorized) {
     const newToken = await refreshAccessToken()
     if (newToken) {
       return usersFetch<T>(path, init, false)
@@ -142,7 +139,7 @@ export async function loginUser(request: LoginRequest): Promise<AuthResponse> {
     { method: 'POST', body: JSON.stringify(request) },
     false,
   )
-  storeTokens(data.accessToken, data.refreshToken)
+  storeTokens(data.accessToken)
   return data
 }
 
@@ -152,20 +149,17 @@ export async function registerUser(request: RegisterRequest): Promise<AuthRespon
     { method: 'POST', body: JSON.stringify(request) },
     false,
   )
-  storeTokens(data.accessToken, data.refreshToken)
+  storeTokens(data.accessToken)
   return data
 }
 
 export async function logoutUser(): Promise<void> {
-  const refreshToken = getRefreshToken()
   try {
-    if (refreshToken) {
-      await usersFetch<void>(
-        '/auth/logout',
-        { method: 'POST', body: JSON.stringify({ refreshToken }) },
-        false,
-      )
-    }
+    await usersFetch<void>(
+      '/auth/logout',
+      { method: 'POST', body: JSON.stringify({}) },
+      false,
+    )
   } finally {
     clearTokens()
   }
