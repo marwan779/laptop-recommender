@@ -23,11 +23,8 @@ WORKDIR /app
 
 COPY --from=builder /install /usr/local
 
-# Install Chromium & apply OS/pip security patches before copying app code
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir --upgrade pip \
+# Upgrade pip and install Chromium before copying app code so Python edits never re-download the browser binary
+RUN pip install --no-cache-dir --upgrade pip \
     && patchright install --with-deps chromium \
     && chmod -R 755 /ms-playwright \
     && mkdir -p "/app/scraping results" /app/quarantine
