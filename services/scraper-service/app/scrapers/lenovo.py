@@ -3,9 +3,10 @@ import itertools
 import json
 import re
 import urllib.parse
-import urllib.request
 from datetime import date, datetime
 from typing import Any
+
+import httpx
 
 from app.core.normalizer import ModelNormalizer
 from app.schemas.laptop import ConfigurationItem, LaptopDetail, LaptopSummary
@@ -253,9 +254,9 @@ class LenovoBrandScraper(BaseBrandScraper):
             api_url = f"{self.DLP_API_URL}?pageFilterId={self.PAGE_FILTER_ID}&loyalty=false&params={double_encoded}"
 
             try:
-                req = urllib.request.Request(api_url, headers=headers)
-                with urllib.request.urlopen(req, timeout=20) as resp:
-                    payload = json.loads(resp.read().decode("utf-8"))
+                resp = httpx.get(api_url, headers=headers, timeout=20, follow_redirects=True)
+                resp.raise_for_status()
+                payload = resp.json()
             except Exception as e:
                 print(f"[Lenovo Scraper] [!] Failed to fetch catalog page {page_idx}: {e}")
                 break
@@ -365,10 +366,10 @@ class LenovoBrandScraper(BaseBrandScraper):
             "Accept": "application/json, text/javascript, */*; q=0.01",
         }
         try:
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                return data.get("data", {}).get("tables", [])
+            resp = httpx.get(url, headers=headers, timeout=15, follow_redirects=True)
+            resp.raise_for_status()
+            data = resp.json()
+            return data.get("data", {}).get("tables", [])
         except Exception as e:
             print(f"[Lenovo Scraper] Tech Specs API fetch failed for {product_number}: {e}")
             return []

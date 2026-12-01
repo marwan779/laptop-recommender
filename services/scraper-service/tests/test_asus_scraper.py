@@ -278,14 +278,12 @@ def test_asus_get_laptop_summaries_odin_api_success():
     }
 
     mock_resp = MagicMock()
-    mock_resp.read.return_value = json.dumps(mock_odin_response).encode("utf-8")
-    mock_resp.__enter__.return_value = mock_resp
+    mock_resp.json.return_value = mock_odin_response
 
     empty_resp = MagicMock()
-    empty_resp.read.return_value = json.dumps({"Result": {"ProductList": []}}).encode("utf-8")
-    empty_resp.__enter__.return_value = empty_resp
+    empty_resp.json.return_value = {"Result": {"ProductList": []}}
 
-    with patch("urllib.request.urlopen", side_effect=[mock_resp, empty_resp]):
+    with patch("httpx.get", side_effect=[mock_resp, empty_resp]):
         summaries = scraper.get_laptop_summaries(max_pages=2)
 
     assert len(summaries) == 2
@@ -330,18 +328,16 @@ def test_asus_get_laptop_summaries_odin_api_watermark_and_limit():
     }
 
     mock_resp = MagicMock()
-    mock_resp.read.return_value = json.dumps(mock_odin_response).encode("utf-8")
-    mock_resp.__enter__.return_value = mock_resp
+    mock_resp.json.return_value = mock_odin_response
 
     # Test Watermark stopping at UX3405: only S5452 should be recorded!
-    with patch("urllib.request.urlopen", return_value=mock_resp):
+    with patch("httpx.get", return_value=mock_resp):
         summaries = scraper.get_laptop_summaries(until_model="UX3405")
     assert len(summaries) == 1
     assert summaries[0].model == "S5452"
 
     # Test Limit
-    mock_resp.read.return_value = json.dumps(mock_odin_response).encode("utf-8")
-    with patch("urllib.request.urlopen", return_value=mock_resp):
+    with patch("httpx.get", return_value=mock_resp):
         summaries_limited = scraper.get_laptop_summaries(limit=2)
     assert len(summaries_limited) == 2
 
@@ -371,7 +367,7 @@ def test_asus_get_laptop_summaries_odin_failure_fallback_to_html_dom():
     engine_mock.fetch.side_effect = [doc_mock, empty_doc]
 
     # Force Odin API to fail so it falls back to HTML DOM
-    with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("Network down")):
+    with patch("httpx.get", side_effect=RuntimeError("Network down")):
         summaries = scraper.get_laptop_summaries(max_pages=2)
 
     assert len(summaries) == 1

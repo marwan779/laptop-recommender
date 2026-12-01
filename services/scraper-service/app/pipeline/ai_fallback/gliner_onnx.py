@@ -46,11 +46,13 @@ class GLiNERONNXFallbackExtractor(IAIFallbackExtractor):
         onnx_model_file: str = "onnx/model_int8.onnx",
         threshold: float = 0.4,
         lazy_load: bool = True,
+        revision: str | None = None,
     ) -> None:
         self._model_id = model_id
         self._load_onnx_model = load_onnx_model
         self._onnx_model_file = onnx_model_file
         self.threshold = threshold
+        self._revision = revision or os.getenv("GLINER_MODEL_REVISION", "main")
         self._model = None
 
         if not lazy_load:
@@ -83,6 +85,7 @@ class GLiNERONNXFallbackExtractor(IAIFallbackExtractor):
                     logger.info("Fetching target ONNX checkpoint (%s) and configs...", target_file)
                     local_dir = snapshot_download(
                         repo_id=self._model_id,
+                        revision=self._revision,
                         allow_patterns=[target_file, "*.json", "README.md"],
                     )
                     self._model = GLiNER.from_pretrained(

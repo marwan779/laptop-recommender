@@ -35,11 +35,13 @@ class NuExtractONNXFallbackExtractor(IAIFallbackExtractor):
         execution_provider: str = "CPUExecutionProvider",
         max_new_tokens: int = 256,
         lazy_load: bool = True,
+        revision: str | None = None,
     ) -> None:
         self._model_id = model_id
         self._onnx_model_dir = onnx_model_dir
         self.execution_provider = execution_provider
         self.max_new_tokens = max_new_tokens
+        self._revision = revision or os.getenv("NUEXTRACT_MODEL_REVISION", "main")
 
         self._genai_model: Any | None = None
         self._genai_tokenizer: Any | None = None
@@ -82,11 +84,19 @@ class NuExtractONNXFallbackExtractor(IAIFallbackExtractor):
             from transformers import AutoConfig, AutoTokenizer
 
             logger.info("Initializing NuExtract via Transformers: %s", self._model_id)
-            self._hf_tokenizer = AutoTokenizer.from_pretrained(self._model_id, trust_remote_code=False)
+            self._hf_tokenizer = AutoTokenizer.from_pretrained(
+                self._model_id,
+                revision=self._revision,
+                trust_remote_code=False,
+            )
 
             # Auto-detect vision-language architecture (Qwen2-VL / Qwen2.5-VL) vs CausalLM (Phi-3)
             try:
-                cfg = AutoConfig.from_pretrained(self._model_id, trust_remote_code=False)
+                cfg = AutoConfig.from_pretrained(
+                    self._model_id,
+                    revision=self._revision,
+                    trust_remote_code=False,
+                )
                 is_vlm = getattr(cfg, "model_type", "") in ("qwen2_vl", "qwen2_5_vl")
             except Exception:
                 is_vlm = "2.0" in self._model_id or "qwen" in self._model_id.lower()
