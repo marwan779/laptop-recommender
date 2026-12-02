@@ -101,10 +101,10 @@ public sealed class FeedbackServiceTests
         var userNotif = Assert.Single(_notifRepo.Items);
         Assert.Equal(reporter.Id, userNotif.UserId);
         Assert.Equal("FEEDBACK_RESOLVED", userNotif.ChangeType);
-        Assert.Empty(_scheduler.ReviewedEmails);
-        var slackAlert = Assert.Single(_scheduler.SlackAlerts);
-        Assert.Equal("REVIEWED", slackAlert.EventType);
-        Assert.Equal("RESOLVED", slackAlert.Status);
+        var reviewedEmail = Assert.Single(_scheduler.ReviewedEmails);
+        Assert.Equal(reporter.Email, reviewedEmail.ToEmail);
+        Assert.Equal("RESOLVED", reviewedEmail.Status);
+        Assert.Empty(_scheduler.SlackAlerts);
     }
 
     [Fact]

@@ -214,17 +214,19 @@ public sealed class FeedbackService(
             }
 
             var recipientEmail = reporter?.Email ?? report.ReporterEmail;
-            backgroundJobScheduler.EnqueueFeedbackSlackAlert(new FeedbackSlackAlertPayload(
-                "REVIEWED",
-                report.Id,
-                report.Category,
-                report.Title,
-                report.Description,
-                report.Status,
-                recipientEmail,
-                report.LaptopTitleSnapshot,
-                report.PageUrl,
-                report.AdminNotes));
+            if (!string.IsNullOrWhiteSpace(recipientEmail))
+            {
+                backgroundJobScheduler.EnqueueFeedbackReviewedEmail(new FeedbackReviewedEmailPayload(
+                    recipientEmail,
+                    reporter?.FullName ?? "User",
+                    reporter?.PreferredLanguage ?? "en",
+                    report.Id,
+                    report.Category,
+                    report.Title,
+                    report.Status,
+                    report.AdminNotes,
+                    report.LaptopTitleSnapshot));
+            }
         }
         catch (Exception ex)
         {
