@@ -190,6 +190,7 @@ public static class DependencyInjection
 
         services.AddTransient<IEmailSender, SmtpEmailSender>();
         services.AddTransient<SendPriceAlertEmailJob>();
+        services.AddTransient<SendPriceAlertSlackJob>();
         services.AddTransient<SendFeedbackEmailJob>();
         services.AddTransient<SendFeedbackSlackAlertJob>();
         services.AddScoped<IBackgroundJobScheduler, HangfireJobScheduler>();

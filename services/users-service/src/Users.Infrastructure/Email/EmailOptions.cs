@@ -4,7 +4,8 @@ public sealed class EmailOptions
 {
     public const string SectionName = "Email";
 
-    public bool Enabled { get; set; }
+    // Disabled in favor of Slack webhook alerts
+    public bool Enabled { get; set; } = false;
     public string SmtpHost { get; set; } = string.Empty;
     public int SmtpPort { get; set; } = 587;
     public bool UseStartTls { get; set; } = true;

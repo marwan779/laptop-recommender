@@ -176,15 +176,6 @@ public sealed class FeedbackService(
             foreach (var admin in admins)
             {
                 await cacheProvider.ClearPrefixAsync($"users:{admin.Id}:notifications:", cancellationToken);
-                backgroundJobScheduler.EnqueueFeedbackAdminAlertEmail(new FeedbackAdminAlertEmailPayload(
-                    admin.Email,
-                    admin.FullName,
-                    report.Id,
-                    report.Category,
-                    report.Title,
-                    report.Description,
-                    report.ReporterEmail,
-                    report.LaptopTitleSnapshot));
             }
 
             logger.LogDebug(
@@ -223,25 +214,6 @@ public sealed class FeedbackService(
             }
 
             var recipientEmail = reporter?.Email ?? report.ReporterEmail;
-            if (!string.IsNullOrWhiteSpace(recipientEmail))
-            {
-                backgroundJobScheduler.EnqueueFeedbackReviewedEmail(new FeedbackReviewedEmailPayload(
-                    recipientEmail,
-                    reporter?.FullName ?? "there",
-                    reporter?.PreferredLanguage ?? "en",
-                    report.Id,
-                    report.Category,
-                    report.Title,
-                    report.Status,
-                    report.AdminNotes,
-                    report.LaptopTitleSnapshot));
-
-                logger.LogDebug(
-                    "Dispatched feedback reviewed alert [reportId={ReportId}, status={Status}]",
-                    report.Id,
-                    report.Status);
-            }
-
             backgroundJobScheduler.EnqueueFeedbackSlackAlert(new FeedbackSlackAlertPayload(
                 "REVIEWED",
                 report.Id,

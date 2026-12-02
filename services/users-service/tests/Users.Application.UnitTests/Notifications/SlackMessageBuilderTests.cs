@@ -50,4 +50,27 @@ public sealed class SlackMessageBuilderTests
         Assert.NotNull(msg.Blocks);
         Assert.Equal(4, msg.Blocks!.Count);
     }
+
+    [Fact]
+    public void BuildPriceAlert_FormatsPriceDropAndStore()
+    {
+        var payload = new PriceAlertEmailJobPayload(
+            "buyer@example.com",
+            "Marwan",
+            "en",
+            "laptop_asus_tuf_a16",
+            "ASUS TUF A16",
+            "PRICE_DROP",
+            50000m,
+            45000m,
+            "CompuMarts",
+            true);
+
+        var msg = SlackMessageBuilder.BuildPriceAlert(payload);
+
+        Assert.Contains("Price Alert (PRICE_DROP): ASUS TUF A16", msg.Text);
+        Assert.Contains("CompuMarts", msg.Text);
+        Assert.NotNull(msg.Blocks);
+        Assert.Equal(3, msg.Blocks!.Count);
+    }
 }

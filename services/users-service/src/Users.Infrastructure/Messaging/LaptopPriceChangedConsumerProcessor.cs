@@ -108,14 +108,13 @@ public sealed class LaptopPriceChangedConsumerProcessor(
         {
             try
             {
-                jobScheduler.EnqueuePriceAlertEmail(emailPayload);
+                jobScheduler.EnqueuePriceAlertSlackAlert(emailPayload);
             }
             catch (Exception ex)
             {
                 logger.LogWarning(
                     ex,
-                    "Failed to enqueue price alert email job after commit [to={ToEmail}, canonicalId={CanonicalId}]",
-                    emailPayload.ToEmail,
+                    "Failed to enqueue price alert Slack job after commit [canonicalId={CanonicalId}]",
                     emailPayload.CanonicalId);
             }
         }

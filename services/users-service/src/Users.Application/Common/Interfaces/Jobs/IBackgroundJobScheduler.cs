@@ -48,6 +48,7 @@ public sealed record FeedbackSlackAlertPayload(
 public interface IBackgroundJobScheduler
 {
     string EnqueuePriceAlertEmail(PriceAlertEmailJobPayload payload);
+    string EnqueuePriceAlertSlackAlert(PriceAlertEmailJobPayload payload);
     string EnqueueFeedbackAdminAlertEmail(FeedbackAdminAlertEmailPayload payload);
     string EnqueueFeedbackReviewedEmail(FeedbackReviewedEmailPayload payload);
     string EnqueueFeedbackSlackAlert(FeedbackSlackAlertPayload payload);

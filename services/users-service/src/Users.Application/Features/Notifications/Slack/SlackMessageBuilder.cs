@@ -81,6 +81,45 @@ public static class SlackMessageBuilder
         return new SlackAlertMessage(fallbackText, blocks);
     }
 
+    public static SlackAlertMessage BuildPriceAlert(PriceAlertEmailJobPayload payload)
+    {
+        var store = string.IsNullOrWhiteSpace(payload.CheapestStore) ? "Unknown store" : payload.CheapestStore.Trim();
+        var oldPrice = payload.OldPriceEgp.HasValue ? $"{payload.OldPriceEgp.Value:N0} EGP" : "N/A";
+        var newPrice = payload.NewPriceEgp.HasValue ? $"{payload.NewPriceEgp.Value:N0} EGP" : "N/A";
+        var headerText = $"Price Alert ({payload.ChangeType}): {payload.LaptopTitle}";
+        var fallbackText = $"{headerText} | {oldPrice} -> {newPrice} at {store}";
+
+        var blocks = new List<object>
+        {
+            new
+            {
+                type = "header",
+                text = new { type = "plain_text", text = Truncate(headerText, 150), emoji = false },
+            },
+            new
+            {
+                type = "section",
+                fields = new object[]
+                {
+                    new { type = "mrkdwn", text = $"*Change:*\n{EscapeMrkdwn(payload.ChangeType)}" },
+                    new { type = "mrkdwn", text = $"*Store:*\n{EscapeMrkdwn(store)}" },
+                    new { type = "mrkdwn", text = $"*Price:*\n{oldPrice} → {newPrice}" },
+                    new { type = "mrkdwn", text = $"*In Stock:*\n{(payload.InStock ? "Yes" : "No")}" },
+                },
+            },
+            new
+            {
+                type = "context",
+                elements = new object[]
+                {
+                    new { type = "mrkdwn", text = $"Laptop: `{payload.CanonicalId}` | Subscriber: {EscapeMrkdwn(payload.FullName)}" },
+                },
+            },
+        };
+
+        return new SlackAlertMessage(fallbackText, blocks);
+    }
+
     private static string EscapeMrkdwn(string value)
         => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
