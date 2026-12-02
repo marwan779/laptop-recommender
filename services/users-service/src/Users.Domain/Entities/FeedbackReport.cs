@@ -146,6 +146,11 @@ public sealed class FeedbackReport : BaseEntity
         Guid adminUserId,
         DateTime utcNow)
     {
+        if (Status == FeedbackStatuses.Resolved || Status == FeedbackStatuses.Dismissed)
+        {
+            throw new DomainException("Feedback report has already been finalized and cannot be changed.");
+        }
+
         var normalizedStatus = (status ?? string.Empty).Trim().ToUpperInvariant();
         if (!FeedbackStatuses.Allowed.Contains(normalizedStatus))
         {

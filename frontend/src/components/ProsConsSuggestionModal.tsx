@@ -1,15 +1,20 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CheckCircle, MessageSquarePlus, Send, X, XCircle } from 'lucide-react'
+import { CheckCircle, ExternalLink, MessageSquarePlus, Send, X, XCircle } from 'lucide-react'
 import { useUserSession } from '../context/UserSessionContext'
 import { fetchMyProsConsSuggestions, submitProsConsSuggestion } from '../services/usersApi'
+import { formatShortLaptopName } from '../utils/laptopSummary'
 import type { ProsConsPointType, ProsConsSuggestion } from '../types/users'
 
 interface ProsConsSuggestionModalProps {
   lang: 'ar' | 'en'
+  onSelectLaptop?: (canonicalId: string, title: string) => void
 }
 
-export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = ({ lang }) => {
+export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = ({
+  lang,
+  onSelectLaptop,
+}) => {
   const isAr = lang === 'ar'
   const {
     prosConsModalOpen,
@@ -141,7 +146,7 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
           <button
             type="button"
             onClick={closeProsConsModal}
-            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-overlay)] hover:text-[var(--text-primary)]"
+            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] transition-colors"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -351,15 +356,25 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
             </div>
           ) : (
             <div className="max-h-[340px] overflow-y-auto space-y-2.5">
-              {myItems.map((item) => (
+              {myItems.map((item) => {
+                const shortName = formatShortLaptopName(item.laptopTitleSnapshot) || item.canonicalId
+                return (
                 <div
                   key={item.id}
                   className="rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-3 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono font-semibold text-[var(--cyan)]">
-                      {item.pointType} · {item.laptopTitleSnapshot || item.canonicalId}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeProsConsModal()
+                        onSelectLaptop?.(item.canonicalId, shortName)
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[var(--cyan)] hover:underline text-start"
+                    >
+                      <span>{item.pointType} · {shortName}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </button>
                     <span
                       className={`rounded border px-1.5 py-0.5 text-[10px] font-mono font-semibold ${
                         item.status === 'ACCEPTED'
@@ -384,7 +399,8 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
                     </p>
                   )}
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>

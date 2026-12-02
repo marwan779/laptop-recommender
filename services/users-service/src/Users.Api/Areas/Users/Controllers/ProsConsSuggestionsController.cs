@@ -7,7 +7,7 @@ using Users.Application.Features.ProsCons.Services;
 namespace Users.Api.Areas.Users.Controllers;
 
 [Authorize]
-[Route("api/v1/pros-cons-suggestions")]
+[Route("api/v1/users/pros-cons-suggestions")]
 public sealed class ProsConsSuggestionsController(
     IProsConsSuggestionService suggestionService) : UsersBaseController
 {

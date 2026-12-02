@@ -178,7 +178,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setAccountMenuOpen(false)
                           openProsConsModal(null, 'mine')
                         }}
-                        className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] text-start"
+                        className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--text-primary)] hover:bg-[var(--bg-raised)] transition-colors text-start"
                       >
                         <MessageSquarePlus className="w-4 h-4 text-[var(--gold)]" strokeWidth={1.8} />
                         <span>{isAr ? 'مساهماتي' : 'My Contributions'}</span>
@@ -192,7 +192,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             setAccountMenuOpen(false)
                             openFeedbackModal(null, 'mine')
                           }}
-                          className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--text-primary)] hover:bg-[var(--bg-overlay)] text-start"
+                          className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--text-primary)] hover:bg-[var(--bg-raised)] transition-colors text-start"
                         >
                           <FileText className="w-4 h-4 text-[var(--cyan)]" strokeWidth={1.8} />
                           <span>{isAr ? 'بلاغاتي' : 'My Reports'}</span>
@@ -207,7 +207,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             setAccountMenuOpen(false)
                             setAdminConsoleOpen(true)
                           }}
-                          className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--cyan)] hover:bg-[var(--bg-overlay)] text-start"
+                          className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--cyan)] hover:bg-[var(--bg-raised)] transition-colors text-start"
                         >
                           <ShieldCheck className="w-4 h-4" strokeWidth={1.8} />
                           <span>{isAr ? 'لوحة الإدارة' : 'Admin Console'}</span>

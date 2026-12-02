@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 /* Map the reference typefaces onto Tailwind's font utilities. */
 @theme {
   --font-sans: "Inter", system-ui, sans-serif;

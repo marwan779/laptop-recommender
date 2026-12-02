@@ -1,4 +1,5 @@
-import type { PersonaType } from '../types/api'
+import type { MetricFilterKey, PersonaType } from '../types/api'
+import { EMPTY_METRIC_FILTERS } from './metricFilters'
 
 export type PersonaCategoryId = 'balanced' | 'daily' | 'tech' | 'gaming' | 'creative'
 
@@ -222,4 +223,98 @@ export function findCategoryForPersona(persona: PersonaType): PersonaCategoryDef
     }
   }
   return PERSONA_CATEGORIES[0]
+}
+
+export interface PersonaFilterDefaults {
+  minRam: number | null
+  requireDgpu: boolean | null
+  metrics: Record<MetricFilterKey, number | null>
+}
+
+const PERSONA_FILTER_PRESETS: Partial<Record<PersonaType, {
+  minRam?: number | null
+  requireDgpu?: boolean | null
+  metrics?: Partial<Record<MetricFilterKey, number | null>>
+}>> = {
+  balanced: {},
+  daily_student: {
+    minRam: 8,
+    metrics: { min_battery_score: 65, min_value_score: 65 },
+  },
+  daily_business: {
+    minRam: 16,
+    metrics: { min_battery_score: 75, min_build_score: 70 },
+  },
+  daily_office: {
+    minRam: 8,
+    metrics: { min_keyboard_score: 65, min_battery_score: 65 },
+  },
+  tech: {
+    minRam: 16,
+    metrics: { min_cpu_score: 70, min_keyboard_score: 65 },
+  },
+  tech_web_mobile: {
+    minRam: 16,
+    metrics: { min_cpu_score: 70, min_keyboard_score: 65, min_battery_score: 65 },
+  },
+  tech_ai_ml: {
+    minRam: 16,
+    requireDgpu: true,
+    metrics: { min_cpu_score: 75, min_gpu_score: 75, min_thermals_score: 65 },
+  },
+  tech_cyber_vms: {
+    minRam: 16,
+    metrics: { min_cpu_score: 75 },
+  },
+  gaming: {
+    minRam: 8,
+    requireDgpu: true,
+    metrics: { min_gpu_score: 70, min_thermals_score: 65 },
+  },
+  gaming_esports: {
+    minRam: 16,
+    requireDgpu: true,
+    metrics: { min_gpu_score: 70, min_display_score: 70, min_thermals_score: 65 },
+  },
+  gaming_aaa: {
+    minRam: 16,
+    requireDgpu: true,
+    metrics: { min_gpu_score: 80, min_thermals_score: 70 },
+  },
+  gaming_budget: {
+    minRam: 8,
+    requireDgpu: true,
+    metrics: { min_gpu_score: 60, min_value_score: 70 },
+  },
+  creative: {
+    minRam: 16,
+    metrics: { min_display_score: 75, min_cpu_score: 70 },
+  },
+  creative_video: {
+    minRam: 16,
+    requireDgpu: true,
+    metrics: { min_cpu_score: 75, min_gpu_score: 70, min_display_score: 75 },
+  },
+  creative_2d_photo: {
+    minRam: 16,
+    metrics: { min_display_score: 80, min_cpu_score: 65 },
+  },
+  creative_3d_cad_gamedev: {
+    minRam: 16,
+    requireDgpu: true,
+    metrics: { min_gpu_score: 80, min_cpu_score: 75, min_thermals_score: 70 },
+  },
+}
+
+export function getPersonaFilterDefaults(persona: PersonaType): PersonaFilterDefaults {
+  const resolved = resolvePersonaKey(persona)
+  const preset = PERSONA_FILTER_PRESETS[resolved]
+  return {
+    minRam: preset?.minRam ?? null,
+    requireDgpu: preset?.requireDgpu ?? null,
+    metrics: {
+      ...EMPTY_METRIC_FILTERS,
+      ...(preset?.metrics ?? {}),
+    },
+  }
 }

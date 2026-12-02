@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Flag, MessageSquarePlus, Search, ShieldCheck, Users as UsersIcon, X } from 'lucide-react'
+import { ExternalLink, Flag, MessageSquarePlus, Search, ShieldCheck, Users as UsersIcon, X } from 'lucide-react'
 import { useUserSession } from '../context/UserSessionContext'
 import {
   changeAdminUserRole,
@@ -10,13 +10,18 @@ import {
   reviewAdminFeedback,
   reviewAdminProsConsSuggestion,
 } from '../services/usersApi'
+import { formatShortLaptopName } from '../utils/laptopSummary'
 import type { AdminUser, FeedbackReport, FeedbackStatus, ProsConsSuggestion } from '../types/users'
 
 interface AdminConsoleDrawerProps {
   lang: 'ar' | 'en'
+  onSelectLaptop?: (canonicalId: string, title: string) => void
 }
 
-export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) => {
+export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
+  lang,
+  onSelectLaptop,
+}) => {
   const { user, adminConsoleOpen, setAdminConsoleOpen } = useUserSession()
   const isAr = lang === 'ar'
 
@@ -258,10 +263,10 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
                     key={s}
                     type="button"
                     onClick={() => setStatusFilter(s)}
-                    className={`rounded-[7px] border px-2.5 py-1 text-[11.5px] font-mono font-semibold ${
+                    className={`rounded-[7px] border px-2.5 py-1 text-[11.5px] font-mono font-semibold transition-colors ${
                       statusFilter === s
                         ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {s}
@@ -304,28 +309,40 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
                       {r.description}
                     </p>
 
-                    <input
-                      type="text"
-                      value={notesDraft[r.id] ?? r.adminNotes ?? ''}
-                      onChange={(e) =>
-                        setNotesDraft((prev) => ({ ...prev, [r.id]: e.target.value }))
-                      }
-                      placeholder={isAr ? 'أضف ملاحظة للمستخدم...' : 'Add admin resolution note...'}
-                      className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
-                    />
+                    {r.status === 'RESOLVED' || r.status === 'DISMISSED' ? (
+                      r.adminNotes ? (
+                        <div className="rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-secondary)]">
+                          {r.adminNotes}
+                        </div>
+                      ) : null
+                    ) : (
+                      <>
+                        <input
+                          type="text"
+                          value={notesDraft[r.id] ?? r.adminNotes ?? ''}
+                          onChange={(e) =>
+                            setNotesDraft((prev) => ({ ...prev, [r.id]: e.target.value }))
+                          }
+                          placeholder={isAr ? 'أضف ملاحظة للمستخدم...' : 'Add admin resolution note...'}
+                          className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                        />
 
-                    <div className="flex flex-wrap gap-1.5">
-                      {(['IN_REVIEW', 'RESOLVED', 'DISMISSED'] as FeedbackStatus[]).map((st) => (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() => void handleReview(r.id, st)}
-                          className="btn btn-secondary btn-sm !min-h-[30px] !text-[11px] font-mono"
-                        >
-                          {st}
-                        </button>
-                      ))}
-                    </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(['IN_REVIEW', 'RESOLVED', 'DISMISSED'] as FeedbackStatus[])
+                            .filter((st) => st !== r.status)
+                            .map((st) => (
+                              <button
+                                key={st}
+                                type="button"
+                                onClick={() => void handleReview(r.id, st)}
+                                className="btn btn-secondary btn-sm !min-h-[30px] !text-[11px] font-mono"
+                              >
+                                {st}
+                              </button>
+                            ))}
+                        </div>
+                      </>
+                    )}
                   </div>
                 ))
               )}
@@ -338,10 +355,10 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
                     key={s}
                     type="button"
                     onClick={() => setProsConsFilter(s)}
-                    className={`rounded-[7px] border px-2.5 py-1 text-[11.5px] font-mono font-semibold ${
+                    className={`rounded-[7px] border px-2.5 py-1 text-[11.5px] font-mono font-semibold transition-colors ${
                       prosConsFilter === s
                         ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {s}
@@ -372,9 +389,18 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
                       </span>
                     </div>
 
-                    <div className="text-[12px] font-semibold text-[var(--cyan)]">
-                      {s.laptopTitleSnapshot || s.canonicalId}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const shortName = formatShortLaptopName(s.laptopTitleSnapshot) || s.canonicalId
+                        setAdminConsoleOpen(false)
+                        onSelectLaptop?.(s.canonicalId, shortName)
+                      }}
+                      className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--cyan)] hover:underline text-start"
+                    >
+                      <span>{formatShortLaptopName(s.laptopTitleSnapshot) || s.canonicalId}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </button>
 
                     <p dir="auto" className="text-[13px] text-[var(--text-primary)] leading-relaxed">
                       {s.originalText}

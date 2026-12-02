@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react'
-import { Heart, Trash2, X, Check } from 'lucide-react'
+import { Heart, Trash2, X, Check, ExternalLink } from 'lucide-react'
 import { useUserSession } from '../context/UserSessionContext'
+import { formatShortLaptopName } from '../utils/laptopSummary'
 import type { WishlistItem } from '../types/users'
 
 interface WishlistDrawerProps {
   lang: 'ar' | 'en'
+  onSelectLaptop?: (canonicalId: string, title: string) => void
 }
 
 const WishlistItemRow: React.FC<{
@@ -20,7 +22,8 @@ const WishlistItemRow: React.FC<{
     },
   ) => Promise<WishlistItem>
   onRemove: (canonicalId: string) => Promise<void>
-}> = ({ item, lang, onSave, onRemove }) => {
+  onOpenLaptop: (canonicalId: string, title: string) => void
+}> = ({ item, lang, onSave, onRemove, onOpenLaptop }) => {
   const isAr = lang === 'ar'
   const [targetInput, setTargetInput] = useState<string>(
     item.targetPriceEgp != null ? String(item.targetPriceEgp) : '',
@@ -60,9 +63,19 @@ const WishlistItemRow: React.FC<{
     <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-3.5 space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h4 dir="auto" className="text-[14px] font-semibold text-[var(--text-primary)] leading-snug">
-            {item.titleSnapshot}
-          </h4>
+          <button
+            type="button"
+            onClick={() =>
+              onOpenLaptop(
+                item.canonicalId,
+                formatShortLaptopName(item.titleSnapshot) || item.titleSnapshot,
+              )
+            }
+            className="inline-flex items-center gap-1.5 text-start text-[14px] font-semibold text-[var(--text-primary)] hover:text-[var(--cyan)] hover:underline leading-snug"
+          >
+            <span dir="auto">{formatShortLaptopName(item.titleSnapshot) || item.titleSnapshot}</span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0 text-[var(--cyan)]" />
+          </button>
           <div className="mt-1 flex items-center gap-2 flex-wrap">
             <span className="font-mono text-[13px] font-bold text-[var(--gold)] num">
               {item.addedPriceEgp.toLocaleString('en-US')} {isAr ? 'ج.م' : 'EGP'}
@@ -150,7 +163,7 @@ const WishlistItemRow: React.FC<{
   )
 }
 
-export const WishlistDrawer: React.FC<WishlistDrawerProps> = ({ lang }) => {
+export const WishlistDrawer: React.FC<WishlistDrawerProps> = ({ lang, onSelectLaptop }) => {
   const {
     wishlistDrawerOpen,
     setWishlistDrawerOpen,
@@ -224,6 +237,10 @@ export const WishlistDrawer: React.FC<WishlistDrawerProps> = ({ lang }) => {
                 lang={lang}
                 onSave={saveWishlistPreferences}
                 onRemove={removeWishlistItem}
+                onOpenLaptop={(canonicalId, title) => {
+                  setWishlistDrawerOpen(false)
+                  onSelectLaptop?.(canonicalId, title)
+                }}
               />
             ))
           )}

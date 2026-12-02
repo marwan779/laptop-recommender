@@ -45,6 +45,7 @@ export const MetricSlider: React.FC<MetricSliderProps> = ({
   const tier = getScoreTier(current, lang)
   const Icon = METRIC_ICONS[def.key] ?? Cpu
   const label = isAr ? def.labelAr : def.labelEn
+  const desc = isAr ? def.descAr : def.descEn
   const inputId = `metric-slider-${def.key}`
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -62,15 +63,20 @@ export const MetricSlider: React.FC<MetricSliderProps> = ({
   return (
     <div className="space-y-1.5">
       {/* Row 1: icon + label + live value badge + reset */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Icon className="w-3.5 h-3.5 text-[var(--cyan)] shrink-0" strokeWidth={1.8} />
-          <label
-            htmlFor={inputId}
-            className="text-[12.5px] font-medium text-[var(--text-primary)] truncate cursor-pointer"
-          >
-            {label}
-          </label>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start gap-1.5 min-w-0">
+          <Icon className="w-3.5 h-3.5 text-[var(--cyan)] shrink-0 mt-0.5" strokeWidth={1.8} />
+          <div className="min-w-0">
+            <label
+              htmlFor={inputId}
+              className="block text-[12.5px] font-medium text-[var(--text-primary)] truncate cursor-pointer"
+            >
+              {label}
+            </label>
+            <p className="text-[11px] text-[var(--text-muted)] leading-snug">
+              {desc}
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">

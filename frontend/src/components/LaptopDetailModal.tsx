@@ -43,6 +43,7 @@ import {
   getUpgradeabilityTierInfo,
   type TierInfo,
 } from '../utils/hardwareTiers'
+import { formatShortLaptopName } from '../utils/laptopSummary'
 import { PriceHistoryChart } from './PriceHistoryChart'
 import { CommunityPointText } from './CommunityPointText'
 import { ShareButton } from './ShareButton'
@@ -414,7 +415,12 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
           <div className="flex items-center gap-2">
             <WishlistButton
               canonicalId={laptop.canonical_id}
-              titleSnapshot={title}
+              titleSnapshot={formatShortLaptopName(
+                title,
+                brand,
+                family,
+                detail?.laptop_model || (laptop as any).laptop_model,
+              )}
               addedPriceEgp={effectivePrice}
               thumbnailUrlSnapshot={detail?.thumbnail_url ?? laptop.thumbnail_url}
               lang={lang}
@@ -1282,7 +1288,20 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={() => openProsConsModal({ canonicalId: laptop.canonical_id, laptopTitle: title }, 'submit')}
+                  onClick={() =>
+                    openProsConsModal(
+                      {
+                        canonicalId: laptop.canonical_id,
+                        laptopTitle: formatShortLaptopName(
+                          title,
+                          brand,
+                          family,
+                          detail?.laptop_model || (laptop as any).laptop_model,
+                        ),
+                      },
+                      'submit',
+                    )
+                  }
                   className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] flex items-center gap-1 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />
@@ -1346,7 +1365,20 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                 <div className="pt-1">
                   <button
                     type="button"
-                    onClick={() => openProsConsModal({ canonicalId: laptop.canonical_id, laptopTitle: title }, 'submit')}
+                    onClick={() =>
+                      openProsConsModal(
+                        {
+                          canonicalId: laptop.canonical_id,
+                          laptopTitle: formatShortLaptopName(
+                            title,
+                            brand,
+                            family,
+                            detail?.laptop_model || (laptop as any).laptop_model,
+                          ),
+                        },
+                        'submit',
+                      )
+                    }
                     className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] inline-flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />

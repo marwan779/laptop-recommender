@@ -25,8 +25,8 @@ import type {
   RecommendationRequest,
 } from './types/api'
 import type { CompareEntry } from './types/compare'
-import { EMPTY_METRIC_FILTERS, toMetricQuery } from './config/metricFilters'
-import { PERSONA_LABELS, resolvePersonaKey } from './config/personas'
+import { EMPTY_METRIC_FILTERS, METRIC_FILTER_DEFS, toMetricQuery } from './config/metricFilters'
+import { PERSONA_LABELS, getPersonaFilterDefaults, resolvePersonaKey } from './config/personas'
 import { fetchRecommendations } from './services/api'
 import { getSortComparator, formatCardTitle, type SortOption } from './utils/laptopSummary'
 import { AlertCircle, ChevronDown, Pencil, ShieldCheck } from 'lucide-react'
@@ -58,7 +58,6 @@ export function App() {
   const [tab, setTab] = useState<'recommend' | 'catalog'>('recommend')
   const [budget, setBudget] = useState<number>(45000)
   const [selectedPersona, setSelectedPersona] = useState<PersonaType>('balanced')
-  const [promptText, setPromptText] = useState<string>('')
   const [minRam, setMinRam] = useState<number | null>(null)
   const [minStorage, setMinStorage] = useState<number | null>(null)
   const [requireDgpu, setRequireDgpu] = useState<boolean | null>(null)
@@ -145,6 +144,10 @@ export function App() {
 
   const handleSelectPersona = (persona: PersonaType) => {
     setSelectedPersona(persona)
+    const defaults = getPersonaFilterDefaults(persona)
+    setMinRam(defaults.minRam)
+    setRequireDgpu(defaults.requireDgpu)
+    setMetricFilters(defaults.metrics)
   }
 
   const handleToggleBrand = (brand: string) => {
@@ -181,7 +184,6 @@ export function App() {
     (overrides: Partial<RecommendationRequest> = {}): RecommendationRequest => ({
       budget_egp: budget,
       persona: selectedPersona,
-      user_text_prompt: promptText.trim() ? promptText.trim() : undefined,
       min_ram_gb: minRam ?? undefined,
       min_storage_gb: minStorage ?? undefined,
       require_dgpu: requireDgpu ?? undefined,
@@ -193,7 +195,6 @@ export function App() {
     [
       budget,
       selectedPersona,
-      promptText,
       minRam,
       minStorage,
       requireDgpu,
@@ -234,11 +235,15 @@ export function App() {
       setOrDelete('budget', String(budget))
       setOrDelete('persona', selectedPersona)
       setOrDelete('personas', null)
-      setOrDelete('q', promptText.trim() || null)
+      setOrDelete('q', null)
       setOrDelete('ram', minRam != null ? String(minRam) : null)
       setOrDelete('ssd', minStorage != null ? String(minStorage) : null)
       setOrDelete('dgpu', requireDgpu != null ? String(requireDgpu) : null)
       setOrDelete('brands', selectedBrands.length ? selectedBrands.join(',') : null)
+      for (const def of METRIC_FILTER_DEFS) {
+        const val = metricFilters[def.key]
+        setOrDelete(def.key, val != null ? String(val) : null)
+      }
       setOrDelete('sort', sortKey === 'best' ? null : sortKey)
       setOrDelete('laptop', selectedLaptop?.canonical_id ?? null)
       setOrDelete('compare', compareOpen ? '1' : null)
@@ -253,11 +258,11 @@ export function App() {
       lang,
       budget,
       selectedPersona,
-      promptText,
       minRam,
       minStorage,
       requireDgpu,
       selectedBrands,
+      metricFilters,
       sortKey,
       selectedLaptop,
       compareOpen,
@@ -280,7 +285,6 @@ export function App() {
     const urlBudget = numberOrNull(params.get('budget'))
     const rawPersona = params.get('persona') || list(params.get('personas'))[0] || null
     const urlPersona = rawPersona ? resolvePersonaKey(rawPersona) : null
-    const urlPrompt = params.get('q') || ''
     const urlRam = numberOrNull(params.get('ram'))
     const urlSsd = numberOrNull(params.get('ssd'))
     const dgpuRaw = params.get('dgpu')
@@ -288,14 +292,26 @@ export function App() {
     const urlBrands = list(params.get('brands'))
     const urlSort = params.get('sort') as SortOption | null
     const urlLaptop = params.get('laptop')
+    const personaDefaults = urlPersona != null ? getPersonaFilterDefaults(urlPersona) : null
+    const hasExplicitUrlMetrics = METRIC_FILTER_DEFS.some((def) => params.has(def.key))
+    const urlMetrics: Record<MetricFilterKey, number | null> = personaDefaults && !hasExplicitUrlMetrics
+      ? { ...personaDefaults.metrics }
+      : { ...EMPTY_METRIC_FILTERS }
+    for (const def of METRIC_FILTER_DEFS) {
+      const val = numberOrNull(params.get(def.key))
+      if (val != null) urlMetrics[def.key] = val
+    }
+
+    const effectiveRam = urlRam ?? personaDefaults?.minRam ?? null
+    const effectiveDgpu = urlDgpu ?? personaDefaults?.requireDgpu ?? null
 
     if (urlBudget != null) setBudget(urlBudget)
     if (urlPersona != null) setSelectedPersona(urlPersona)
-    if (urlPrompt) setPromptText(urlPrompt)
-    if (urlRam != null) setMinRam(urlRam)
+    if (effectiveRam != null) setMinRam(effectiveRam)
     if (urlSsd != null) setMinStorage(urlSsd)
-    if (urlDgpu != null) setRequireDgpu(urlDgpu)
+    if (effectiveDgpu != null) setRequireDgpu(effectiveDgpu)
     if (urlBrands.length) setSelectedBrands(urlBrands)
+    setMetricFilters(urlMetrics)
     if (urlSort && SORT_OPTIONS.some((option) => option.key === urlSort)) setSortKey(urlSort)
 
     if (urlLaptop) {
@@ -331,11 +347,11 @@ export function App() {
       const overrides: Partial<RecommendationRequest> = {
         ...(urlBudget != null ? { budget_egp: urlBudget } : {}),
         ...(urlPersona != null ? { persona: urlPersona } : {}),
-        ...(urlPrompt ? { user_text_prompt: urlPrompt } : {}),
         ...(urlRam != null ? { min_ram_gb: urlRam } : {}),
         ...(urlSsd != null ? { min_storage_gb: urlSsd } : {}),
         ...(urlDgpu != null ? { require_dgpu: urlDgpu } : {}),
         ...(urlBrands.length ? { brand_filter: urlBrands } : {}),
+        ...toMetricQuery(urlMetrics),
       }
       void runRecommendations(overrides)
     }
@@ -459,14 +475,6 @@ export function App() {
                   onBudgetChange={setBudget}
                   selectedPersona={selectedPersona}
                   onSelectPersona={handleSelectPersona}
-                  promptText={promptText}
-                  onPromptChange={setPromptText}
-                  minRam={minRam}
-                  onMinRamChange={setMinRam}
-                  minStorage={minStorage}
-                  onMinStorageChange={setMinStorage}
-                  requireDgpu={requireDgpu}
-                  onRequireDgpuChange={setRequireDgpu}
                   selectedBrands={selectedBrands}
                   onToggleBrand={handleToggleBrand}
                   metricFilters={metricFilters}
@@ -547,14 +555,6 @@ export function App() {
                       onBudgetChange={setBudget}
                       selectedPersona={selectedPersona}
                       onSelectPersona={handleSelectPersona}
-                      promptText={promptText}
-                      onPromptChange={setPromptText}
-                      minRam={minRam}
-                      onMinRamChange={setMinRam}
-                      minStorage={minStorage}
-                      onMinStorageChange={setMinStorage}
-                      requireDgpu={requireDgpu}
-                      onRequireDgpuChange={setRequireDgpu}
                       selectedBrands={selectedBrands}
                       onToggleBrand={handleToggleBrand}
                       metricFilters={metricFilters}
@@ -682,7 +682,10 @@ export function App() {
       )}
 
       <AuthModal lang={lang} />
-      <WishlistDrawer lang={lang} />
+      <WishlistDrawer
+        lang={lang}
+        onSelectLaptop={(canonicalId, title) => openLaptopByCanonicalId(canonicalId, title)}
+      />
       <NotificationsDrawer
         lang={lang}
         onSelectNotification={(n: NotificationItem) =>
@@ -691,8 +694,14 @@ export function App() {
       />
       <WishlistToast lang={lang} />
       <FeedbackModal lang={lang} />
-      <ProsConsSuggestionModal lang={lang} />
-      <AdminConsoleDrawer lang={lang} />
+      <ProsConsSuggestionModal
+        lang={lang}
+        onSelectLaptop={(canonicalId, title) => openLaptopByCanonicalId(canonicalId, title)}
+      />
+      <AdminConsoleDrawer
+        lang={lang}
+        onSelectLaptop={(canonicalId, title) => openLaptopByCanonicalId(canonicalId, title)}
+      />
 
       <footer className="site-footer">
         <div className="inner">

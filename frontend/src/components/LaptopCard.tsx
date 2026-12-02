@@ -16,6 +16,7 @@ import {
   computeStoreSavings,
   extractQuickSpecs,
   formatCardTitle,
+  formatShortLaptopName,
 } from '../utils/laptopSummary'
 import { isPlaceholderPrice, isValidDisplayPrice } from '../utils/availability'
 import { safeExternalUrl } from '../utils/url'
@@ -251,7 +252,20 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
           </p>
           <button
             type="button"
-            onClick={() => openProsConsModal({ canonicalId: laptop.canonical_id, laptopTitle: laptop.title }, 'submit')}
+            onClick={() =>
+              openProsConsModal(
+                {
+                  canonicalId: laptop.canonical_id,
+                  laptopTitle: formatShortLaptopName(
+                    laptop.title,
+                    laptop.brand,
+                    (laptop as any).laptop_family,
+                    (laptop as any).laptop_model,
+                  ),
+                },
+                'submit',
+              )
+            }
             className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] inline-flex items-center gap-1 shrink-0"
           >
             <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />

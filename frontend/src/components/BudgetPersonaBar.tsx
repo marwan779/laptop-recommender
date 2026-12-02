@@ -10,16 +10,9 @@ import {
   SlidersHorizontal,
   ChevronDown,
   ChevronUp,
-  Cpu,
-  HardDrive,
-  Monitor,
   RotateCcw,
   ShieldCheck,
   Search,
-  Sun,
-  BatteryFull,
-  Thermometer,
-  Keyboard,
 } from 'lucide-react'
 import type { MetricFilterKey, PersonaType } from '../types/api'
 import { METRIC_FILTER_DEFS } from '../config/metricFilters'
@@ -35,14 +28,6 @@ interface BudgetPersonaBarProps {
   onBudgetChange: (val: number) => void
   selectedPersona: PersonaType
   onSelectPersona: (p: PersonaType) => void
-  promptText: string
-  onPromptChange: (text: string) => void
-  minRam: number | null
-  onMinRamChange: (ram: number | null) => void
-  minStorage: number | null
-  onMinStorageChange: (ssd: number | null) => void
-  requireDgpu: boolean | null
-  onRequireDgpuChange: (dgpu: boolean | null) => void
   selectedBrands: string[]
   onToggleBrand: (brand: string) => void
   metricFilters: Record<MetricFilterKey, number | null>
@@ -69,36 +54,11 @@ const BUDGET_PRESETS = [25000, 35000, 50000, 70000, 100000]
 const AVAILABLE_BRANDS = ['ASUS', 'Lenovo', 'HP', 'Dell', 'Apple', 'Acer', 'MSI', 'Gigabyte']
 const TOP_K_OPTIONS = [3, 5, 8, 12, 15]
 
-const RAM_OPTIONS = [
-  { val: null as number | null, labelAr: 'الكل', labelEn: 'Any' },
-  { val: 8, labelAr: '8GB+', labelEn: '8GB+' },
-  { val: 16, labelAr: '16GB+', labelEn: '16GB+' },
-  { val: 32, labelAr: '32GB+', labelEn: '32GB+' },
-]
-const STORAGE_OPTIONS = [
-  { val: null as number | null, labelAr: 'الكل', labelEn: 'Any' },
-  { val: 512, labelAr: '512GB+', labelEn: '512GB+' },
-  { val: 1024, labelAr: '1TB+', labelEn: '1TB+' },
-]
-const GPU_OPTIONS = [
-  { val: null as boolean | null, labelAr: 'الكل', labelEn: 'Any' },
-  { val: true, labelAr: 'منفصل', labelEn: 'Dedicated' },
-  { val: false, labelAr: 'مدمج', labelEn: 'Integrated' },
-]
-
 export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
   budget,
   onBudgetChange,
   selectedPersona,
   onSelectPersona,
-  promptText,
-  onPromptChange,
-  minRam,
-  onMinRamChange,
-  minStorage,
-  onMinStorageChange,
-  requireDgpu,
-  onRequireDgpuChange,
   selectedBrands,
   onToggleBrand,
   metricFilters,
@@ -118,52 +78,19 @@ export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
   const activeMetricDefs = METRIC_FILTER_DEFS.filter((def) => metricFilters[def.key] != null)
 
   const activeFiltersCount =
-    (minRam ? 1 : 0) +
-    (minStorage ? 1 : 0) +
-    (requireDgpu !== null ? 1 : 0) +
     selectedBrands.length +
     activeMetricDefs.length +
     (topK !== 8 ? 1 : 0)
-
-  const displayPriority = metricFilters.min_display_score === 70
-  const batteryPriority = metricFilters.min_battery_score === 70
-  const coolingPriority =
-    metricFilters.min_thermals_score === 70 && metricFilters.min_acoustics_score === 65
-  const dgpuPriority = requireDgpu === true
 
   const handleBudgetInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = Number(e.target.value)
     if (!Number.isNaN(val) && val >= 0) onBudgetChange(val)
   }
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') onSubmit()
-  }
-
-  const toggleDisplay = () => onMetricChange('min_display_score', displayPriority ? null : 70)
-  const toggleBattery = () => onMetricChange('min_battery_score', batteryPriority ? null : 70)
-  const toggleCooling = () => {
-    if (coolingPriority) {
-      if (metricFilters.min_thermals_score === 70) onMetricChange('min_thermals_score', null)
-      if (metricFilters.min_acoustics_score === 65) onMetricChange('min_acoustics_score', null)
-    } else {
-      onMetricChange('min_thermals_score', 70)
-      onMetricChange('min_acoustics_score', 65)
-    }
-  }
-  const toggleDgpu = () => onRequireDgpuChange(dgpuPriority ? null : true)
-
   const budgetFill = `${Math.min(
     100,
     Math.max(0, ((budget - 12000) / (150000 - 12000)) * 100),
   )}%`
-
-  const priorities = [
-    { key: 'display', active: displayPriority, icon: <Sun className="w-3.5 h-3.5" />, ar: 'شاشة ألوانها دقيقة', en: 'Colour-accurate screen', onClick: toggleDisplay },
-    { key: 'battery', active: batteryPriority, icon: <BatteryFull className="w-3.5 h-3.5" />, ar: 'بطارية تطوّل بره البيت', en: 'Long battery away from home', onClick: toggleBattery },
-    { key: 'cooling', active: coolingPriority, icon: <Thermometer className="w-3.5 h-3.5" />, ar: 'تبريد هادي ومبيسخنش', en: 'Quiet, cool under load', onClick: toggleCooling },
-    { key: 'dgpu', active: dgpuPriority, icon: <Keyboard className="w-3.5 h-3.5" />, ar: 'كارت شاشة منفصل قوي', en: 'Strong dedicated graphics', onClick: toggleDgpu },
-  ]
 
   return (
     <div className="panel space-y-6" id="guided-finder">
@@ -330,61 +257,6 @@ export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
         })()}
       </section>
 
-      {/* Step 3 — Dealbreakers & note */}
-      <section className="space-y-3 pt-5 border-t border-[var(--border-subtle)]">
-        <div>
-          <span className="micro block">{isAr ? 'الخطوة 3' : 'STEP 3'}</span>
-          <h2 className="font-display text-[18px] font-semibold text-[var(--text-primary)]">
-            {isAr ? 'إيه اللي يهمك أكتر؟' : 'What matters most?'}
-          </h2>
-          <p className="text-[12.5px] text-[var(--text-muted)] mt-0.5">
-            {isAr
-              ? 'اختياري — اضغط اللي يهمك وهنفلتر على أساسه.'
-              : 'Optional — tap what matters and we will filter for it.'}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {priorities.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={item.active}
-              onClick={item.onClick}
-              className={`flex items-center gap-2.5 rounded-[10px] border px-3.5 py-2.5 min-h-[44px] text-start text-[12.5px] font-medium transition-colors ${
-                item.active
-                  ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <span className="shrink-0">{item.icon}</span>
-              <span className="flex-1">{isAr ? item.ar : item.en}</span>
-              {item.active && <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />}
-            </button>
-          ))}
-        </div>
-
-        <div className="space-y-1.5 pt-1">
-          <label htmlFor="prompt-input" className="label flex items-center gap-1.5">
-            <Search className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.8} />
-            <span>{isAr ? 'ملاحظة اختيارية (عربي أو إنجليزي)' : 'Optional note (AR / EN)'}</span>
-          </label>
-          <input
-            id="prompt-input"
-            type="text"
-            value={promptText}
-            onChange={(e) => onPromptChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              isAr
-                ? 'مثال: هندسة وأوتوكاد، أو لعبة، أو وزن خفيف'
-                : 'e.g. AutoCAD, gaming, or light weight'
-            }
-            className="field"
-          />
-        </div>
-      </section>
-
       {/* Advanced accordion */}
       <section className="pt-5 border-t border-[var(--border-subtle)]">
         <button
@@ -408,82 +280,23 @@ export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
 
         {showAdvanced && (
           <div className="mt-4 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="space-y-2">
-                <span className="micro flex items-center gap-1.5">
-                  <Cpu className="w-3.5 h-3.5 text-[var(--cyan)]" strokeWidth={1.8} />
-                  <span>{isAr ? 'الحد الأدنى للرام' : 'Min RAM'}</span>
-                </span>
-                <div className="seg seg-fluid">
-                  {RAM_OPTIONS.map((opt) => (
-                    <button
-                      key={String(opt.val)}
-                      type="button"
-                      aria-pressed={minRam === opt.val}
-                      onClick={() => onMinRamChange(opt.val)}
-                    >
-                      {isAr ? opt.labelAr : opt.labelEn}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <span className="micro flex items-center gap-1.5">
-                  <HardDrive className="w-3.5 h-3.5 text-[var(--cyan)]" strokeWidth={1.8} />
-                  <span>{isAr ? 'الحد الأدنى للتخزين' : 'Min storage'}</span>
-                </span>
-                <div className="seg seg-fluid">
-                  {STORAGE_OPTIONS.map((opt) => (
-                    <button
-                      key={String(opt.val)}
-                      type="button"
-                      aria-pressed={minStorage === opt.val}
-                      onClick={() => onMinStorageChange(opt.val)}
-                    >
-                      {isAr ? opt.labelAr : opt.labelEn}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <span className="micro flex items-center gap-1.5">
-                  <Monitor className="w-3.5 h-3.5 text-[var(--cyan)]" strokeWidth={1.8} />
-                  <span>{isAr ? 'كارت الشاشة' : 'Graphics'}</span>
-                </span>
-                <div className="seg seg-fluid">
-                  {GPU_OPTIONS.map((opt) => (
-                    <button
-                      key={String(opt.val)}
-                      type="button"
-                      aria-pressed={requireDgpu === opt.val}
-                      onClick={() => onRequireDgpuChange(opt.val)}
-                    >
-                      {isAr ? opt.labelAr : opt.labelEn}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <span className="micro flex items-center gap-1.5">
-                  <Filter className="w-3.5 h-3.5 text-[var(--cyan)]" strokeWidth={1.8} />
-                  <span>{isAr ? 'عدد النتائج' : 'Max results'}</span>
-                </span>
-                <div className="seg seg-fluid">
-                  {TOP_K_OPTIONS.map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      aria-pressed={topK === k}
-                      onClick={() => onTopKChange(k)}
-                      className="font-mono tabular-nums"
-                    >
-                      {k}
-                    </button>
-                  ))}
-                </div>
+            <div className="max-w-xs space-y-2">
+              <span className="micro flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-[var(--cyan)]" strokeWidth={1.8} />
+                <span>{isAr ? 'عدد النتائج' : 'Max results'}</span>
+              </span>
+              <div className="seg seg-fluid">
+                {TOP_K_OPTIONS.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={topK === k}
+                    onClick={() => onTopKChange(k)}
+                    className="font-mono tabular-nums"
+                  >
+                    {k}
+                  </button>
+                ))}
               </div>
             </div>
 
