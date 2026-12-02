@@ -1,3 +1,5 @@
+using Users.Application.Common.Interfaces.Messaging;
+
 namespace Users.Application.Common.Interfaces.Jobs;
 
 public sealed record PriceAlertEmailJobPayload(
@@ -45,6 +47,29 @@ public sealed record FeedbackSlackAlertPayload(
     string? PageUrl,
     string? AdminNotes);
 
+public sealed record ProsConsSlackAlertPayload(
+    Guid SuggestionId,
+    string CanonicalId,
+    string? LaptopTitleSnapshot,
+    string PointType,
+    string OriginalText,
+    string? OwnershipNote,
+    string SubmitterEmail);
+
+public sealed record ProsConsReviewedEmailPayload(
+    string ToEmail,
+    string RecipientName,
+    string PreferredLanguage,
+    Guid SuggestionId,
+    string CanonicalId,
+    string? LaptopTitleSnapshot,
+    string PointType,
+    string OriginalText,
+    string Status,
+    string? ApprovedTextEn,
+    string? ApprovedTextAr,
+    string? AdminNotes);
+
 public interface IBackgroundJobScheduler
 {
     string EnqueuePriceAlertEmail(PriceAlertEmailJobPayload payload);
@@ -52,4 +77,7 @@ public interface IBackgroundJobScheduler
     string EnqueueFeedbackAdminAlertEmail(FeedbackAdminAlertEmailPayload payload);
     string EnqueueFeedbackReviewedEmail(FeedbackReviewedEmailPayload payload);
     string EnqueueFeedbackSlackAlert(FeedbackSlackAlertPayload payload);
+    string EnqueueProsConsSlackAlert(ProsConsSlackAlertPayload payload);
+    string EnqueueProsConsReviewedEmail(ProsConsReviewedEmailPayload payload);
+    string EnqueueCommunityProConApprovedPublish(CommunityProConApprovedEventPayload payload);
 }

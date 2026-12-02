@@ -4,13 +4,16 @@ using Users.Application.Features.Admin.DTOs;
 using Users.Application.Features.Admin.Services;
 using Users.Application.Features.Feedback.DTOs;
 using Users.Application.Features.Feedback.Services;
+using Users.Application.Features.ProsCons.DTOs;
+using Users.Application.Features.ProsCons.Services;
 
 namespace Users.Api.Areas.Users.Controllers;
 
 [Authorize(Roles = "Admin")]
 public sealed class AdminController(
     IAdminUsersService adminUsersService,
-    IFeedbackService feedbackService) : UsersBaseController
+    IFeedbackService feedbackService,
+    IProsConsSuggestionService prosConsSuggestionService) : UsersBaseController
 {
     [HttpGet("roles")]
     [ProducesResponseType(typeof(IReadOnlyList<RoleResponse>), StatusCodes.Status200OK)]
@@ -111,6 +114,41 @@ public sealed class AdminController(
         }
 
         var result = await feedbackService.ReviewAsync(actorId.Value, feedbackId, request, cancellationToken);
+        return ToActionResult(result);
+    }
+
+    [HttpGet("pros-cons-suggestions")]
+    [ProducesResponseType(typeof(IReadOnlyList<ProsConsSuggestionResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ListProsConsSuggestions(
+        [FromQuery] string? status = null,
+        [FromQuery] int limit = 50,
+        [FromQuery] int offset = 0,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await prosConsSuggestionService.ListAllForAdminAsync(status, limit, offset, cancellationToken);
+        return ToActionResult(result);
+    }
+
+    [HttpPatch("pros-cons-suggestions/{suggestionId:guid}")]
+    [ProducesResponseType(typeof(ProsConsSuggestionResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ReviewProsConsSuggestion(
+        Guid suggestionId,
+        [FromBody] ReviewProsConsSuggestionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var actorId = GetCurrentUserId();
+        if (actorId is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await prosConsSuggestionService.ReviewAsync(actorId.Value, suggestionId, request, cancellationToken);
         return ToActionResult(result);
     }
 }

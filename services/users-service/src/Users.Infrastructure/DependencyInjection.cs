@@ -12,6 +12,7 @@ using Users.Application.Common.Interfaces.Caching;
 using Users.Application.Common.Interfaces.Email;
 using Users.Application.Common.Interfaces.Jobs;
 using Users.Application.Common.Interfaces.Logging;
+using Users.Application.Common.Interfaces.Messaging;
 using Users.Application.Common.Interfaces.Repositories;
 using Users.Application.Common.Interfaces.Security;
 using Users.Application.Common.Interfaces.Slack;
@@ -57,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IInboxRepository, InboxRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IFeedbackRepository, FeedbackRepository>();
+        services.AddScoped<IProsConsSuggestionRepository, ProsConsSuggestionRepository>();
 
         var adminSeedSection = configuration.GetSection(AdminSeedOptions.SectionName);
         services.Configure<AdminSeedOptions>(options =>
@@ -165,6 +167,7 @@ public static class DependencyInjection
         });
 
         services.AddSingleton<LaptopPriceChangedConsumerProcessor>();
+        services.AddSingleton<ICommunityProConEventPublisher, RabbitMqCommunityProConPublisher>();
         services.AddHostedService<RabbitMqConsumerBackgroundService>();
 
         var emailSection = configuration.GetSection(EmailOptions.SectionName);
@@ -193,6 +196,9 @@ public static class DependencyInjection
         services.AddTransient<SendPriceAlertSlackJob>();
         services.AddTransient<SendFeedbackEmailJob>();
         services.AddTransient<SendFeedbackSlackAlertJob>();
+        services.AddTransient<SendProsConsSlackAlertJob>();
+        services.AddTransient<SendProsConsEmailJob>();
+        services.AddTransient<PublishCommunityProConApprovedJob>();
         services.AddScoped<IBackgroundJobScheduler, HangfireJobScheduler>();
 
         var slackSection = configuration.GetSection(SlackOptions.SectionName);
