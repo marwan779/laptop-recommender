@@ -511,12 +511,11 @@ def test_email_service_send_batch_report_defaults():
         finished_at="2026-10-01T12:00:10",
     )
 
-    with patch.object(service, "send_email", return_value=True) as mock_send:
+    with patch.object(service.slack_notifier, "send", return_value=True) as mock_send:
         assert service.send_batch_report(batch_report) is True
         call_arg = mock_send.call_args[0][0]
-        assert isinstance(call_arg, EmailSendRequest)
-        assert call_arg.recipients == ["rep1@example.com", "rep2@example.com"]
-        assert "Retail Stores" in call_arg.subject
+        assert isinstance(call_arg, dict)
+        assert "Scraper Batch (store)" in call_arg["text"]
 
 
 def test_email_service_safe_background_send_handles_worker_exception():

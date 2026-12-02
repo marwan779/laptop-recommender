@@ -23,8 +23,8 @@ class EmailSettings(BaseSettings):
     # Comma-separated list of recipient emails, or a single email string
     report_recipients: str = ""
 
-    # Global master switch
-    email_notifications_enabled: bool = True
+    # Global master switch (disabled in favor of Slack webhook alerts)
+    email_notifications_enabled: bool = False
 
     # When True or when credentials are not supplied, saves HTML to disk
     email_preview_mode: bool = False

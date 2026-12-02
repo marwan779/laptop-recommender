@@ -194,7 +194,7 @@ def test_build_single_finished_email_failed():
 
 
 def test_email_service_preview_fallback():
-    """When SMTP is not configured, EmailService writes HTML preview to disk."""
+    """When Slack is unconfigured, send_scraper_finished_report returns False without sending email."""
     settings = EmailSettings(
         smtp_user="",
         smtp_password="",
@@ -214,15 +214,9 @@ def test_email_service_preview_fallback():
         duration_seconds=8.2,
     )
 
-    success = service.send_scraper_finished_report(report)
-    assert success is True
-
-    # Check preview file was created in project root
-    preview_file = Path(__file__).resolve().parent.parent / "latest_scraper_report.html"
-    assert preview_file.exists()
-    content = preview_file.read_text(encoding="utf-8")
-    assert "Lenovo" in content
-    assert "ThinkPad X1 Carbon" in content
+    with patch("app.notifications.slack.httpx.post", return_value=MagicMock(status_code=200, text="ok")):
+        success = service.send_scraper_finished_report(report)
+    assert success is False
 
     service.shutdown(wait=False)
 
