@@ -73,7 +73,7 @@ export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
   onCancel,
 }) => {
   const isAr = lang === 'ar'
-  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [showAdvanced, setShowAdvanced] = useState(true)
 
   const activeMetricDefs = METRIC_FILTER_DEFS.filter((def) => metricFilters[def.key] != null)
 
