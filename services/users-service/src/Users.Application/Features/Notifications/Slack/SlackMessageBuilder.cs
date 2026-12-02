@@ -120,6 +120,66 @@ public static class SlackMessageBuilder
         return new SlackAlertMessage(fallbackText, blocks);
     }
 
+    public static SlackAlertMessage BuildProsConsAlert(ProsConsSlackAlertPayload payload)
+    {
+        var laptop = string.IsNullOrWhiteSpace(payload.LaptopTitleSnapshot)
+            ? payload.CanonicalId
+            : payload.LaptopTitleSnapshot.Trim();
+        var headerText = $"New Community {payload.PointType} Suggestion";
+        var fallbackText = $"{headerText} for {laptop} [{payload.SubmitterEmail}]";
+
+        var blocks = new List<object>
+        {
+            new
+            {
+                type = "header",
+                text = new { type = "plain_text", text = Truncate(headerText, 150), emoji = false },
+            },
+            new
+            {
+                type = "section",
+                text = new
+                {
+                    type = "mrkdwn",
+                    text = $"*Suggested {EscapeMrkdwn(payload.PointType)}:*\n{EscapeMrkdwn(Truncate(payload.OriginalText, 500))}",
+                },
+            },
+            new
+            {
+                type = "section",
+                fields = new object[]
+                {
+                    new { type = "mrkdwn", text = $"*Laptop:*\n{EscapeMrkdwn(Truncate(laptop, 120))}" },
+                    new { type = "mrkdwn", text = $"*Contributor:*\n{EscapeMrkdwn(payload.SubmitterEmail)}" },
+                },
+            },
+        };
+
+        if (!string.IsNullOrWhiteSpace(payload.OwnershipNote))
+        {
+            blocks.Add(new
+            {
+                type = "section",
+                text = new
+                {
+                    type = "mrkdwn",
+                    text = $"*Owner Note:*\n{EscapeMrkdwn(Truncate(payload.OwnershipNote.Trim(), 400))}",
+                },
+            });
+        }
+
+        blocks.Add(new
+        {
+            type = "context",
+            elements = new object[]
+            {
+                new { type = "mrkdwn", text = $"Suggestion ID: `{payload.SuggestionId}` | Canonical: `{payload.CanonicalId}`" },
+            },
+        });
+
+        return new SlackAlertMessage(fallbackText, blocks);
+    }
+
     private static string EscapeMrkdwn(string value)
         => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 

@@ -363,6 +363,94 @@ public static class EmailBodyBuilder
     private static bool IsArabic(string? preferredLanguage)
         => string.Equals(preferredLanguage?.Trim(), "ar", StringComparison.OrdinalIgnoreCase);
 
+    public static string BuildProsConsReviewedSubject(ProsConsReviewedEmailPayload payload)
+    {
+        var isAccepted = string.Equals(payload.Status, "ACCEPTED", StringComparison.OrdinalIgnoreCase);
+        var laptop = string.IsNullOrWhiteSpace(payload.LaptopTitleSnapshot)
+            ? payload.CanonicalId
+            : payload.LaptopTitleSnapshot.Trim();
+        if (IsArabic(payload.PreferredLanguage))
+        {
+            return isAccepted
+                ? $"[Community] تم نشر إضافتك لجهاز {laptop}!"
+                : $"تحديث بخصوص اقتراحك لجهاز {laptop}";
+        }
+
+        return isAccepted
+            ? $"Your community tip for {laptop} is live!"
+            : $"Update on your community suggestion for {laptop}";
+    }
+
+    public static string BuildProsConsReviewedHtml(ProsConsReviewedEmailPayload payload)
+    {
+        var isArabic = IsArabic(payload.PreferredLanguage);
+        var isAccepted = string.Equals(payload.Status, "ACCEPTED", StringComparison.OrdinalIgnoreCase);
+        var dir = isArabic ? "rtl" : "ltr";
+        var align = isArabic ? "right" : "left";
+        var safeName = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(payload.RecipientName) ? "Contributor" : payload.RecipientName);
+        var laptop = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(payload.LaptopTitleSnapshot) ? payload.CanonicalId : payload.LaptopTitleSnapshot);
+        var safeStatus = WebUtility.HtmlEncode(payload.Status);
+        var safeOriginal = WebUtility.HtmlEncode(payload.OriginalText);
+        var safePublished = WebUtility.HtmlEncode(isArabic ? payload.ApprovedTextAr ?? payload.ApprovedTextEn ?? string.Empty : payload.ApprovedTextEn ?? string.Empty);
+
+        var (badgeColor, badgeBg, badgeBorder) = isAccepted
+            ? ("#34D399", "#0D2B24", "#1F5E4B")
+            : ("#F87171", "#2B1216", "#6B242B");
+
+        var greeting = isArabic ? $"مرحباً {safeName}،" : $"Hi {safeName},";
+        var headline = isAccepted
+            ? (isArabic ? "شكراً لمساهمتك! تم قبول اقتراحك ونشره" : "Thank you for contributing! Your suggestion is now live")
+            : (isArabic ? "شكراً لمساهمتك — تحديث حول اقتراحك" : "Thank you for contributing — update on your suggestion");
+
+        var publishedBlock = isAccepted && !string.IsNullOrWhiteSpace(safePublished)
+            ? $"""
+              <div style="margin-top:14px;padding:12px 14px;background-color:#0D2B24;border:1px solid #1F5E4B;border-radius:8px;font-size:14px;color:#E6EDF3;text-align:{align};">
+                <strong style="color:#34D399;">{(isArabic ? "النص المنشور: " : "Published text: ")}</strong>{safePublished} [Community]
+              </div>
+              """
+            : string.Empty;
+
+        var notesBlock = string.IsNullOrWhiteSpace(payload.AdminNotes)
+            ? string.Empty
+            : $"""
+              <div style="margin-top:12px;padding:12px 14px;background-color:#10161F;border:1px solid #2A384C;border-radius:8px;font-size:13px;color:#E6EDF3;text-align:{align};">
+                <strong style="color:#E9B949;">{(isArabic ? "ملاحظة الإدارة: " : "Admin note: ")}</strong>{WebUtility.HtmlEncode(payload.AdminNotes)}
+              </div>
+              """;
+
+        return $$"""
+        <!DOCTYPE html>
+        <html lang="{{(isArabic ? "ar" : "en")}}" dir="{{dir}}">
+        <head><meta charset="utf-8" /><title>{{WebUtility.HtmlEncode(BuildProsConsReviewedSubject(payload))}}</title></head>
+        <body style="margin:0;padding:0;background-color:#080B10;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#E6EDF3;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#080B10;padding:32px 14px;">
+            <tr><td align="center">
+              <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#10161F;border:1px solid #222E3F;border-radius:16px;overflow:hidden;">
+                <tr><td height="4" style="background-color:#E9B949;font-size:0;line-height:0;">&nbsp;</td></tr>
+                <tr><td style="padding:20px 26px;background-color:#141C27;border-bottom:1px solid #1E2836;text-align:{{align}};">
+                  <span style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;text-transform:uppercase;">EGYPT LAPTOP RECOMMENDER</span>
+                </td></tr>
+                <tr><td style="padding:24px 26px;text-align:{{align}};">
+                  <div style="font-size:14px;color:#9FB0C3;margin-bottom:6px;">{{greeting}}</div>
+                  <h1 style="margin:0 0 16px 0;font-size:20px;color:#F8FAFC;">{{headline}}</h1>
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#161F2B;border:1px solid #2A384C;border-radius:12px;">
+                    <tr><td style="padding:20px;text-align:{{align}};">
+                      <span style="display:inline-block;background-color:{{badgeBg}};border:1px solid {{badgeBorder}};border-radius:6px;padding:4px 10px;font-size:11px;font-weight:800;color:{{badgeColor}};">{{safeStatus}}</span>
+                      <div style="margin-top:10px;font-size:16px;font-weight:700;color:#FFFFFF;">{{laptop}} ({{WebUtility.HtmlEncode(payload.PointType)}})</div>
+                      <div style="margin-top:8px;font-size:13px;color:#9FB0C3;">{{safeOriginal}}</div>
+                      {{publishedBlock}}
+                      {{notesBlock}}
+                    </td></tr>
+                  </table>
+                </td></tr>
+              </table>
+            </td></tr>
+          </table>
+        </body>
+        </html>
+        """;
+    }
+
     private static string FormatEgp(decimal amount)
         => string.Format(CultureInfo.InvariantCulture, "{0:N0} EGP", amount);
 }

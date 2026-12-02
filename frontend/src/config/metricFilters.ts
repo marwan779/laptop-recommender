@@ -5,6 +5,8 @@ export interface MetricFilterDef {
   scoreKey: string
   labelAr: string
   labelEn: string
+  descAr: string
+  descEn: string
   group: 'experience' | 'performance'
 }
 
@@ -26,6 +28,8 @@ export const METRIC_FILTER_DEFS: MetricFilterDef[] = [
     scoreKey: 'acoustics_score',
     labelAr: 'الهدوء والمراوح',
     labelEn: 'Acoustics / Fan Noise',
+    descAr: 'مدى هدوء المراوح أثناء العمل أو اللعب',
+    descEn: 'How quiet the fans stay under everyday or heavy load',
     group: 'experience',
   },
   {
@@ -33,6 +37,8 @@ export const METRIC_FILTER_DEFS: MetricFilterDef[] = [
     scoreKey: 'thermals_score',
     labelAr: 'التبريد تحت الحمل',
     labelEn: 'Cooling / Thermals',
+    descAr: 'قدرة الجهاز على الحفاظ على حرارة منخفضة مع الضغط',
+    descEn: 'Keeps chassis and keyboard cool under sustained load',
     group: 'experience',
   },
   {
@@ -40,6 +46,8 @@ export const METRIC_FILTER_DEFS: MetricFilterDef[] = [
     scoreKey: 'real_battery_and_reliability_score',
     labelAr: 'عمر البطارية الحقيقي',
     labelEn: 'Real Battery Life',
+    descAr: 'ساعات التشغيل الفعلية بعيداً عن الشاحن',
+    descEn: 'Real-world hours away from a power outlet',
     group: 'experience',
   },
   {
@@ -47,6 +55,8 @@ export const METRIC_FILTER_DEFS: MetricFilterDef[] = [
     scoreKey: 'build_and_hinges_score',
     labelAr: 'الخامة والمفصلات',
     labelEn: 'Build & Hinges',
+    descAr: 'متانة الهيكل والمفصلات وجودة التصنيع',
+    descEn: 'Chassis rigidity, hinge durability, and materials',
     group: 'experience',
   },
   {
@@ -54,6 +64,8 @@ export const METRIC_FILTER_DEFS: MetricFilterDef[] = [
     scoreKey: 'keyboard_and_trackpad_score',
     labelAr: 'الكيبورد والتاتش باد',
     labelEn: 'Keyboard & Trackpad',
+    descAr: 'راحة الكتابة ودقة لوحة اللمس',
+    descEn: 'Typing comfort, key travel, and trackpad precision',
     group: 'experience',
   },
   {
@@ -61,6 +73,8 @@ export const METRIC_FILTER_DEFS: MetricFilterDef[] = [
     scoreKey: 'cpu_score',
     labelAr: 'قوة المعالج',
     labelEn: 'CPU Benchmark',
+    descAr: 'سرعة المعالج في المهام الثقيلة والبرمجة',
+    descEn: 'Processor speed for multitasking, compiling, and apps',
     group: 'performance',
   },
   {
@@ -68,6 +82,8 @@ export const METRIC_FILTER_DEFS: MetricFilterDef[] = [
     scoreKey: 'gpu_score',
     labelAr: 'قوة كارت الشاشة',
     labelEn: 'GPU 3D Power',
+    descAr: 'قوة الرسوميات للألعاب والمونتاج والذكاء الاصطناعي',
+    descEn: 'Graphics power for gaming, 3D, video, and AI tasks',
     group: 'performance',
   },
   {
@@ -75,6 +91,8 @@ export const METRIC_FILTER_DEFS: MetricFilterDef[] = [
     scoreKey: 'display_score',
     labelAr: 'جودة وألوان الشاشة',
     labelEn: 'Display Quality',
+    descAr: 'دقة الألوان والسطوع ومعدل التحديث',
+    descEn: 'Color accuracy, brightness, sharpness, and refresh rate',
     group: 'performance',
   },
   {
@@ -82,6 +100,8 @@ export const METRIC_FILTER_DEFS: MetricFilterDef[] = [
     scoreKey: 'value_score',
     labelAr: 'القيمة مقابل السعر',
     labelEn: 'Value for Money',
+    descAr: 'توازن المواصفات مقارنة بالسعر في السوق المصري',
+    descEn: 'Specs and quality relative to Egypt retail price',
     group: 'performance',
   },
 ]

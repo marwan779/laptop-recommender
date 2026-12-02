@@ -173,3 +173,28 @@ export function formatCardTitle(
 
   return `${f} ${m}`
 }
+
+/**
+ * Compact display name for suggestions, alerts, and console links.
+ * Uses structured brand/family/model when available, or strips trailing spec segments.
+ */
+export function formatShortLaptopName(
+  rawTitle?: string | null,
+  brand?: string | null,
+  family?: string | null,
+  model?: string | null,
+): string {
+  const card = formatCardTitle(brand, family, model).trim()
+  if (card) {
+    const b = (brand || '').trim()
+    if (b && !card.toLowerCase().startsWith(b.toLowerCase())) {
+      return `${b} ${card}`.trim()
+    }
+    return card
+  }
+
+  const raw = (rawTitle || '').trim()
+  if (!raw) return ''
+  const firstPart = raw.split(/\s+-\s+/)[0]?.trim() || raw
+  return firstPart.length > 70 ? `${firstPart.slice(0, 67)}...` : firstPart
+}

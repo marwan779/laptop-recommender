@@ -45,6 +45,9 @@ interface UserSessionContextValue {
   feedbackModalOpen: boolean
   feedbackInitialTab: 'submit' | 'mine'
   feedbackContext: { canonicalId?: string; laptopTitle?: string } | null
+  prosConsModalOpen: boolean
+  prosConsInitialTab: 'submit' | 'mine'
+  prosConsContext: { canonicalId: string; laptopTitle: string } | null
   adminConsoleOpen: boolean
   wishlistToastTitle: string | null
   setAuthModalOpen: (open: boolean) => void
@@ -52,6 +55,8 @@ interface UserSessionContextValue {
   setNotificationsOpen: (open: boolean) => void
   openFeedbackModal: (ctx?: { canonicalId?: string; laptopTitle?: string } | null, initialTab?: 'submit' | 'mine') => void
   closeFeedbackModal: () => void
+  openProsConsModal: (ctx?: { canonicalId: string; laptopTitle: string } | null, initialTab?: 'submit' | 'mine') => void
+  closeProsConsModal: () => void
   setAdminConsoleOpen: (open: boolean) => void
   dismissWishlistToast: () => void
   handleAuthSuccess: (auth: AuthResponse) => Promise<void>
@@ -84,6 +89,9 @@ export const UserSessionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [feedbackModalOpen, setFeedbackModalOpen] = useState<boolean>(false)
   const [feedbackInitialTab, setFeedbackInitialTab] = useState<'submit' | 'mine'>('submit')
   const [feedbackContext, setFeedbackContext] = useState<{ canonicalId?: string; laptopTitle?: string } | null>(null)
+  const [prosConsModalOpen, setProsConsModalOpen] = useState<boolean>(false)
+  const [prosConsInitialTab, setProsConsInitialTab] = useState<'submit' | 'mine'>('submit')
+  const [prosConsContext, setProsConsContext] = useState<{ canonicalId: string; laptopTitle: string } | null>(null)
   const [adminConsoleOpen, setAdminConsoleOpen] = useState<boolean>(false)
   const [wishlistToastTitle, setWishlistToastTitle] = useState<string | null>(null)
 
@@ -103,7 +111,30 @@ export const UserSessionProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const lastPollAtRef = useRef<number>(0)
   const pendingWishlistRef = useRef<AddWishlistItemRequest | null>(null)
+  const pendingProsConsRef = useRef<{
+    ctx: { canonicalId: string; laptopTitle: string } | null
+    initialTab: 'submit' | 'mine'
+  } | null>(null)
   const toastTimerRef = useRef<number | null>(null)
+
+  const openProsConsModal = useCallback(
+    (ctx?: { canonicalId: string; laptopTitle: string } | null, initialTab: 'submit' | 'mine' = 'submit') => {
+      if (!user) {
+        pendingProsConsRef.current = { ctx: ctx ?? null, initialTab }
+        setAuthModalOpen(true)
+        return
+      }
+      setProsConsContext(ctx ?? null)
+      setProsConsInitialTab(ctx ? initialTab : 'mine')
+      setProsConsModalOpen(true)
+    },
+    [user],
+  )
+
+  const closeProsConsModal = useCallback(() => {
+    setProsConsModalOpen(false)
+    setProsConsContext(null)
+  }, [])
 
   const showWishlistToast = useCallback((title: string) => {
     setWishlistToastTitle(title)
@@ -241,13 +272,26 @@ export const UserSessionProvider: React.FC<{ children: React.ReactNode }> = ({ c
           // Ignore if already in wishlist
         }
       }
+
+      const pendingProsCons = pendingProsConsRef.current
+      pendingProsConsRef.current = null
+      if (pendingProsCons) {
+        setProsConsContext(pendingProsCons.ctx)
+        setProsConsInitialTab(pendingProsCons.ctx ? pendingProsCons.initialTab : 'mine')
+        setProsConsModalOpen(true)
+      }
     },
     [loadUserData],
   )
 
   const logout = useCallback(async () => {
-    await logoutUser()
-    resetSession()
+    try {
+      await logoutUser()
+    } catch {
+      // Ignore network/API errors; local session must always clear
+    } finally {
+      resetSession()
+    }
   }, [resetSession])
 
   const wishlistIds = useMemo(
@@ -341,6 +385,9 @@ export const UserSessionProvider: React.FC<{ children: React.ReactNode }> = ({ c
         feedbackModalOpen,
         feedbackInitialTab,
         feedbackContext,
+        prosConsModalOpen,
+        prosConsInitialTab,
+        prosConsContext,
         adminConsoleOpen,
         wishlistToastTitle,
         setAuthModalOpen,
@@ -348,6 +395,8 @@ export const UserSessionProvider: React.FC<{ children: React.ReactNode }> = ({ c
         setNotificationsOpen,
         openFeedbackModal,
         closeFeedbackModal,
+        openProsConsModal,
+        closeProsConsModal,
         setAdminConsoleOpen,
         dismissWishlistToast,
         handleAuthSuccess,

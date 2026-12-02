@@ -151,3 +151,38 @@ export interface AdminUser {
   emailVerified: boolean
   createdAtUtc: string
 }
+
+export type ProsConsPointType = 'PRO' | 'CON'
+export type ProsConsSuggestionStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED'
+
+export interface ProsConsSuggestion {
+  id: string
+  userId: string
+  submitterEmail: string
+  canonicalId: string
+  laptopTitleSnapshot: string | null
+  pointType: ProsConsPointType | string
+  originalText: string
+  ownershipNote: string | null
+  status: ProsConsSuggestionStatus | string
+  approvedTextEn: string | null
+  approvedTextAr: string | null
+  adminNotes: string | null
+  createdAtUtc: string
+  reviewedAtUtc: string | null
+}
+
+export interface CreateProsConsSuggestionRequest {
+  canonicalId: string
+  pointType: ProsConsPointType
+  originalText: string
+  laptopTitleSnapshot?: string | null
+  ownershipNote?: string | null
+}
+
+export interface ReviewProsConsSuggestionRequest {
+  decision: 'ACCEPTED' | 'REJECTED'
+  approvedTextEn?: string | null
+  approvedTextAr?: string | null
+  adminNotes?: string | null
+}

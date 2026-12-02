@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.models.metrics import LaptopMetrics
     from app.models.offer import LaptopOffer
     from app.models.review_source import LaptopReviewSource
+    from app.models.community_pro_con import LaptopCommunityProCon
 
 
 class LaptopConfiguration(Base):
@@ -172,6 +173,12 @@ class LaptopConfiguration(Base):
         "LaptopReviewSource",
         back_populates="configuration",
         cascade="all, delete-orphan",
+    )
+    community_pros_cons: Mapped[list["LaptopCommunityProCon"]] = relationship(
+        "LaptopCommunityProCon",
+        back_populates="configuration",
+        cascade="all, delete-orphan",
+        order_by="LaptopCommunityProCon.created_at",
     )
 
 

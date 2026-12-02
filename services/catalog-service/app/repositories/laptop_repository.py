@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.common.cursor import InvalidCursorError, decode_cursor, encode_cursor
-from app.common.review_text import align_bilingual_lists
+from app.common.review_text import align_bilingual_lists, merge_community_pros_cons
 from app.domain.gpu_power_policy import evaluate_gpu_tgp, inject_gpu_tgp_warning
 from app.domain.hardware_warnings import inject_legacy_hardware_cons
 from app.domain.pricing import PricingDomainService
@@ -181,6 +181,13 @@ def to_recommender_dict(laptop: LaptopConfiguration) -> dict[str, Any]:
 
     pros_en, pros_ar = align_bilingual_lists(laptop.pros_en, laptop.pros_ar)
     cons_en, cons_ar = align_bilingual_lists(laptop.cons_en, laptop.cons_ar)
+    pros_en, pros_ar, cons_en, cons_ar = merge_community_pros_cons(
+        pros_en,
+        pros_ar,
+        cons_en,
+        cons_ar,
+        getattr(laptop, "community_pros_cons", None),
+    )
 
     gpu_eval = evaluate_gpu_tgp(laptop.gpu_model, bool(laptop.gpu_integrated), laptop.gpu_tdp_w)
     cons_en, cons_ar = inject_gpu_tgp_warning(cons_en, cons_ar, gpu_eval)
@@ -314,6 +321,7 @@ class LaptopRepository(BaseRepository[LaptopConfiguration]):
             selectinload(LaptopConfiguration.offers),
             selectinload(LaptopConfiguration.metrics),
             selectinload(LaptopConfiguration.review_sources),
+            selectinload(LaptopConfiguration.community_pros_cons),
         )
 
         if parsed_uuid:
@@ -345,6 +353,7 @@ class LaptopRepository(BaseRepository[LaptopConfiguration]):
                 selectinload(LaptopConfiguration.offers),
                 selectinload(LaptopConfiguration.metrics),
                 selectinload(LaptopConfiguration.review_sources),
+                selectinload(LaptopConfiguration.community_pros_cons),
             )
         )
         result = await self.session.execute(stmt)
@@ -358,6 +367,7 @@ class LaptopRepository(BaseRepository[LaptopConfiguration]):
                 selectinload(LaptopConfiguration.offers),
                 selectinload(LaptopConfiguration.metrics),
                 selectinload(LaptopConfiguration.review_sources),
+                selectinload(LaptopConfiguration.community_pros_cons),
             )
         )
         result = await self.session.execute(stmt)
@@ -373,6 +383,7 @@ class LaptopRepository(BaseRepository[LaptopConfiguration]):
         stmt = select(LaptopConfiguration).options(
             selectinload(LaptopConfiguration.offers),
             selectinload(LaptopConfiguration.metrics),
+            selectinload(LaptopConfiguration.community_pros_cons),
         )
 
         if min_price is not None:
@@ -491,6 +502,7 @@ class LaptopRepository(BaseRepository[LaptopConfiguration]):
         stmt = select(LaptopConfiguration).options(
             selectinload(LaptopConfiguration.offers),
             selectinload(LaptopConfiguration.metrics),
+            selectinload(LaptopConfiguration.community_pros_cons),
         )
         if metrics_join is not None:
             stmt = stmt.join(*metrics_join)
@@ -572,6 +584,7 @@ class LaptopRepository(BaseRepository[LaptopConfiguration]):
             .options(
                 selectinload(LaptopConfiguration.offers),
                 selectinload(LaptopConfiguration.metrics),
+                selectinload(LaptopConfiguration.community_pros_cons),
             )
             .where(LaptopConfiguration.in_stock.is_(True))
             .where(LaptopConfiguration.min_price_egp >= PricingDomainService.MIN_REALISTIC_LAPTOP_PRICE)
@@ -598,6 +611,7 @@ class LaptopRepository(BaseRepository[LaptopConfiguration]):
                 selectinload(LaptopConfiguration.offers),
                 selectinload(LaptopConfiguration.metrics),
                 selectinload(LaptopConfiguration.review_sources),
+                selectinload(LaptopConfiguration.community_pros_cons),
             )
             .where(LaptopConfiguration.has_reviews.is_(False))
         )

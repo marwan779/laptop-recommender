@@ -3,12 +3,15 @@ import type {
   AdminUser,
   AuthResponse,
   CreateFeedbackRequest,
+  CreateProsConsSuggestionRequest,
   FeedbackReport,
   LoginRequest,
   MarkAllReadResponse,
   NotificationItem,
   NotificationListResponse,
+  ProsConsSuggestion,
   RegisterRequest,
+  ReviewProsConsSuggestionRequest,
   RoleInfo,
   UnreadCountResponse,
   UpdateFeedbackStatusRequest,
@@ -278,4 +281,38 @@ export async function reviewAdminFeedback(
     method: 'PATCH',
     body: JSON.stringify(request),
   })
+}
+
+export async function submitProsConsSuggestion(
+  request: CreateProsConsSuggestionRequest,
+): Promise<ProsConsSuggestion> {
+  return usersFetch<ProsConsSuggestion>('/pros-cons-suggestions', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  })
+}
+
+export async function fetchMyProsConsSuggestions(): Promise<ProsConsSuggestion[]> {
+  return usersFetch<ProsConsSuggestion[]>('/pros-cons-suggestions/mine')
+}
+
+export async function fetchAdminProsConsSuggestions(
+  status?: string,
+): Promise<ProsConsSuggestion[]> {
+  const query = new URLSearchParams({ limit: '50', offset: '0' })
+  if (status && status !== 'ALL') query.set('status', status)
+  return usersFetch<ProsConsSuggestion[]>(`/admin/pros-cons-suggestions?${query.toString()}`)
+}
+
+export async function reviewAdminProsConsSuggestion(
+  suggestionId: string,
+  request: ReviewProsConsSuggestionRequest,
+): Promise<ProsConsSuggestion> {
+  return usersFetch<ProsConsSuggestion>(
+    `/admin/pros-cons-suggestions/${encodeURIComponent(suggestionId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(request),
+    },
+  )
 }

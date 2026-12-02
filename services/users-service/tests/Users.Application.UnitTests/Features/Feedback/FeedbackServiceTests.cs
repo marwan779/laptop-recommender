@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Users.Application.Common.Interfaces;
 using Users.Application.Common.Interfaces.Caching;
 using Users.Application.Common.Interfaces.Jobs;
+using Users.Application.Common.Interfaces.Messaging;
 using Users.Application.Common.Interfaces.Repositories;
 using Users.Application.Common.Models;
 using Users.Application.Features.Feedback.DTOs;
@@ -101,10 +102,10 @@ public sealed class FeedbackServiceTests
         var userNotif = Assert.Single(_notifRepo.Items);
         Assert.Equal(reporter.Id, userNotif.UserId);
         Assert.Equal("FEEDBACK_RESOLVED", userNotif.ChangeType);
-        Assert.Empty(_scheduler.ReviewedEmails);
-        var slackAlert = Assert.Single(_scheduler.SlackAlerts);
-        Assert.Equal("REVIEWED", slackAlert.EventType);
-        Assert.Equal("RESOLVED", slackAlert.Status);
+        var reviewedEmail = Assert.Single(_scheduler.ReviewedEmails);
+        Assert.Equal(reporter.Email, reviewedEmail.ToEmail);
+        Assert.Equal("RESOLVED", reviewedEmail.Status);
+        Assert.Empty(_scheduler.SlackAlerts);
     }
 
     [Fact]
@@ -191,5 +192,8 @@ public sealed class FeedbackServiceTests
         public string EnqueueFeedbackAdminAlertEmail(FeedbackAdminAlertEmailPayload payload) { AdminEmails.Add(payload); return "job-admin"; }
         public string EnqueueFeedbackReviewedEmail(FeedbackReviewedEmailPayload payload) { ReviewedEmails.Add(payload); return "job-user"; }
         public string EnqueueFeedbackSlackAlert(FeedbackSlackAlertPayload payload) { SlackAlerts.Add(payload); return "job-slack"; }
+        public string EnqueueProsConsSlackAlert(ProsConsSlackAlertPayload payload) => "job-pros-slack";
+        public string EnqueueProsConsReviewedEmail(ProsConsReviewedEmailPayload payload) => "job-pros-email";
+        public string EnqueueCommunityProConApprovedPublish(CommunityProConApprovedEventPayload payload) => "job-pros-mq";
     }
 }

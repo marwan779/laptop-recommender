@@ -25,10 +25,12 @@ from app.common.messaging.contract import IMessageBroker
 from app.core.database import AsyncSessionLocal
 from app.models.base import utcnow
 from app.repositories.batch_log_repository import BatchLogRepository
+from app.repositories.community_pro_con_repository import CommunityProConRepository
 from app.repositories.inbox_repository import InboxRepository
 from app.schemas.events import (
     CatalogReadyEvent,
     CatalogScrapeFailedEvent,
+    CommunityProConApprovedEvent,
     EventType,
     PricesCheckedEvent,
     ReviewsEnrichedEvent,
@@ -151,6 +153,14 @@ class CatalogMessageConsumer:
             queue_name="catalog.reviews.enrich.failed.jobs",
             routing_key=EventType.REVIEWS_ENRICH_FAILED_EVENT,
             handler=self.handle_reviews_enrich_failed,
+            prefetch_count=5,
+        )
+
+        # 7. Community Pro/Con Approved Event (from users-service -> prefetch 5)
+        await self.broker.subscribe(
+            queue_name="catalog.community.pros_cons.approved.jobs",
+            routing_key=EventType.COMMUNITY_PRO_CON_APPROVED_EVENT,
+            handler=self.handle_community_pro_con_approved_event,
             prefetch_count=5,
         )
 
@@ -465,3 +475,30 @@ class CatalogMessageConsumer:
             job_id=payload.job_id,
             error_message=payload.error_message,
         )
+
+    async def handle_community_pro_con_approved_event(self, raw_data: dict[str, Any]) -> None:
+        """Persist an admin-approved community pro/con into the isolated table and invalidate cache."""
+        event = CommunityProConApprovedEvent.model_validate(raw_data)
+        payload = event.payload
+        logger.info(
+            "Processing CommunityProConApprovedEvent [suggestion_id=%s, canonical_id=%s, type=%s]",
+            payload.suggestion_id,
+            payload.canonical_id,
+            payload.point_type,
+        )
+
+        async with self._session_factory() as session:
+            if not await self._claim_inbox(session, event, "handle_community_pro_con_approved_event"):
+                return
+
+            inserted = await CommunityProConRepository(session).add_if_not_exists(
+                canonical_id=payload.canonical_id,
+                point_type=payload.point_type,
+                text_en=payload.text_en,
+                text_ar=payload.text_ar,
+                source_suggestion_id=payload.suggestion_id,
+            )
+            await session.commit()
+
+        if inserted:
+            await self._invalidate_catalog_caches()

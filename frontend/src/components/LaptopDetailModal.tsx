@@ -27,6 +27,7 @@ import {
   FileText,
   Play,
   Flag,
+  Plus,
 } from 'lucide-react'
 import type {
   FullLaptopDetailResponse,
@@ -42,7 +43,9 @@ import {
   getUpgradeabilityTierInfo,
   type TierInfo,
 } from '../utils/hardwareTiers'
+import { formatShortLaptopName } from '../utils/laptopSummary'
 import { PriceHistoryChart } from './PriceHistoryChart'
+import { CommunityPointText } from './CommunityPointText'
 import { ShareButton } from './ShareButton'
 import { WishlistButton } from './WishlistButton'
 import { useUserSession } from '../context/UserSessionContext'
@@ -276,7 +279,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
   lang,
 }) => {
   const isAr = lang === 'ar'
-  const { openFeedbackModal } = useUserSession()
+  const { openFeedbackModal, openProsConsModal } = useUserSession()
   const [detail, setDetail] = useState<FullLaptopDetailResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [showAllScores, setShowAllScores] = useState(false)
@@ -412,7 +415,12 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
           <div className="flex items-center gap-2">
             <WishlistButton
               canonicalId={laptop.canonical_id}
-              titleSnapshot={title}
+              titleSnapshot={formatShortLaptopName(
+                title,
+                brand,
+                family,
+                detail?.laptop_model || (laptop as any).laptop_model,
+              )}
               addedPriceEgp={effectivePrice}
               thumbnailUrlSnapshot={detail?.thumbnail_url ?? laptop.thumbnail_url}
               lang={lang}
@@ -1264,12 +1272,42 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
           {/* Pro & cons */}
           {(pros.length > 0 || cons.length > 0) && (
             <div className="tile-block space-y-3">
-              <h4 className="label flex items-center gap-1.5">
-                <MessageSquare className="w-3.5 h-3.5 text-[var(--cyan)]" strokeWidth={1.8} />
-                <span>
-                  {isAr ? 'خلاصة تقييمات وتجارب المستخدمين' : 'Real User & Review Insights'}
-                </span>
-              </h4>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="label flex items-center gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5 text-[var(--cyan)]" strokeWidth={1.8} />
+                    <span>
+                      {isAr ? 'خلاصة تقييمات وتجارب المستخدمين' : 'Real User & Review Insights'}
+                    </span>
+                  </h4>
+                  <p className="text-[11.5px] text-[var(--text-secondary)] mt-0.5">
+                    {isAr
+                      ? 'هل تمتلك هذا الجهاز؟ أضف نقطة من تجربتك لمساعدة المجتمع.'
+                      : 'Own this laptop? Share a real-world point to help the community.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openProsConsModal(
+                      {
+                        canonicalId: laptop.canonical_id,
+                        laptopTitle: formatShortLaptopName(
+                          title,
+                          brand,
+                          family,
+                          detail?.laptop_model || (laptop as any).laptop_model,
+                        ),
+                      },
+                      'submit',
+                    )
+                  }
+                  className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] flex items-center gap-1 shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />
+                  <span>{isAr ? 'أضف ميزة أو عيب' : 'Add Pros / Cons'}</span>
+                </button>
+              </div>
               <div className="proscons !mt-0">
                 <div className="pc pros">
                   <h4>
@@ -1280,7 +1318,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                     {pros.map((p: string, i: number) => (
                       <li key={i}>
                         <span className="mk">✓</span>
-                        <span>{p}</span>
+                        <CommunityPointText text={p} />
                       </li>
                     ))}
                   </ul>
@@ -1295,7 +1333,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                     {cons.map((c: string, i: number) => (
                       <li key={i}>
                         <span className="mk">✕</span>
-                        <span>{c}</span>
+                        <CommunityPointText text={c} />
                       </li>
                     ))}
                   </ul>
@@ -1324,6 +1362,29 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                     ? 'لم يتم العثور على مراجعات يوتيوب أو منتديات موثوقة لهذا الشاسيه حتى الآن. يتم التقييم مؤقتاً على خط أساس محايد (75.0) دون توليد مميزات أو عيوب مصطنعة حتى تتوفر تجارب حقيقية.'
                     : 'No verified YouTube, forum, or editorial reviews have been collected for this chassis yet. Scoring uses a neutral 75.0 baseline without fabricated pros or cons until real owner evidence is available.'}
                 </p>
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openProsConsModal(
+                        {
+                          canonicalId: laptop.canonical_id,
+                          laptopTitle: formatShortLaptopName(
+                            title,
+                            brand,
+                            family,
+                            detail?.laptop_model || (laptop as any).laptop_model,
+                          ),
+                        },
+                        'submit',
+                      )
+                    }
+                    className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />
+                    <span>{isAr ? 'أضف أول ميزة أو عيب من تجربتك' : 'Own this laptop? Add Pros / Cons'}</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}

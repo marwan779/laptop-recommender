@@ -1,28 +1,44 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Flag, Search, ShieldCheck, Users as UsersIcon, X } from 'lucide-react'
+import { ExternalLink, Flag, MessageSquarePlus, Search, ShieldCheck, Users as UsersIcon, X } from 'lucide-react'
 import { useUserSession } from '../context/UserSessionContext'
 import {
   changeAdminUserRole,
   changeAdminUserStatus,
   fetchAdminFeedback,
+  fetchAdminProsConsSuggestions,
   fetchAdminUsers,
   reviewAdminFeedback,
+  reviewAdminProsConsSuggestion,
 } from '../services/usersApi'
-import type { AdminUser, FeedbackReport, FeedbackStatus } from '../types/users'
+import { formatShortLaptopName } from '../utils/laptopSummary'
+import type { AdminUser, FeedbackReport, FeedbackStatus, ProsConsSuggestion } from '../types/users'
 
 interface AdminConsoleDrawerProps {
   lang: 'ar' | 'en'
+  onSelectLaptop?: (canonicalId: string, title: string) => void
 }
 
-export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) => {
+export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
+  lang,
+  onSelectLaptop,
+}) => {
   const { user, adminConsoleOpen, setAdminConsoleOpen } = useUserSession()
   const isAr = lang === 'ar'
 
-  const [tab, setTab] = useState<'feedback' | 'users'>('feedback')
+  const [tab, setTab] = useState<'feedback' | 'proscons' | 'users'>('feedback')
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
   const [reports, setReports] = useState<FeedbackReport[]>([])
   const [notesDraft, setNotesDraft] = useState<Record<string, string>>({})
   const [loadingReports, setLoadingReports] = useState(false)
+
+  const [prosConsFilter, setProsConsFilter] = useState<string>('PENDING')
+  const [suggestions, setSuggestions] = useState<ProsConsSuggestion[]>([])
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false)
+  const [enDraft, setEnDraft] = useState<Record<string, string>>({})
+  const [arDraft, setArDraft] = useState<Record<string, string>>({})
+  const [prosConsNotesDraft, setProsConsNotesDraft] = useState<Record<string, string>>({})
+  const [cardErrors, setCardErrors] = useState<Record<string, string>>({})
+  const [reviewingId, setReviewingId] = useState<string | null>(null)
 
   const [userSearch, setUserSearch] = useState('')
   const [users, setUsers] = useState<AdminUser[]>([])
@@ -55,14 +71,29 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
     }
   }, [userSearch])
 
+  const loadSuggestions = useCallback(async () => {
+    setLoadingSuggestions(true)
+    setError(null)
+    try {
+      const data = await fetchAdminProsConsSuggestions(prosConsFilter)
+      setSuggestions(data)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load pros/cons suggestions')
+    } finally {
+      setLoadingSuggestions(false)
+    }
+  }, [prosConsFilter])
+
   useEffect(() => {
     if (!adminConsoleOpen || user?.role !== 'Admin') return
     if (tab === 'feedback') {
       void loadReports()
+    } else if (tab === 'proscons') {
+      void loadSuggestions()
     } else {
       void loadUsers()
     }
-  }, [adminConsoleOpen, user?.role, tab, loadReports, loadUsers])
+  }, [adminConsoleOpen, user?.role, tab, loadReports, loadSuggestions, loadUsers])
 
   useEffect(() => {
     if (!adminConsoleOpen) return
@@ -109,6 +140,46 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
     }
   }
 
+  const handleReviewSuggestion = async (
+    s: ProsConsSuggestion,
+    decision: 'ACCEPTED' | 'REJECTED',
+  ) => {
+    setCardErrors((prev) => {
+      const next = { ...prev }
+      delete next[s.id]
+      return next
+    })
+    const approvedTextEn = (enDraft[s.id] ?? '').trim()
+    const approvedTextAr = (arDraft[s.id] ?? '').trim()
+    if (decision === 'ACCEPTED' && (!approvedTextEn || !approvedTextAr)) {
+      setCardErrors((prev) => ({
+        ...prev,
+        [s.id]: isAr
+          ? 'يجب إدخال النص الإنجليزي والعربي المنسق قبل القبول.'
+          : 'Edited English and Arabic text are both required to accept a suggestion.',
+      }))
+      return
+    }
+
+    setReviewingId(s.id)
+    try {
+      const updated = await reviewAdminProsConsSuggestion(s.id, {
+        decision,
+        approvedTextEn: decision === 'ACCEPTED' ? approvedTextEn : null,
+        approvedTextAr: decision === 'ACCEPTED' ? approvedTextAr : null,
+        adminNotes: prosConsNotesDraft[s.id] ?? null,
+      })
+      setSuggestions((prev) => prev.map((item) => (item.id === s.id ? updated : item)))
+    } catch (err) {
+      setCardErrors((prev) => ({
+        ...prev,
+        [s.id]: err instanceof Error ? err.message : 'Failed to review suggestion',
+      }))
+    } finally {
+      setReviewingId(null)
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
@@ -138,30 +209,42 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-input)] px-5 py-2.5">
+        <div className="grid grid-cols-3 gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-input)] px-5 py-2.5">
           <button
             type="button"
             onClick={() => setTab('feedback')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-[12.5px] font-semibold transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-[12px] font-semibold transition-colors ${
               tab === 'feedback'
                 ? 'bg-[var(--bg-raised)] text-[var(--gold-bright)] border border-[var(--gold)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <Flag className="w-3.5 h-3.5" />
-            <span>{isAr ? 'بلاغات المستخدمين' : 'Feedback Queue'}</span>
+            <span>{isAr ? 'البلاغات' : 'Feedback'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('proscons')}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-[12px] font-semibold transition-colors ${
+              tab === 'proscons'
+                ? 'bg-[var(--bg-raised)] text-[var(--gold-bright)] border border-[var(--gold)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <MessageSquarePlus className="w-3.5 h-3.5" />
+            <span>{isAr ? 'مزايا/عيوب' : 'Pros/Cons'}</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('users')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-[12.5px] font-semibold transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-[12px] font-semibold transition-colors ${
               tab === 'users'
                 ? 'bg-[var(--bg-raised)] text-[var(--gold-bright)] border border-[var(--gold)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <UsersIcon className="w-3.5 h-3.5" />
-            <span>{isAr ? 'المستخدمون والصلاحيات' : 'Users & Roles'}</span>
+            <span>{isAr ? 'المستخدمون' : 'Users'}</span>
           </button>
         </div>
 
@@ -180,10 +263,10 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
                     key={s}
                     type="button"
                     onClick={() => setStatusFilter(s)}
-                    className={`rounded-[7px] border px-2.5 py-1 text-[11.5px] font-mono font-semibold ${
+                    className={`rounded-[7px] border px-2.5 py-1 text-[11.5px] font-mono font-semibold transition-colors ${
                       statusFilter === s
                         ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {s}
@@ -226,28 +309,189 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
                       {r.description}
                     </p>
 
-                    <input
-                      type="text"
-                      value={notesDraft[r.id] ?? r.adminNotes ?? ''}
-                      onChange={(e) =>
-                        setNotesDraft((prev) => ({ ...prev, [r.id]: e.target.value }))
-                      }
-                      placeholder={isAr ? 'أضف ملاحظة للمستخدم...' : 'Add admin resolution note...'}
-                      className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
-                    />
+                    {r.status === 'RESOLVED' || r.status === 'DISMISSED' ? (
+                      r.adminNotes ? (
+                        <div className="rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-secondary)]">
+                          {r.adminNotes}
+                        </div>
+                      ) : null
+                    ) : (
+                      <>
+                        <input
+                          type="text"
+                          value={notesDraft[r.id] ?? r.adminNotes ?? ''}
+                          onChange={(e) =>
+                            setNotesDraft((prev) => ({ ...prev, [r.id]: e.target.value }))
+                          }
+                          placeholder={isAr ? 'أضف ملاحظة للمستخدم...' : 'Add admin resolution note...'}
+                          className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                        />
 
-                    <div className="flex flex-wrap gap-1.5">
-                      {(['IN_REVIEW', 'RESOLVED', 'DISMISSED'] as FeedbackStatus[]).map((st) => (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() => void handleReview(r.id, st)}
-                          className="btn btn-secondary btn-sm !min-h-[30px] !text-[11px] font-mono"
-                        >
-                          {st}
-                        </button>
-                      ))}
+                        <div className="flex flex-wrap gap-1.5">
+                          {(['IN_REVIEW', 'RESOLVED', 'DISMISSED'] as FeedbackStatus[])
+                            .filter((st) => st !== r.status)
+                            .map((st) => (
+                              <button
+                                key={st}
+                                type="button"
+                                onClick={() => void handleReview(r.id, st)}
+                                className="btn btn-secondary btn-sm !min-h-[30px] !text-[11px] font-mono"
+                              >
+                                {st}
+                              </button>
+                            ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))
+              )}
+            </>
+          ) : tab === 'proscons' ? (
+            <>
+              <div className="flex flex-wrap gap-1.5">
+                {(['ALL', 'PENDING', 'ACCEPTED', 'REJECTED'] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setProsConsFilter(s)}
+                    className={`rounded-[7px] border px-2.5 py-1 text-[11.5px] font-mono font-semibold transition-colors ${
+                      prosConsFilter === s
+                        ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+
+              {loadingSuggestions ? (
+                <div className="py-10 text-center text-[13px] text-[var(--text-muted)]">
+                  {isAr ? 'جاري تحميل الاقتراحات...' : 'Loading suggestions...'}
+                </div>
+              ) : suggestions.length === 0 ? (
+                <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-8 text-center text-[13px] text-[var(--text-muted)]">
+                  {isAr ? 'لا توجد اقتراحات مطابقة.' : 'No suggestions match this filter.'}
+                </div>
+              ) : (
+                suggestions.map((s) => (
+                  <div
+                    key={s.id}
+                    className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-4 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="rounded border border-[var(--gold)] bg-[var(--gold-dim)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--gold-bright)]">
+                        {s.status}
+                      </span>
+                      <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                        {s.pointType} · {s.submitterEmail}
+                      </span>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const shortName = formatShortLaptopName(s.laptopTitleSnapshot) || s.canonicalId
+                        setAdminConsoleOpen(false)
+                        onSelectLaptop?.(s.canonicalId, shortName)
+                      }}
+                      className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--cyan)] hover:underline text-start"
+                    >
+                      <span>{formatShortLaptopName(s.laptopTitleSnapshot) || s.canonicalId}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </button>
+
+                    <p dir="auto" className="text-[13px] text-[var(--text-primary)] leading-relaxed">
+                      {s.originalText}
+                    </p>
+
+                    {s.ownershipNote && (
+                      <p dir="auto" className="text-[11.5px] text-[var(--text-secondary)] italic">
+                        {isAr ? 'ملاحظة المالك: ' : 'Owner note: '}
+                        {s.ownershipNote}
+                      </p>
+                    )}
+
+                    {s.status === 'PENDING' ? (
+                      <>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={enDraft[s.id] ?? ''}
+                            onChange={(e) =>
+                              setEnDraft((prev) => ({ ...prev, [s.id]: e.target.value }))
+                            }
+                            placeholder="Edited English text (required to accept)"
+                            className="flex-1 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEnDraft((prev) => ({ ...prev, [s.id]: s.originalText }))
+                            }
+                            className="btn btn-secondary btn-sm !min-h-[30px] !px-2 !text-[11px] font-mono shrink-0"
+                            title="Copy original text to English draft"
+                          >
+                            Copy
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          dir="rtl"
+                          value={arDraft[s.id] ?? ''}
+                          onChange={(e) =>
+                            setArDraft((prev) => ({ ...prev, [s.id]: e.target.value }))
+                          }
+                          placeholder="النص العربي المنسق (مطلوب للقبول)"
+                          className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={prosConsNotesDraft[s.id] ?? ''}
+                          onChange={(e) =>
+                            setProsConsNotesDraft((prev) => ({ ...prev, [s.id]: e.target.value }))
+                          }
+                          placeholder={isAr ? 'ملاحظة للمستخدم (اختياري)...' : 'Optional note for user...'}
+                          className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                        />
+                        {cardErrors[s.id] && (
+                          <div className="rounded-[7px] border border-[var(--danger)] bg-[var(--danger-dim)] px-2.5 py-1.5 text-[11.5px] text-[var(--danger)]">
+                            {cardErrors[s.id]}
+                          </div>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={reviewingId === s.id}
+                            onClick={() => void handleReviewSuggestion(s, 'ACCEPTED')}
+                            className="btn btn-primary btn-sm !min-h-[30px] !text-[11px] font-mono"
+                          >
+                            {reviewingId === s.id
+                              ? isAr
+                                ? 'جاري الحفظ...'
+                                : 'SAVING...'
+                              : isAr
+                                ? 'قبول ونشر'
+                                : 'ACCEPT & PUBLISH'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={reviewingId === s.id}
+                            onClick={() => void handleReviewSuggestion(s, 'REJECTED')}
+                            className="btn btn-secondary btn-sm !min-h-[30px] !text-[11px] font-mono"
+                          >
+                            {isAr ? 'رفض' : 'REJECT'}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="text-[12px] text-[var(--text-secondary)] space-y-1">
+                        {s.approvedTextEn && <div>EN: {s.approvedTextEn}</div>}
+                        {s.approvedTextAr && <div dir="rtl">AR: {s.approvedTextAr}</div>}
+                        {s.adminNotes && <div>Note: {s.adminNotes}</div>}
+                      </div>
+                    )}
                   </div>
                 ))
               )}

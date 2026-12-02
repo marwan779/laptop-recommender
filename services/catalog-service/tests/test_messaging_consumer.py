@@ -67,7 +67,7 @@ async def test_consumer_start_listening():
 
     await consumer.start_listening()
 
-    assert mock_broker.subscribe.call_count == 6
+    assert mock_broker.subscribe.call_count == 7
     subscriptions = {
         call.kwargs["queue_name"]: call.kwargs["routing_key"] for call in mock_broker.subscribe.call_args_list
     }
@@ -78,6 +78,7 @@ async def test_consumer_start_listening():
     assert subscriptions["catalog.reviews.enriched.jobs"] == EventType.REVIEWS_ENRICHED_EVENT
     assert subscriptions["catalog.reviews.failed.jobs"] == EventType.REVIEWS_FAILED_EVENT
     assert subscriptions["catalog.reviews.enrich.failed.jobs"] == EventType.REVIEWS_ENRICH_FAILED_EVENT
+    assert subscriptions["catalog.community.pros_cons.approved.jobs"] == EventType.COMMUNITY_PRO_CON_APPROVED_EVENT
 
 
 @pytest.mark.asyncio

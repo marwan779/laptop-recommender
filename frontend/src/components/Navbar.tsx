@@ -1,5 +1,19 @@
-import React from 'react'
-import { Laptop, Languages, Moon, Sun, Heart, Bell, LogIn, LogOut, ShieldCheck, FileText } from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import {
+  Bell,
+  ChevronDown,
+  FileText,
+  Heart,
+  Languages,
+  Laptop,
+  LogIn,
+  LogOut,
+  MessageSquarePlus,
+  Moon,
+  ShieldCheck,
+  Sun,
+  User as UserIcon,
+} from 'lucide-react'
 import { useUserSession } from '../context/UserSessionContext'
 
 interface NavbarProps {
@@ -29,9 +43,33 @@ export const Navbar: React.FC<NavbarProps> = ({
     setWishlistDrawerOpen,
     setNotificationsOpen,
     openFeedbackModal,
+    openProsConsModal,
     setAdminConsoleOpen,
     logout,
   } = useUserSession()
+
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!accountMenuOpen) return
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAccountMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onDocClick)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onDocClick)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [accountMenuOpen])
+
+  const firstName = user?.fullName?.trim().split(/\s+/)[0] || (isAr ? 'حسابي' : 'Account')
 
   return (
     <header className="nav">
@@ -83,7 +121,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   title={isAr ? 'قائمة المفضلة' : 'Watchlist'}
                 >
                   <Heart className="w-4 h-4 text-[var(--gold)]" strokeWidth={1.8} />
-                  <span>{isAr ? 'المفضلة' : 'Watchlist'}</span>
+                  <span className="hidden md:inline">{isAr ? 'المفضلة' : 'Watchlist'}</span>
                   {wishlistItems.length > 0 && (
                     <span className="nav-count-badge rounded-full bg-[var(--gold-dim)] border border-[var(--gold)] px-1.5 py-0.5 text-[10px] leading-none font-mono font-bold text-[var(--gold-bright)] num">
                       {wishlistItems.length}
@@ -106,30 +144,93 @@ export const Navbar: React.FC<NavbarProps> = ({
                   )}
                 </button>
 
-                {user.role === 'User' && (
+                <div className="relative" ref={menuRef}>
                   <button
                     type="button"
-                    onClick={() => openFeedbackModal(null, 'mine')}
+                    onClick={() => setAccountMenuOpen((o) => !o)}
+                    aria-expanded={accountMenuOpen}
+                    aria-haspopup="menu"
                     className="lang-btn"
-                    aria-label={isAr ? 'بلاغاتي' : 'My Reports'}
-                    title={isAr ? 'بلاغاتي' : 'My Reports'}
                   >
-                    <FileText className="w-4 h-4 text-[var(--cyan)]" strokeWidth={1.8} />
-                    <span>{isAr ? 'بلاغاتي' : 'My Reports'}</span>
+                    <UserIcon className="w-4 h-4 text-[var(--cyan)]" strokeWidth={1.8} />
+                    <span className="max-w-[90px] truncate">{firstName}</span>
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.8} />
                   </button>
-                )}
 
-                {user.role === 'Admin' && (
-                  <button
-                    type="button"
-                    onClick={() => setAdminConsoleOpen(true)}
-                    className="lang-btn !w-9 !px-0 justify-center border-[var(--cyan)] text-[var(--cyan)]"
-                    aria-label={isAr ? 'لوحة الإدارة' : 'Admin Console'}
-                    title={isAr ? 'لوحة الإدارة' : 'Admin Console'}
-                  >
-                    <ShieldCheck className="w-4 h-4" strokeWidth={1.8} />
-                  </button>
-                )}
+                  {accountMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute end-0 mt-1.5 w-52 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1.5 shadow-2xl z-50"
+                    >
+                      <div className="px-2.5 py-1.5 border-b border-[var(--border-subtle)] mb-1">
+                        <div className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
+                          {user.fullName}
+                        </div>
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+                          {user.email}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountMenuOpen(false)
+                          openProsConsModal(null, 'mine')
+                        }}
+                        className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--text-primary)] hover:bg-[var(--bg-raised)] transition-colors text-start"
+                      >
+                        <MessageSquarePlus className="w-4 h-4 text-[var(--gold)]" strokeWidth={1.8} />
+                        <span>{isAr ? 'مساهماتي' : 'My Contributions'}</span>
+                      </button>
+
+                      {user.role === 'User' && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAccountMenuOpen(false)
+                            openFeedbackModal(null, 'mine')
+                          }}
+                          className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--text-primary)] hover:bg-[var(--bg-raised)] transition-colors text-start"
+                        >
+                          <FileText className="w-4 h-4 text-[var(--cyan)]" strokeWidth={1.8} />
+                          <span>{isAr ? 'بلاغاتي' : 'My Reports'}</span>
+                        </button>
+                      )}
+
+                      {user.role === 'Admin' && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAccountMenuOpen(false)
+                            setAdminConsoleOpen(true)
+                          }}
+                          className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--cyan)] hover:bg-[var(--bg-raised)] transition-colors text-start"
+                        >
+                          <ShieldCheck className="w-4 h-4" strokeWidth={1.8} />
+                          <span>{isAr ? 'لوحة الإدارة' : 'Admin Console'}</span>
+                        </button>
+                      )}
+
+                      <div className="my-1 border-t border-[var(--border-subtle)]" />
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountMenuOpen(false)
+                          void logout()
+                        }}
+                        className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--rose)] hover:bg-[rgba(248,113,113,0.1)] text-start"
+                      >
+                        <LogOut className="w-4 h-4" strokeWidth={1.8} />
+                        <span>{isAr ? 'تسجيل الخروج' : 'Sign out'}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
               <button
@@ -169,18 +270,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Languages className="w-4 h-4" strokeWidth={1.8} />
               <span>{isAr ? 'EN' : 'عربي'}</span>
             </button>
-
-            {user && (
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="lang-btn !w-9 !px-0 justify-center hover:!border-[var(--danger)] hover:!text-[var(--danger)]"
-                aria-label={isAr ? 'تسجيل الخروج' : 'Sign out'}
-                title={isAr ? `تسجيل الخروج (${user.email})` : `Sign out (${user.email})`}
-              >
-                <LogOut className="w-4 h-4 rtl:rotate-180" strokeWidth={1.8} />
-              </button>
-            )}
           </div>
         </div>
       </div>
