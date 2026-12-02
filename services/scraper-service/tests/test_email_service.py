@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 
 from app.core.email_config import EmailSettings
+from app.core.slack_config import SlackSettings
 from app.notifications.templates import build_single_finished_email
 from app.schemas.email import (
     EmailSendRequest,
@@ -29,6 +30,7 @@ def test_email_settings_parsed_recipients():
         report_recipients="user1@example.com, user2@example.com ,user3@example.com",
         smtp_user="sender@gmail.com",
         smtp_password="app_password",
+        email_notifications_enabled=True,
     )
     assert settings.parsed_recipients == [
         "user1@example.com",
@@ -200,7 +202,8 @@ def test_email_service_preview_fallback():
         smtp_password="",
         report_recipients="test@example.com",
     )
-    service = EmailService(settings=settings)
+    slack_settings = SlackSettings(_env_file=None, slack_notifications_enabled=False)
+    service = EmailService(settings=settings, slack_settings=slack_settings)
 
     report = ScraperFinishedReport(
         target_type="brand",
@@ -270,6 +273,7 @@ def test_email_service_smtp_failure_is_fail_safe():
         smtp_password="app_password",
         report_recipients="recipient@gmail.com",
         email_preview_mode=False,
+        email_notifications_enabled=True,
     )
     service = EmailService(settings=settings)
 

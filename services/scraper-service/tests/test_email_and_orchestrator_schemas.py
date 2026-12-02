@@ -5,6 +5,7 @@ import smtplib
 from unittest.mock import MagicMock, patch
 
 from app.core.email_config import EmailSettings
+from app.core.slack_config import SlackSettings
 from app.notifications.templates import (
     build_batch_finished_email,
     build_single_finished_email,
@@ -372,7 +373,8 @@ def test_build_batch_finished_email_store_batch_label():
 def test_email_service_disabled_notifications():
     """When email_notifications_enabled is False, send_email and send_batch_report return False."""
     settings = EmailSettings(email_notifications_enabled=False)
-    service = EmailService(settings=settings)
+    slack_settings = SlackSettings(_env_file=None, slack_notifications_enabled=False)
+    service = EmailService(settings=settings, slack_settings=slack_settings)
     assert service.is_enabled is False
 
     req = EmailSendRequest(
@@ -397,6 +399,7 @@ def test_email_service_unconfigured_falls_back_to_preview_file(tmp_path):
         smtp_user="",
         smtp_password="",
         report_recipients="",
+        email_notifications_enabled=True,
     )
     service = EmailService(settings=settings)
     assert service.settings.is_configured is False
@@ -424,6 +427,7 @@ def test_email_service_smtp_send_success_with_tls():
         smtp_from_email="noreply@example.com",
         smtp_from_name="Scraper Bot",
         report_recipients="admin@example.com",
+        email_notifications_enabled=True,
     )
     service = EmailService(settings=settings)
     assert service.settings.is_configured is True
@@ -455,6 +459,7 @@ def test_email_service_smtp_send_without_tls():
         smtp_password="secretpassword",
         smtp_use_tls=False,
         report_recipients="admin@example.com",
+        email_notifications_enabled=True,
     )
     service = EmailService(settings=settings)
 
@@ -477,6 +482,7 @@ def test_email_service_smtp_auth_error_saves_preview_fallback():
         smtp_user="user@example.com",
         smtp_password="wrongpassword",
         report_recipients="admin@example.com",
+        email_notifications_enabled=True,
     )
     service = EmailService(settings=settings)
 
