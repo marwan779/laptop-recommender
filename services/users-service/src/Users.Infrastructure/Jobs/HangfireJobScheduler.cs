@@ -40,4 +40,16 @@ public sealed class HangfireJobScheduler(
             payload.ReportId);
         return jobId;
     }
+
+    public string EnqueueFeedbackSlackAlert(FeedbackSlackAlertPayload payload)
+    {
+        var jobId = backgroundJobClient.Enqueue<SendFeedbackSlackAlertJob>(
+            job => job.ExecuteAsync(payload, CancellationToken.None));
+        logger.LogDebug(
+            "Enqueued feedback Slack alert job [jobId={JobId}, eventType={EventType}, reportId={ReportId}]",
+            jobId,
+            payload.EventType,
+            payload.ReportId);
+        return jobId;
+    }
 }

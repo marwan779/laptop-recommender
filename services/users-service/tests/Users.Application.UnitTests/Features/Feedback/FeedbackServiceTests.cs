@@ -182,8 +182,10 @@ public sealed class FeedbackServiceTests
     {
         public List<FeedbackAdminAlertEmailPayload> AdminEmails { get; } = [];
         public List<FeedbackReviewedEmailPayload> ReviewedEmails { get; } = [];
+        public List<FeedbackSlackAlertPayload> SlackAlerts { get; } = [];
         public string EnqueuePriceAlertEmail(PriceAlertEmailJobPayload payload) => "job-price";
         public string EnqueueFeedbackAdminAlertEmail(FeedbackAdminAlertEmailPayload payload) { AdminEmails.Add(payload); return "job-admin"; }
         public string EnqueueFeedbackReviewedEmail(FeedbackReviewedEmailPayload payload) { ReviewedEmails.Add(payload); return "job-user"; }
+        public string EnqueueFeedbackSlackAlert(FeedbackSlackAlertPayload payload) { SlackAlerts.Add(payload); return "job-slack"; }
     }
 }

@@ -140,6 +140,18 @@ public sealed class FeedbackService(
     {
         try
         {
+            backgroundJobScheduler.EnqueueFeedbackSlackAlert(new FeedbackSlackAlertPayload(
+                "CREATED",
+                report.Id,
+                report.Category,
+                report.Title,
+                report.Description,
+                report.Status,
+                report.ReporterEmail,
+                report.LaptopTitleSnapshot,
+                report.PageUrl,
+                null));
+
             var admins = await userRepository.ListActiveAdminsAsync(cancellationToken);
             if (admins.Count == 0)
             {
@@ -229,6 +241,18 @@ public sealed class FeedbackService(
                     report.Id,
                     report.Status);
             }
+
+            backgroundJobScheduler.EnqueueFeedbackSlackAlert(new FeedbackSlackAlertPayload(
+                "REVIEWED",
+                report.Id,
+                report.Category,
+                report.Title,
+                report.Description,
+                report.Status,
+                recipientEmail,
+                report.LaptopTitleSnapshot,
+                report.PageUrl,
+                report.AdminNotes));
         }
         catch (Exception ex)
         {
