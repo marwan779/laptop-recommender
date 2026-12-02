@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 
 from app.core.email_config import EmailSettings
+from app.core.slack_config import SlackSettings
 from app.notifications.templates import build_single_finished_email
 from app.schemas.email import (
     EmailSendRequest,
@@ -29,6 +30,7 @@ def test_email_settings_parsed_recipients():
         report_recipients="user1@example.com, user2@example.com ,user3@example.com",
         smtp_user="sender@gmail.com",
         smtp_password="app_password",
+        email_notifications_enabled=True,
     )
     assert settings.parsed_recipients == [
         "user1@example.com",
@@ -194,13 +196,14 @@ def test_build_single_finished_email_failed():
 
 
 def test_email_service_preview_fallback():
-    """When SMTP is not configured, EmailService writes HTML preview to disk."""
+    """When Slack is unconfigured, send_scraper_finished_report returns False without sending email."""
     settings = EmailSettings(
         smtp_user="",
         smtp_password="",
         report_recipients="test@example.com",
     )
-    service = EmailService(settings=settings)
+    slack_settings = SlackSettings(_env_file=None, slack_notifications_enabled=False)
+    service = EmailService(settings=settings, slack_settings=slack_settings)
 
     report = ScraperFinishedReport(
         target_type="brand",
@@ -214,15 +217,9 @@ def test_email_service_preview_fallback():
         duration_seconds=8.2,
     )
 
-    success = service.send_scraper_finished_report(report)
-    assert success is True
-
-    # Check preview file was created in project root
-    preview_file = Path(__file__).resolve().parent.parent / "latest_scraper_report.html"
-    assert preview_file.exists()
-    content = preview_file.read_text(encoding="utf-8")
-    assert "Lenovo" in content
-    assert "ThinkPad X1 Carbon" in content
+    with patch("app.notifications.slack.httpx.post", return_value=MagicMock(status_code=200, text="ok")):
+        success = service.send_scraper_finished_report(report)
+    assert success is False
 
     service.shutdown(wait=False)
 
@@ -276,6 +273,7 @@ def test_email_service_smtp_failure_is_fail_safe():
         smtp_password="app_password",
         report_recipients="recipient@gmail.com",
         email_preview_mode=False,
+        email_notifications_enabled=True,
     )
     service = EmailService(settings=settings)
 

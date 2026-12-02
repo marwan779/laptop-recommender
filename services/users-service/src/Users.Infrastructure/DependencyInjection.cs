@@ -14,6 +14,7 @@ using Users.Application.Common.Interfaces.Jobs;
 using Users.Application.Common.Interfaces.Logging;
 using Users.Application.Common.Interfaces.Repositories;
 using Users.Application.Common.Interfaces.Security;
+using Users.Application.Common.Interfaces.Slack;
 using Users.Infrastructure.Caching;
 using Users.Infrastructure.Email;
 using Users.Infrastructure.Jobs;
@@ -23,6 +24,7 @@ using Users.Infrastructure.Persistence;
 using Users.Infrastructure.Persistence.Repositories;
 using Users.Infrastructure.Persistence.Seeding;
 using Users.Infrastructure.Security;
+using Users.Infrastructure.Slack;
 using Users.Infrastructure.Time;
 
 namespace Users.Infrastructure;
@@ -188,8 +190,22 @@ public static class DependencyInjection
 
         services.AddTransient<IEmailSender, SmtpEmailSender>();
         services.AddTransient<SendPriceAlertEmailJob>();
+        services.AddTransient<SendPriceAlertSlackJob>();
         services.AddTransient<SendFeedbackEmailJob>();
+        services.AddTransient<SendFeedbackSlackAlertJob>();
         services.AddScoped<IBackgroundJobScheduler, HangfireJobScheduler>();
+
+        var slackSection = configuration.GetSection(SlackOptions.SectionName);
+        services.Configure<SlackOptions>(options =>
+        {
+            if (bool.TryParse(slackSection["Enabled"], out var slackEnabled))
+                options.Enabled = slackEnabled;
+            if (!string.IsNullOrWhiteSpace(slackSection["WebhookUrl"]))
+                options.WebhookUrl = slackSection["WebhookUrl"]!;
+            if (int.TryParse(slackSection["TimeoutSeconds"], out var timeoutSec))
+                options.TimeoutSeconds = timeoutSec;
+        });
+        services.AddHttpClient<ISlackNotifier, SlackWebhookNotifier>();
 
         var hangfireEnabled = !bool.TryParse(configuration["Hangfire:Enabled"], out var hfEnabled) || hfEnabled;
         if (hangfireEnabled)

@@ -19,6 +19,17 @@ public sealed class HangfireJobScheduler(
         return jobId;
     }
 
+    public string EnqueuePriceAlertSlackAlert(PriceAlertEmailJobPayload payload)
+    {
+        var jobId = backgroundJobClient.Enqueue<SendPriceAlertSlackJob>(
+            job => job.ExecuteAsync(payload, CancellationToken.None));
+        logger.LogDebug(
+            "Enqueued price alert Slack job [jobId={JobId}, canonicalId={CanonicalId}]",
+            jobId,
+            payload.CanonicalId);
+        return jobId;
+    }
+
     public string EnqueueFeedbackAdminAlertEmail(FeedbackAdminAlertEmailPayload payload)
     {
         var jobId = backgroundJobClient.Enqueue<SendFeedbackEmailJob>(
@@ -37,6 +48,18 @@ public sealed class HangfireJobScheduler(
         logger.LogDebug(
             "Enqueued feedback reviewed email job [jobId={JobId}, reportId={ReportId}]",
             jobId,
+            payload.ReportId);
+        return jobId;
+    }
+
+    public string EnqueueFeedbackSlackAlert(FeedbackSlackAlertPayload payload)
+    {
+        var jobId = backgroundJobClient.Enqueue<SendFeedbackSlackAlertJob>(
+            job => job.ExecuteAsync(payload, CancellationToken.None));
+        logger.LogDebug(
+            "Enqueued feedback Slack alert job [jobId={JobId}, eventType={EventType}, reportId={ReportId}]",
+            jobId,
+            payload.EventType,
             payload.ReportId);
         return jobId;
     }

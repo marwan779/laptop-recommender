@@ -57,8 +57,10 @@ public sealed class FeedbackServiceTests
         var adminNotif = Assert.Single(_notifRepo.Items);
         Assert.Equal(admin.Id, adminNotif.UserId);
         Assert.Equal("FEEDBACK_NEW", adminNotif.ChangeType);
-        var adminEmail = Assert.Single(_scheduler.AdminEmails);
-        Assert.Equal("marwanmohamed3337@gmail.com", adminEmail.ToEmail);
+        Assert.Empty(_scheduler.AdminEmails);
+        var slackAlert = Assert.Single(_scheduler.SlackAlerts);
+        Assert.Equal("CREATED", slackAlert.EventType);
+        Assert.Equal("WRONG_PRICE", slackAlert.Category);
     }
 
     [Fact]
@@ -99,9 +101,10 @@ public sealed class FeedbackServiceTests
         var userNotif = Assert.Single(_notifRepo.Items);
         Assert.Equal(reporter.Id, userNotif.UserId);
         Assert.Equal("FEEDBACK_RESOLVED", userNotif.ChangeType);
-        var email = Assert.Single(_scheduler.ReviewedEmails);
-        Assert.Equal("u@example.com", email.ToEmail);
-        Assert.Equal("RESOLVED", email.Status);
+        Assert.Empty(_scheduler.ReviewedEmails);
+        var slackAlert = Assert.Single(_scheduler.SlackAlerts);
+        Assert.Equal("REVIEWED", slackAlert.EventType);
+        Assert.Equal("RESOLVED", slackAlert.Status);
     }
 
     [Fact]
@@ -182,8 +185,11 @@ public sealed class FeedbackServiceTests
     {
         public List<FeedbackAdminAlertEmailPayload> AdminEmails { get; } = [];
         public List<FeedbackReviewedEmailPayload> ReviewedEmails { get; } = [];
+        public List<FeedbackSlackAlertPayload> SlackAlerts { get; } = [];
         public string EnqueuePriceAlertEmail(PriceAlertEmailJobPayload payload) => "job-price";
+        public string EnqueuePriceAlertSlackAlert(PriceAlertEmailJobPayload payload) => "job-price-slack";
         public string EnqueueFeedbackAdminAlertEmail(FeedbackAdminAlertEmailPayload payload) { AdminEmails.Add(payload); return "job-admin"; }
         public string EnqueueFeedbackReviewedEmail(FeedbackReviewedEmailPayload payload) { ReviewedEmails.Add(payload); return "job-user"; }
+        public string EnqueueFeedbackSlackAlert(FeedbackSlackAlertPayload payload) { SlackAlerts.Add(payload); return "job-slack"; }
     }
 }

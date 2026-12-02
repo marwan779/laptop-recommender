@@ -5,6 +5,7 @@ import smtplib
 from unittest.mock import MagicMock, patch
 
 from app.core.email_config import EmailSettings
+from app.core.slack_config import SlackSettings
 from app.notifications.templates import (
     build_batch_finished_email,
     build_single_finished_email,
@@ -372,7 +373,8 @@ def test_build_batch_finished_email_store_batch_label():
 def test_email_service_disabled_notifications():
     """When email_notifications_enabled is False, send_email and send_batch_report return False."""
     settings = EmailSettings(email_notifications_enabled=False)
-    service = EmailService(settings=settings)
+    slack_settings = SlackSettings(_env_file=None, slack_notifications_enabled=False)
+    service = EmailService(settings=settings, slack_settings=slack_settings)
     assert service.is_enabled is False
 
     req = EmailSendRequest(
@@ -397,6 +399,7 @@ def test_email_service_unconfigured_falls_back_to_preview_file(tmp_path):
         smtp_user="",
         smtp_password="",
         report_recipients="",
+        email_notifications_enabled=True,
     )
     service = EmailService(settings=settings)
     assert service.settings.is_configured is False
@@ -424,6 +427,7 @@ def test_email_service_smtp_send_success_with_tls():
         smtp_from_email="noreply@example.com",
         smtp_from_name="Scraper Bot",
         report_recipients="admin@example.com",
+        email_notifications_enabled=True,
     )
     service = EmailService(settings=settings)
     assert service.settings.is_configured is True
@@ -455,6 +459,7 @@ def test_email_service_smtp_send_without_tls():
         smtp_password="secretpassword",
         smtp_use_tls=False,
         report_recipients="admin@example.com",
+        email_notifications_enabled=True,
     )
     service = EmailService(settings=settings)
 
@@ -477,6 +482,7 @@ def test_email_service_smtp_auth_error_saves_preview_fallback():
         smtp_user="user@example.com",
         smtp_password="wrongpassword",
         report_recipients="admin@example.com",
+        email_notifications_enabled=True,
     )
     service = EmailService(settings=settings)
 
@@ -511,12 +517,11 @@ def test_email_service_send_batch_report_defaults():
         finished_at="2026-10-01T12:00:10",
     )
 
-    with patch.object(service, "send_email", return_value=True) as mock_send:
+    with patch.object(service.slack_notifier, "send", return_value=True) as mock_send:
         assert service.send_batch_report(batch_report) is True
         call_arg = mock_send.call_args[0][0]
-        assert isinstance(call_arg, EmailSendRequest)
-        assert call_arg.recipients == ["rep1@example.com", "rep2@example.com"]
-        assert "Retail Stores" in call_arg.subject
+        assert isinstance(call_arg, dict)
+        assert "Scraper Batch (store)" in call_arg["text"]
 
 
 def test_email_service_safe_background_send_handles_worker_exception():
