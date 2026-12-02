@@ -31,4 +31,57 @@ def align_bilingual_lists(
     return english, arabic
 
 
-__all__ = ["align_bilingual_lists"]
+COMMUNITY_POSTFIX = " [Community]"
+
+
+def format_community_point(text: str) -> str:
+    """Ensure a community-contributed point carries the `` [Community]`` postfix."""
+    cleaned = text.strip()
+    if not cleaned:
+        return ""
+    if cleaned.endswith(COMMUNITY_POSTFIX.strip()):
+        return cleaned
+    return f"{cleaned}{COMMUNITY_POSTFIX}"
+
+
+def merge_community_pros_cons(
+    pros_en: list[str],
+    pros_ar: list[str],
+    cons_en: list[str],
+    cons_ar: list[str],
+    community_items: Iterable[object] | None,
+) -> tuple[list[str], list[str], list[str], list[str]]:
+    """Append approved community pros/cons with `` [Community]`` postfix."""
+    merged_pros_en = list(pros_en)
+    merged_pros_ar = list(pros_ar)
+    merged_cons_en = list(cons_en)
+    merged_cons_ar = list(cons_ar)
+    if not community_items:
+        return merged_pros_en, merged_pros_ar, merged_cons_en, merged_cons_ar
+
+    for item in community_items:
+        point_type = str(getattr(item, "point_type", "")).strip().upper()
+        en = format_community_point(str(getattr(item, "text_en", "") or ""))
+        ar = format_community_point(str(getattr(item, "text_ar", "") or ""))
+        if not en and not ar:
+            continue
+        if point_type == "PRO":
+            if en:
+                merged_pros_en.append(en)
+            if ar:
+                merged_pros_ar.append(ar)
+        elif point_type == "CON":
+            if en:
+                merged_cons_en.append(en)
+            if ar:
+                merged_cons_ar.append(ar)
+
+    return merged_pros_en, merged_pros_ar, merged_cons_en, merged_cons_ar
+
+
+__all__ = [
+    "COMMUNITY_POSTFIX",
+    "align_bilingual_lists",
+    "format_community_point",
+    "merge_community_pros_cons",
+]

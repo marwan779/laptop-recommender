@@ -1,4 +1,5 @@
 from app.models.base import Base, utcnow
+from app.models.community_pro_con import LaptopCommunityProCon
 from app.models.inbox import InboxMessage, InboxStatus
 from app.models.laptop import LaptopConfiguration
 from app.models.metrics import LaptopMetrics
@@ -19,6 +20,7 @@ __all__ = [
     "OutboxMessage",
     "OutboxStatus",
     "LaptopReviewSource",
+    "LaptopCommunityProCon",
     "StoreScrapingPointer",
     "ScrapingBatchLog",
 ]

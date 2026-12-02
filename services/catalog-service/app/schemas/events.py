@@ -39,6 +39,9 @@ class EventType(StrEnum):
     REVIEWS_ENRICHED_EVENT = "reviews.enriched.event"
     REVIEWS_ENRICH_FAILED_EVENT = "reviews.enrich.failed"
 
+    # Flow 4: Community-Contributed Pros & Cons
+    COMMUNITY_PRO_CON_APPROVED_EVENT = "catalog.community_pro_con.approved"
+
 
 # ─── Standard Message Envelope ──────────────────────────────────────────────
 
@@ -393,3 +396,20 @@ class ReviewsEnrichFailedEvent(BaseEvent):
 
     event_type: str = EventType.REVIEWS_ENRICH_FAILED_EVENT
     payload: ReviewsEnrichFailedPayload
+
+
+class CommunityProConApprovedPayload(BaseModel):
+    """Payload emitted by users-service when an admin approves a community pro/con."""
+
+    suggestion_id: str = Field(description="Unique suggestion UUID from users-service")
+    canonical_id: str = Field(description="Target laptop canonical ID")
+    point_type: str = Field(pattern="^(PRO|CON)$", description="PRO or CON")
+    text_en: str = Field(min_length=1, description="Admin-edited English point text")
+    text_ar: str = Field(min_length=1, description="Admin-edited Arabic point text")
+
+
+class CommunityProConApprovedEvent(BaseEvent):
+    """Event emitted when a community-submitted pro/con is approved."""
+
+    event_type: str = EventType.COMMUNITY_PRO_CON_APPROVED_EVENT
+    payload: CommunityProConApprovedPayload
