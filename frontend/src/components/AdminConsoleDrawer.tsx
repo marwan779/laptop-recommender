@@ -32,6 +32,8 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
   const [enDraft, setEnDraft] = useState<Record<string, string>>({})
   const [arDraft, setArDraft] = useState<Record<string, string>>({})
   const [prosConsNotesDraft, setProsConsNotesDraft] = useState<Record<string, string>>({})
+  const [cardErrors, setCardErrors] = useState<Record<string, string>>({})
+  const [reviewingId, setReviewingId] = useState<string | null>(null)
 
   const [userSearch, setUserSearch] = useState('')
   const [users, setUsers] = useState<AdminUser[]>([])
@@ -137,18 +139,24 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
     s: ProsConsSuggestion,
     decision: 'ACCEPTED' | 'REJECTED',
   ) => {
-    setError(null)
+    setCardErrors((prev) => {
+      const next = { ...prev }
+      delete next[s.id]
+      return next
+    })
     const approvedTextEn = (enDraft[s.id] ?? '').trim()
     const approvedTextAr = (arDraft[s.id] ?? '').trim()
     if (decision === 'ACCEPTED' && (!approvedTextEn || !approvedTextAr)) {
-      setError(
-        isAr
+      setCardErrors((prev) => ({
+        ...prev,
+        [s.id]: isAr
           ? 'يجب إدخال النص الإنجليزي والعربي المنسق قبل القبول.'
           : 'Edited English and Arabic text are both required to accept a suggestion.',
-      )
+      }))
       return
     }
 
+    setReviewingId(s.id)
     try {
       const updated = await reviewAdminProsConsSuggestion(s.id, {
         decision,
@@ -158,7 +166,12 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
       })
       setSuggestions((prev) => prev.map((item) => (item.id === s.id ? updated : item)))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to review suggestion')
+      setCardErrors((prev) => ({
+        ...prev,
+        [s.id]: err instanceof Error ? err.message : 'Failed to review suggestion',
+      }))
+    } finally {
+      setReviewingId(null)
     }
   }
 
@@ -376,15 +389,27 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
 
                     {s.status === 'PENDING' ? (
                       <>
-                        <input
-                          type="text"
-                          value={enDraft[s.id] ?? ''}
-                          onChange={(e) =>
-                            setEnDraft((prev) => ({ ...prev, [s.id]: e.target.value }))
-                          }
-                          placeholder="Edited English text (required to accept)"
-                          className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
-                        />
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={enDraft[s.id] ?? ''}
+                            onChange={(e) =>
+                              setEnDraft((prev) => ({ ...prev, [s.id]: e.target.value }))
+                            }
+                            placeholder="Edited English text (required to accept)"
+                            className="flex-1 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEnDraft((prev) => ({ ...prev, [s.id]: s.originalText }))
+                            }
+                            className="btn btn-secondary btn-sm !min-h-[30px] !px-2 !text-[11px] font-mono shrink-0"
+                            title="Copy original text to English draft"
+                          >
+                            Copy
+                          </button>
+                        </div>
                         <input
                           type="text"
                           dir="rtl"
@@ -404,16 +429,29 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({ lang }) 
                           placeholder={isAr ? 'ملاحظة للمستخدم (اختياري)...' : 'Optional note for user...'}
                           className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
                         />
+                        {cardErrors[s.id] && (
+                          <div className="rounded-[7px] border border-[var(--danger)] bg-[var(--danger-dim)] px-2.5 py-1.5 text-[11.5px] text-[var(--danger)]">
+                            {cardErrors[s.id]}
+                          </div>
+                        )}
                         <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
+                            disabled={reviewingId === s.id}
                             onClick={() => void handleReviewSuggestion(s, 'ACCEPTED')}
                             className="btn btn-primary btn-sm !min-h-[30px] !text-[11px] font-mono"
                           >
-                            {isAr ? 'قبول ونشر' : 'ACCEPT & PUBLISH'}
+                            {reviewingId === s.id
+                              ? isAr
+                                ? 'جاري الحفظ...'
+                                : 'SAVING...'
+                              : isAr
+                                ? 'قبول ونشر'
+                                : 'ACCEPT & PUBLISH'}
                           </button>
                           <button
                             type="button"
+                            disabled={reviewingId === s.id}
                             onClick={() => void handleReviewSuggestion(s, 'REJECTED')}
                             className="btn btn-secondary btn-sm !min-h-[30px] !text-[11px] font-mono"
                           >

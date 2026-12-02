@@ -9,6 +9,7 @@ import {
   Search,
   Scale,
   Check,
+  Plus,
 } from 'lucide-react'
 import type { RankedLaptop } from '../types/api'
 import {
@@ -18,6 +19,8 @@ import {
 } from '../utils/laptopSummary'
 import { isPlaceholderPrice, isValidDisplayPrice } from '../utils/availability'
 import { safeExternalUrl } from '../utils/url'
+import { useUserSession } from '../context/UserSessionContext'
+import { CommunityPointText } from './CommunityPointText'
 import { ShareButton } from './ShareButton'
 import { WishlistButton } from './WishlistButton'
 
@@ -41,6 +44,7 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
   onToggleCompare,
 }) => {
   const isAr = lang === 'ar'
+  const { openProsConsModal } = useUserSession()
   const [showStores, setShowStores] = useState(false)
 
   const pros = isAr ? laptop.pros_ar : laptop.pros_en
@@ -238,8 +242,25 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
       </div>
 
       {/* Honest tradeoffs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div className="pc pros">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11.5px] text-[var(--text-secondary)]">
+            {isAr
+              ? 'هل تمتلك هذا الجهاز؟ شارك ميزة أو عيباً من تجربتك لمساعدة المشترين.'
+              : 'Own this laptop? Help buyers by sharing a real-world pro or con.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => openProsConsModal({ canonicalId: laptop.canonical_id, laptopTitle: laptop.title }, 'submit')}
+            className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] inline-flex items-center gap-1 shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />
+            <span>{isAr ? 'أضف ميزة أو عيب' : 'Add Pros / Cons'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="pc pros">
           <h4>
             <CheckCircle className="w-3.5 h-3.5" strokeWidth={2} />
             <span>{isAr ? 'نقاط القوة' : 'Strengths'}</span>
@@ -248,9 +269,7 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
             {(pros || []).map((pro, i) => (
               <li key={i}>
                 <span className="mk">✓</span>
-                <span dir="auto">
-                  {pro}
-                </span>
+                <CommunityPointText text={pro} />
               </li>
             ))}
             {(pros || []).length === 0 && (
@@ -273,9 +292,7 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
             {(cons || []).map((con, i) => (
               <li key={i}>
                 <span className="mk">!</span>
-                <span dir="auto">
-                  {con}
-                </span>
+                <CommunityPointText text={con} />
               </li>
             ))}
             {(cons || []).length === 0 && (
@@ -289,6 +306,7 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
               </li>
             )}
           </ul>
+        </div>
         </div>
       </div>
 

@@ -12,6 +12,7 @@ import { WishlistDrawer } from './components/WishlistDrawer'
 import { NotificationsDrawer } from './components/NotificationsDrawer'
 import { WishlistToast } from './components/WishlistToast'
 import { FeedbackModal } from './components/FeedbackModal'
+import { ProsConsSuggestionModal } from './components/ProsConsSuggestionModal'
 import { AdminConsoleDrawer } from './components/AdminConsoleDrawer'
 import { useUserSession } from './context/UserSessionContext'
 import type { NotificationItem } from './types/users'
@@ -690,6 +691,7 @@ export function App() {
       />
       <WishlistToast lang={lang} />
       <FeedbackModal lang={lang} />
+      <ProsConsSuggestionModal lang={lang} />
       <AdminConsoleDrawer lang={lang} />
 
       <footer className="site-footer">

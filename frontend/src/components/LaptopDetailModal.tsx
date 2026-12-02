@@ -44,7 +44,7 @@ import {
   type TierInfo,
 } from '../utils/hardwareTiers'
 import { PriceHistoryChart } from './PriceHistoryChart'
-import { ProsConsSuggestionModal } from './ProsConsSuggestionModal'
+import { CommunityPointText } from './CommunityPointText'
 import { ShareButton } from './ShareButton'
 import { WishlistButton } from './WishlistButton'
 import { useUserSession } from '../context/UserSessionContext'
@@ -278,12 +278,11 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
   lang,
 }) => {
   const isAr = lang === 'ar'
-  const { user, setAuthModalOpen, openFeedbackModal } = useUserSession()
+  const { openFeedbackModal, openProsConsModal } = useUserSession()
   const [detail, setDetail] = useState<FullLaptopDetailResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [showAllScores, setShowAllScores] = useState(false)
   const [expandedSourcesForId, setExpandedSourcesForId] = useState<string | null>(null)
-  const [suggestOpen, setSuggestOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<'prices' | 'reviews' | 'specs' | 'score'>('prices')
   const laptopId = laptop?.canonical_id
 
@@ -1268,22 +1267,23 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
           {(pros.length > 0 || cons.length > 0) && (
             <div className="tile-block space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="label flex items-center gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5 text-[var(--cyan)]" strokeWidth={1.8} />
-                  <span>
-                    {isAr ? 'خلاصة تقييمات وتجارب المستخدمين' : 'Real User & Review Insights'}
-                  </span>
-                </h4>
+                <div>
+                  <h4 className="label flex items-center gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5 text-[var(--cyan)]" strokeWidth={1.8} />
+                    <span>
+                      {isAr ? 'خلاصة تقييمات وتجارب المستخدمين' : 'Real User & Review Insights'}
+                    </span>
+                  </h4>
+                  <p className="text-[11.5px] text-[var(--text-secondary)] mt-0.5">
+                    {isAr
+                      ? 'هل تمتلك هذا الجهاز؟ أضف نقطة من تجربتك لمساعدة المجتمع.'
+                      : 'Own this laptop? Share a real-world point to help the community.'}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!user) {
-                      setAuthModalOpen(true)
-                      return
-                    }
-                    setSuggestOpen(true)
-                  }}
-                  className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] flex items-center gap-1"
+                  onClick={() => openProsConsModal({ canonicalId: laptop.canonical_id, laptopTitle: title }, 'submit')}
+                  className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] flex items-center gap-1 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />
                   <span>{isAr ? 'أضف ميزة أو عيب' : 'Add Pros / Cons'}</span>
@@ -1296,23 +1296,12 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                     <span>{isAr ? 'المميزات الرئيسية' : 'Key Advantages'}</span>
                   </h4>
                   <ul>
-                    {pros.map((p: string, i: number) => {
-                      const isCommunity = p.endsWith('[Community]')
-                      const cleanText = isCommunity ? p.slice(0, -'[Community]'.length).trimEnd() : p
-                      return (
-                        <li key={i}>
-                          <span className="mk">✓</span>
-                          <span>
-                            {cleanText}
-                            {isCommunity && (
-                              <span className="ms-1.5 inline-flex items-center rounded border border-[var(--border-strong)] bg-[var(--bg-overlay)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--text-secondary)]">
-                                [Community]
-                              </span>
-                            )}
-                          </span>
-                        </li>
-                      )
-                    })}
+                    {pros.map((p: string, i: number) => (
+                      <li key={i}>
+                        <span className="mk">✓</span>
+                        <CommunityPointText text={p} />
+                      </li>
+                    ))}
                   </ul>
                 </div>
 
@@ -1322,23 +1311,12 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                     <span>{isAr ? 'العيوب والملاحظات' : 'Technical Drawbacks'}</span>
                   </h4>
                   <ul>
-                    {cons.map((c: string, i: number) => {
-                      const isCommunity = c.endsWith('[Community]')
-                      const cleanText = isCommunity ? c.slice(0, -'[Community]'.length).trimEnd() : c
-                      return (
-                        <li key={i}>
-                          <span className="mk">✕</span>
-                          <span>
-                            {cleanText}
-                            {isCommunity && (
-                              <span className="ms-1.5 inline-flex items-center rounded border border-[var(--border-strong)] bg-[var(--bg-overlay)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--text-secondary)]">
-                                [Community]
-                              </span>
-                            )}
-                          </span>
-                        </li>
-                      )
-                    })}
+                    {cons.map((c: string, i: number) => (
+                      <li key={i}>
+                        <span className="mk">✕</span>
+                        <CommunityPointText text={c} />
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </div>
@@ -1368,13 +1346,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                 <div className="pt-1">
                   <button
                     type="button"
-                    onClick={() => {
-                      if (!user) {
-                        setAuthModalOpen(true)
-                        return
-                      }
-                      setSuggestOpen(true)
-                    }}
+                    onClick={() => openProsConsModal({ canonicalId: laptop.canonical_id, laptopTitle: title }, 'submit')}
                     className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] inline-flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />
@@ -1490,14 +1462,6 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
           </div>
         </div>
       </div>
-
-      <ProsConsSuggestionModal
-        open={suggestOpen}
-        canonicalId={laptop.canonical_id}
-        laptopTitle={title}
-        lang={lang}
-        onClose={() => setSuggestOpen(false)}
-      />
     </div>
   )
 }
