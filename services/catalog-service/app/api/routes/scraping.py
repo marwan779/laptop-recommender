@@ -9,6 +9,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies.admin_auth import require_admin
 from app.core.database import get_db
 from app.repositories.batch_log_repository import BatchLogRepository
 from app.repositories.pointer_repository import StoreScrapingPointerRepository
@@ -26,7 +27,11 @@ from app.services.scraper_client import ScraperClientService
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/scraping", tags=["Scraping Coordination"])
+router = APIRouter(
+    prefix="/scraping",
+    tags=["Scraping Coordination"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 @router.post(
@@ -152,6 +157,11 @@ async def ingest_reviews(
             result = await service.ingest_from_s3(db, request.source_path)
         else:
             result = await service.ingest_from_file(db, request.source_path)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.review_text import align_bilingual_lists
 from app.common.storage import IObjectStorageService, get_storage_service
+from app.domain.security.admin_auth import resolve_confined_data_path, validate_reviews_s3_key
 from app.domain.reviews import (
     ChassisKeyExtractor,
     ChassisTargetResolver,
@@ -232,10 +233,14 @@ class ReviewIntelligenceService:
         source_path: str | Path | None = None,
         commit: bool = True,
     ) -> ReviewIngestionResult:
-        """Load an enriched reviews artifact from disk and ingest it."""
-        path = Path(source_path) if source_path else self.reviews_json_path
+        """Load an enriched reviews artifact from the approved data directory and ingest it."""
+        if source_path:
+            approved_dir = self.reviews_json_path.parent
+            path = resolve_confined_data_path(source_path, approved_dir)
+        else:
+            path = self.reviews_json_path
         if not path.exists():
-            raise FileNotFoundError(f"Reviews artifact not found at: {path}")
+            raise FileNotFoundError("Reviews artifact not found in approved data directory.")
 
         data = await asyncio.to_thread(self._read_json_file, path)
         return await self.ingest_reviews_dict(session, data, commit=commit)
@@ -247,7 +252,7 @@ class ReviewIntelligenceService:
         commit: bool = True,
     ) -> ReviewIngestionResult:
         """Load an enriched reviews artifact from object storage and ingest it."""
-        key = s3_key or DEFAULT_REVIEWS_S3_KEY
+        key = validate_reviews_s3_key(s3_key) if s3_key else DEFAULT_REVIEWS_S3_KEY
         data = await asyncio.to_thread(self.storage_service.read_json, key)
         return await self.ingest_reviews_dict(session, data, commit=commit)
 

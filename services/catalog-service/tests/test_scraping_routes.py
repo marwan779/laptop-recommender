@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.api.dependencies.admin_auth import require_admin
 from app.core.database import get_db
 from app.main import app
 from app.models.laptop import LaptopConfiguration
@@ -36,6 +37,7 @@ async def test_get_store_pointers_route(db_session: AsyncSession):
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_admin] = lambda: None
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -136,6 +138,7 @@ async def test_get_scraping_logs_route(db_session: AsyncSession):
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_admin] = lambda: None
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -156,6 +159,7 @@ async def test_trigger_reviews_scraping_queues_outbox_command(db_session: AsyncS
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_admin] = lambda: None
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -213,6 +217,7 @@ async def test_trigger_reviews_scraping_honors_limit_and_upload_to_s3_false(db_s
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_admin] = lambda: None
     try:
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -239,8 +244,12 @@ async def test_trigger_reviews_scraping_honors_limit_and_upload_to_s3_false(db_s
 async def test_ingest_reviews_updates_postgres(
     db_session: AsyncSession,
     tmp_path,
+    monkeypatch,
 ):
     """Stage 2 ingest persists the SQL NLP profile without local ChromaDB."""
+    from app.services.review_intelligence_service import ReviewIntelligenceService
+
+    monkeypatch.setattr(ReviewIntelligenceService, "DEFAULT_REVIEWS_JSON_PATH", tmp_path / "default.json")
     canonical_id = "laptop_msi_prestige_9s713q222261"
     reviews_payload = {
         "laptops": [
@@ -273,13 +282,14 @@ async def test_ingest_reviews_updates_postgres(
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_admin] = lambda: None
 
     try:
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             resp = await client.post(
                 "/api/v1/scraping/reviews/ingest",
-                json={"source_path": str(reviews_file), "from_s3": False},
+                json={"source_path": "enriched_reviews.json", "from_s3": False},
             )
     finally:
         app.dependency_overrides.clear()
@@ -311,20 +321,24 @@ async def test_ingest_reviews_updates_postgres(
 
 
 @pytest.mark.asyncio
-async def test_ingest_reviews_missing_file_returns_404(db_session: AsyncSession, tmp_path):
+async def test_ingest_reviews_missing_file_returns_404(db_session: AsyncSession, tmp_path, monkeypatch):
     """A missing local reviews artifact returns 404 instead of a server error."""
+    from app.services.review_intelligence_service import ReviewIntelligenceService
+
+    monkeypatch.setattr(ReviewIntelligenceService, "DEFAULT_REVIEWS_JSON_PATH", tmp_path / "default.json")
 
     async def override_get_db():
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_admin] = lambda: None
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         resp = await client.post(
             "/api/v1/scraping/reviews/ingest",
             json={
-                "source_path": str(tmp_path / "does_not_exist.json"),
+                "source_path": "does_not_exist.json",
                 "from_s3": False,
             },
         )

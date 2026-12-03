@@ -50,6 +50,13 @@ class Settings(BaseSettings):
     require_recommend_nonce: bool = False
     recommend_nonce_secret: str = "dev-recommend-nonce-secret-change-in-prod"
 
+    # Admin Scraping & Ingestion Auth (users-service JWT and/or Admin X-API-Key)
+    require_admin_auth: bool = True
+    admin_api_key: str = ""
+    jwt_secret_key: str = ""
+    jwt_issuer: str = "laptop-recommender-users"
+    jwt_audience: str = "laptop-recommender-clients"
+
     # Transactional Outbox Relay
     outbox_lease_duration_minutes: int = 5
     outbox_batch_size: int = 50
