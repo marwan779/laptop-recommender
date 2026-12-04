@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import io
+import json
 import os
 from dataclasses import dataclass
 
@@ -209,7 +210,7 @@ def build_share_html(meta: dict[str, str], lang: str) -> str:
 </head>
 <body style="background:#0A0E13;color:#F1F5F9;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
   <p><a href="{redirect_url}" style="color:#F5C95C;">{title}</a></p>
-  <script>window.location.replace({meta["redirect_url"]!r});</script>
+  <script>window.location.replace({json.dumps(meta["redirect_url"]).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")});</script>
 </body>
 </html>
 """

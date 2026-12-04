@@ -23,8 +23,7 @@ public sealed class SendFeedbackEmailJob(
             cancellationToken);
 
         logger.LogInformation(
-            "Sent feedback admin alert email [to={ToEmail}, reportId={ReportId}]",
-            payload.ToEmail,
+            "Sent feedback admin alert email [reportId={ReportId}]",
             payload.ReportId);
     }
 
@@ -41,8 +40,7 @@ public sealed class SendFeedbackEmailJob(
             cancellationToken);
 
         logger.LogInformation(
-            "Sent feedback reviewed email [to={ToEmail}, reportId={ReportId}, status={Status}]",
-            payload.ToEmail,
+            "Sent feedback reviewed email [reportId={ReportId}, status={Status}]",
             payload.ReportId,
             payload.Status);
     }

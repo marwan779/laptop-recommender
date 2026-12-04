@@ -48,6 +48,7 @@ async def get_recommendation_session_token() -> dict[str, object]:
     "/recommend",
     response_model=RecommendationResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(verify_recommendation_nonce)],
     include_in_schema=False,
 )
 async def generate_recommendations(

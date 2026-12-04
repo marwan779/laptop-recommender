@@ -16,8 +16,9 @@ COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --prefix=/install -r requirements.txt
 
-# Pre-download and cache jinaai/jina-embeddings-v3 (Variant B: float32, 512d Matryoshka) during image build
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('jinaai/jina-embeddings-v3', trust_remote_code=True, truncate_dim=512)"
+# Pre-download and cache jinaai/jina-embeddings-v3 (pass JINA_MODEL_REVISION build-arg to pin exact commit SHA)
+ARG JINA_MODEL_REVISION=""
+RUN python -c "import os; from sentence_transformers import SentenceTransformer; rev = os.getenv('JINA_MODEL_REVISION') or None; SentenceTransformer('jinaai/jina-embeddings-v3', trust_remote_code=True, truncate_dim=512, revision=rev)"
 
 COPY . .
 

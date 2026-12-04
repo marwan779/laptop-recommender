@@ -62,8 +62,6 @@ public sealed class ResponseCacheMiddleware(
             context.Response.StatusCode = StatusCodes.Status200OK;
             context.Response.ContentType = "application/json; charset=utf-8";
             context.Response.Headers["X-Cache"] = "HIT";
-            context.Response.Headers["X-Cache-Key"] = cacheKey;
-            context.Response.Headers["X-Cache-Lookup-Time-Ms"] = lookupMs.ToString("F2");
             await context.Response.Body.WriteAsync(cachedBytes, context.RequestAborted);
             return;
         }
@@ -87,8 +85,6 @@ public sealed class ResponseCacheMiddleware(
                     context.RequestAborted);
 
                 context.Response.Headers["X-Cache"] = "MISS";
-                context.Response.Headers["X-Cache-Key"] = cacheKey;
-                context.Response.Headers["X-Cache-Lookup-Time-Ms"] = lookupMs.ToString("F2");
 
                 logger.LogInformation(
                     "Cache MISS -> stored {Method} {Path} [key={CacheKey}, bytes={Bytes}, ttl={Ttl}s]",

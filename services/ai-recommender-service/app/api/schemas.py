@@ -10,7 +10,7 @@ from app.infrastructure.chroma_repository import CHROMA_DEFAULT_DIR
 
 
 class ScorePromptRequest(BaseModel):
-    user_text_prompt: Optional[str] = Field(default="")
+    user_text_prompt: Optional[str] = Field(default="", max_length=1000)
 
 
 class ScorePromptResponse(BaseModel):
@@ -24,7 +24,7 @@ class RecommendRequest(BaseModel):
     max_budget_egp: float = Field(default=300000.0, gt=0)
     min_budget_egp: Optional[float] = Field(default=None, ge=0)
     persona: str = Field(default="balanced")
-    user_text_prompt: Optional[str] = None
+    user_text_prompt: Optional[str] = Field(default=None, max_length=1000)
     min_ram_gb: Optional[int] = Field(default=None, ge=1)
     min_storage_gb: Optional[int] = Field(default=None, ge=1)
     require_dgpu: Optional[bool] = None

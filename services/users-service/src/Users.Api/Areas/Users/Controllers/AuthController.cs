@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Users.Application.Common.Models;
@@ -21,6 +22,7 @@ public sealed class AuthController(
 
     [HttpPost("register")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -42,6 +44,7 @@ public sealed class AuthController(
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -207,35 +210,32 @@ public sealed class AuthController(
             return true;
         }
 
+        var hasRefreshCookie = !string.IsNullOrWhiteSpace(Request.Cookies[RefreshCookieName]);
+        var expectedScheme = Request.Scheme;
+        var expectedPort = Request.Host.Port ?? (string.Equals(expectedScheme, "https", StringComparison.OrdinalIgnoreCase) ? 443 : 80);
+
         var origin = Request.Headers.Origin.ToString();
         if (!string.IsNullOrWhiteSpace(origin))
         {
             return Uri.TryCreate(origin, UriKind.Absolute, out var originUri)
-                   && string.Equals(originUri.Host, host, StringComparison.OrdinalIgnoreCase);
+                   && string.Equals(originUri.Scheme, expectedScheme, StringComparison.OrdinalIgnoreCase)
+                   && string.Equals(originUri.Host, host, StringComparison.OrdinalIgnoreCase)
+                   && originUri.Port == expectedPort;
         }
 
         var referer = Request.Headers.Referer.ToString();
         if (!string.IsNullOrWhiteSpace(referer))
         {
             return Uri.TryCreate(referer, UriKind.Absolute, out var refererUri)
-                   && string.Equals(refererUri.Host, host, StringComparison.OrdinalIgnoreCase);
+                   && string.Equals(refererUri.Scheme, expectedScheme, StringComparison.OrdinalIgnoreCase)
+                   && string.Equals(refererUri.Host, host, StringComparison.OrdinalIgnoreCase)
+                   && refererUri.Port == expectedPort;
         }
 
-        return true;
+        // If relying on the HttpOnly cookie without Origin/Referer, reject to prevent CSRF.
+        return !hasRefreshCookie;
     }
 
     private string ResolveClientIp()
-    {
-        var forwardedFor = Request.Headers["X-Forwarded-For"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(forwardedFor))
-        {
-            var first = forwardedFor.Split(',', 2)[0].Trim();
-            if (!string.IsNullOrWhiteSpace(first))
-            {
-                return first;
-            }
-        }
-
-        return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-    }
+        => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 }

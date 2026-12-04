@@ -124,9 +124,20 @@ public sealed class FeedbackReport : BaseEntity
         }
 
         var cleanPageUrl = string.IsNullOrWhiteSpace(pageUrl) ? null : pageUrl.Trim();
-        if (cleanPageUrl is not null && cleanPageUrl.Length > 500)
+        if (cleanPageUrl is not null)
         {
-            cleanPageUrl = cleanPageUrl[..500];
+            if (cleanPageUrl.Length > 500)
+            {
+                cleanPageUrl = cleanPageUrl[..500];
+            }
+
+            var isRelative = cleanPageUrl.StartsWith('/') && !cleanPageUrl.StartsWith("//");
+            var isHttp = Uri.TryCreate(cleanPageUrl, UriKind.Absolute, out var pageUri)
+                && (pageUri.Scheme == Uri.UriSchemeHttp || pageUri.Scheme == Uri.UriSchemeHttps);
+            if (!isRelative && !isHttp)
+            {
+                throw new DomainException("PageUrl must be a valid http(s) URL or relative path.");
+            }
         }
 
         return new FeedbackReport(

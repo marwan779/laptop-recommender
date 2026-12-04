@@ -17,6 +17,7 @@ ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production
 
 COPY --from=build /app/publish .
+USER $APP_UID
 EXPOSE 8080
 
 ENTRYPOINT ["dotnet", "Users.Api.dll"]

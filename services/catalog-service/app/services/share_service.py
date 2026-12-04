@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+import ipaddress
+import socket
+from urllib.parse import urlparse
+
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -88,6 +93,24 @@ def _to_share_card_data(detail: FullLaptopDetailResponse) -> ShareCardData:
     )
 
 
+async def _is_public_http_url(url: str) -> bool:
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    try:
+        infos = await asyncio.to_thread(socket.getaddrinfo, parsed.hostname, None)
+    except OSError:
+        return False
+    for _, _, _, _, sockaddr in infos:
+        try:
+            ip = ipaddress.ip_address(sockaddr[0])
+            if not ip.is_global:
+                return False
+        except ValueError:
+            return False
+    return True
+
+
 class ShareService:
     """Coordinates catalog detail loading, thumbnail fetching, and OG card generation."""
 
@@ -104,9 +127,9 @@ class ShareService:
         detail = await self._catalog.get_laptop_detail(laptop_id)
         data = _to_share_card_data(detail)
         thumb_bytes: bytes | None = None
-        if detail.thumbnail_url and detail.thumbnail_url.startswith(("http://", "https://")):
+        if detail.thumbnail_url and await _is_public_http_url(detail.thumbnail_url):
             try:
-                async with httpx.AsyncClient(timeout=3.0, follow_redirects=True) as client:
+                async with httpx.AsyncClient(timeout=3.0, follow_redirects=False) as client:
                     resp = await client.get(detail.thumbnail_url)
                     if resp.status_code == 200 and len(resp.content) < 5 * 1024 * 1024:
                         thumb_bytes = resp.content

@@ -37,25 +37,9 @@ def _get_service() -> LaptopRecommenderService:
 
 def health() -> Dict[str, Any]:
     svc = _get_service()
-    proc = psutil.Process(os.getpid())
-    ram_mb = round(proc.memory_info().rss / (1024.0 * 1024.0), 1)
-    doc_count = svc.collection.count() if svc.collection is not None else 0
-    cache_info = svc._cached_dual_query.cache_info()
     return {
         "status": "ok" if (svc.query_emb_fn is not None and svc.collection is not None) else "degraded",
-        "model_name": MODEL_NAME,
-        "embedding_dim": EMBED_DIM,
         "model_loaded": svc.query_emb_fn is not None,
-        "chroma_collection_name": COLLECTION_NAME,
-        "chroma_document_count": doc_count,
-        "catalog_laptops_count": len(svc._cached_catalog or []),
-        "lru_cache_info": {
-            "hits": cache_info.hits,
-            "misses": cache_info.misses,
-            "maxsize": cache_info.maxsize,
-            "currsize": cache_info.currsize,
-        },
-        "process_ram_mb": ram_mb,
     }
 
 

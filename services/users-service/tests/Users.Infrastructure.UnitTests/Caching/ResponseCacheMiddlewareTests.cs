@@ -33,8 +33,8 @@ public sealed class ResponseCacheMiddlewareTests
         Assert.Equal(1, calls);
         Assert.Equal("MISS", first.Response.Headers["X-Cache"]);
         Assert.Equal("HIT", second.Response.Headers["X-Cache"]);
-        Assert.False(string.IsNullOrWhiteSpace(second.Response.Headers["X-Cache-Key"]));
-        Assert.False(string.IsNullOrWhiteSpace(second.Response.Headers["X-Cache-Lookup-Time-Ms"]));
+        Assert.False(second.Response.Headers.ContainsKey("X-Cache-Key"));
+        Assert.False(second.Response.Headers.ContainsKey("X-Cache-Lookup-Time-Ms"));
         Assert.Equal("{\"items\":[]}", ReadBody(second));
     }
 

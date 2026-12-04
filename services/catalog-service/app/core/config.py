@@ -9,9 +9,11 @@ SERVICE_ROOT = Path(__file__).resolve().parent.parent.parent
 
 class Settings(BaseSettings):
     service_name: str = "catalog-service"
-    environment: str = "development"
-    debug: bool = True
+    environment: str = "production"
+    debug: bool = False
     api_prefix: str = "/api/v1"
+    public_base_url: str = ""
+    cors_allowed_origins: list[str] = ["http://localhost:3000", "http://localhost"]
 
     # Database
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/laptop_recommender_catalog"

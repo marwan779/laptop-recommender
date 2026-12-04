@@ -12,7 +12,7 @@ class RabbitMQSettings(BaseSettings):
         extra="ignore",
     )
 
-    rabbitmq_url: str = "amqp://guest:guest@localhost:5672/"
+    rabbitmq_url: str = "amqp://localhost:5672/"
     rabbitmq_exchange_name: str = "laptop_events"
     rabbitmq_dlx_exchange_name: str = "laptop_events.dlx"
     rabbitmq_prefetch_count: int = 10

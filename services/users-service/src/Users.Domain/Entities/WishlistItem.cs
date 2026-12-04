@@ -83,16 +83,38 @@ public sealed class WishlistItem : BaseEntity
             throw new DomainException("TargetPriceEgp must be greater than zero when specified.");
         }
 
+        string? cleanThumbnail = null;
+        if (!string.IsNullOrWhiteSpace(thumbnailUrlSnapshot))
+        {
+            var trimmed = thumbnailUrlSnapshot.Trim();
+            if (!IsSafeHttpOrRelativeUrl(trimmed))
+            {
+                throw new DomainException("ThumbnailUrlSnapshot must be a valid http(s) URL or relative path.");
+            }
+            cleanThumbnail = trimmed;
+        }
+
         return new WishlistItem(
             userId,
             cleanCanonicalId,
             cleanTitle,
-            string.IsNullOrWhiteSpace(thumbnailUrlSnapshot) ? null : thumbnailUrlSnapshot.Trim(),
+            cleanThumbnail,
             addedPriceEgp,
             targetPriceEgp,
             notifyOnPriceDrop,
             notifyOnAnyChange,
             notifyOnRestock);
+    }
+
+    private static bool IsSafeHttpOrRelativeUrl(string value)
+    {
+        if (value.StartsWith('/') && !value.StartsWith("//"))
+        {
+            return true;
+        }
+
+        return Uri.TryCreate(value, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
     }
 
     public void UpdatePreferences(

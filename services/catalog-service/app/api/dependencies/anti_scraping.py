@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ipaddress
+
 from fastapi import Depends, Header, HTTPException, Query, Request, status
 
 from app.common.logger import get_logger
@@ -21,16 +23,26 @@ from app.repositories.anti_scraping_repository import AntiScrapingRepository
 logger = get_logger("catalog.api.anti_scraping")
 
 
+def _is_trusted_proxy(peer_host: str | None) -> bool:
+    if not peer_host:
+        return False
+    try:
+        ip = ipaddress.ip_address(peer_host)
+        return ip.is_private or ip.is_loopback
+    except ValueError:
+        return False
+
+
 def _extract_client_ip(request: Request) -> str:
-    cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
-    if cf_ip:
-        return cf_ip
-    x_real = (request.headers.get("x-real-ip") or "").strip()
-    if x_real:
-        return x_real
-    if request.client and request.client.host:
-        return request.client.host
-    return "unknown"
+    peer = request.client.host if request.client else None
+    if _is_trusted_proxy(peer):
+        cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
+        if cf_ip:
+            return cf_ip
+        x_real = (request.headers.get("x-real-ip") or "").strip()
+        if x_real:
+            return x_real
+    return peer or "unknown"
 
 
 async def _enforce_distinct_limit(

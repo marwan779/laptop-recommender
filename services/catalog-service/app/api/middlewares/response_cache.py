@@ -9,8 +9,10 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from app.common.cache.provider import ICacheProvider
 from app.common.logger import get_logger
 from app.core.config import settings
+from app.domain.security.request_nonce import verify_recommend_token
 
 cache_logger = get_logger("catalog.api.cache")
+MAX_CACHEABLE_BODY_BYTES = 65_536
 
 
 class ResponseCacheMiddleware(BaseHTTPMiddleware):
@@ -67,8 +69,16 @@ class ResponseCacheMiddleware(BaseHTTPMiddleware):
         if cache is None:
             return await call_next(request)
 
-        # Build strict 100%-exact SHA-256 request fingerprint
+        # Enforce recommendation nonce prior to serving cached POST /recommendations
+        if key_prefix == "catalog:recommendation" and settings.require_recommend_nonce:
+            token = request.headers.get("X-Recommend-Token")
+            if not verify_recommend_token(token, settings.recommend_nonce_secret):
+                return await call_next(request)
+
+        # Build strict 100%-exact SHA-256 request fingerprint (skip caching oversized POST bodies)
         raw_body = await request.body() if request.method == "POST" else b""
+        if len(raw_body) > MAX_CACHEABLE_BODY_BYTES:
+            return await call_next(request)
         fingerprint = f"{request.method}:{request.url.path}?{request.url.query}:".encode() + raw_body
         digest = hashlib.sha256(fingerprint).hexdigest()
         cache_key = f"{key_prefix}:{digest}"
@@ -91,8 +101,6 @@ class ResponseCacheMiddleware(BaseHTTPMiddleware):
                 media_type="application/json",
                 headers={
                     "X-Cache": "HIT",
-                    "X-Cache-Key": cache_key,
-                    "X-Cache-Lookup-Time-Ms": f"{lookup_ms:.2f}",
                 },
             )
 
@@ -121,8 +129,6 @@ class ResponseCacheMiddleware(BaseHTTPMiddleware):
 
         headers = dict(response.headers)
         headers["X-Cache"] = "MISS"
-        headers["X-Cache-Key"] = cache_key
-        headers["X-Cache-Lookup-Time-Ms"] = f"{lookup_ms:.2f}"
 
         return Response(
             content=response_bytes,

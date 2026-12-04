@@ -1,5 +1,7 @@
+using System.Text;
 using Microsoft.Extensions.Logging;
 using Users.Application.Common.Interfaces;
+using Users.Application.Common.Interfaces.Caching;
 using Users.Application.Common.Interfaces.Repositories;
 using Users.Application.Common.Interfaces.Security;
 using Users.Application.Common.Models;
@@ -17,29 +19,37 @@ public sealed class AuthService(
     IJwtTokenGenerator jwtTokenGenerator,
     IDateTimeProvider dateTimeProvider,
     IUnitOfWork unitOfWork,
-    ILogger<AuthService> logger) : IAuthService
+    ILogger<AuthService> logger,
+    ICacheProvider? cacheProvider = null) : IAuthService
 {
     private const int MinPasswordLength = 8;
+    private const int MaxPasswordLength = 128;
+    private const int MaxFailedLoginAttempts = 5;
+    private const int LockoutWindowSeconds = 900;
 
     public async Task<Result<AuthResponse>> RegisterAsync(
         RegisterRequest request,
         CancellationToken cancellationToken = default)
     {
         var normalizedEmail = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
+        var maskedEmail = MaskEmail(normalizedEmail);
 
-        if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < MinPasswordLength)
+        if (string.IsNullOrWhiteSpace(request.Password)
+            || request.Password.Length < MinPasswordLength
+            || request.Password.Length > MaxPasswordLength)
         {
             logger.LogWarning(
-                "Registration rejected: password does not meet the minimum length [email={Email}]",
-                normalizedEmail);
-            return Result<AuthResponse>.Validation($"Password must be at least {MinPasswordLength} characters.");
+                "Registration rejected: password length out of bounds [email={Email}]",
+                maskedEmail);
+            return Result<AuthResponse>.Validation(
+                $"Password must be between {MinPasswordLength} and {MaxPasswordLength} characters.");
         }
 
         if (await userRepository.ExistsByEmailAsync(normalizedEmail, cancellationToken))
         {
             logger.LogWarning(
                 "Registration rejected: email is already registered [email={Email}]",
-                normalizedEmail);
+                maskedEmail);
             return Result<AuthResponse>.Conflict("An account with this email already exists.");
         }
 
@@ -63,7 +73,7 @@ public sealed class AuthService(
             logger.LogWarning(
                 ex,
                 "Registration rejected by account validation [email={Email}]",
-                normalizedEmail);
+                maskedEmail);
             return Result<AuthResponse>.Validation(ex.Message);
         }
 
@@ -74,9 +84,8 @@ public sealed class AuthService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation(
-            "User registered [userId={UserId}, email={Email}, role={Role}]",
+            "User registered [userId={UserId}, role={Role}]",
             user.Id,
-            user.Email,
             roleName);
 
         return Result<AuthResponse>.Success(
@@ -88,30 +97,45 @@ public sealed class AuthService(
         CancellationToken cancellationToken = default)
     {
         var normalizedEmail = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(normalizedEmail) || string.IsNullOrEmpty(request.Password))
+        var maskedEmail = MaskEmail(normalizedEmail);
+        if (string.IsNullOrWhiteSpace(normalizedEmail)
+            || string.IsNullOrEmpty(request.Password)
+            || request.Password.Length > MaxPasswordLength)
         {
             logger.LogWarning(
-                "Login rejected: missing email or password [email={Email}]",
-                normalizedEmail);
+                "Login rejected: invalid email or password bounds [email={Email}]",
+                maskedEmail);
             return Result<AuthResponse>.Unauthorized("Invalid email or password.");
+        }
+
+        var lockoutKey = $"auth:lockout:{normalizedEmail}";
+        if (await IsLockedOutAsync(lockoutKey, cancellationToken))
+        {
+            logger.LogWarning("Login blocked: temporary lockout active [email={Email}]", maskedEmail);
+            return Result<AuthResponse>.Forbidden("Too many failed login attempts. Please try again later.");
         }
 
         var user = await userRepository.GetByEmailWithRoleAsync(normalizedEmail, cancellationToken);
         if (user is null || !passwordHasher.Verify(user.PasswordHash, request.Password))
         {
+            await RecordFailedAttemptAsync(lockoutKey, cancellationToken);
             logger.LogWarning(
                 "Login failed: invalid credentials [email={Email}]",
-                normalizedEmail);
+                maskedEmail);
             return Result<AuthResponse>.Unauthorized("Invalid email or password.");
         }
 
         if (!user.IsActive)
         {
             logger.LogWarning(
-                "Login blocked: account is inactive [userId={UserId}, email={Email}]",
-                user.Id,
-                user.Email);
+                "Login blocked: account is inactive [userId={UserId}]",
+                user.Id);
             return Result<AuthResponse>.Forbidden("This account has been deactivated.");
+        }
+
+        if (cacheProvider is not null)
+        {
+            await cacheProvider.DeleteAsync(lockoutKey, cancellationToken);
         }
 
         var roleName = user.Role?.Name ?? "User";
@@ -267,4 +291,55 @@ public sealed class AuthService(
             user.FullName,
             roleName,
             user.PreferredLanguage);
+
+    private async Task<bool> IsLockedOutAsync(string lockoutKey, CancellationToken cancellationToken)
+    {
+        if (cacheProvider is null)
+        {
+            return false;
+        }
+
+        var raw = await cacheProvider.GetAsync(lockoutKey, cancellationToken);
+        if (raw is null)
+        {
+            return false;
+        }
+
+        return int.TryParse(Encoding.UTF8.GetString(raw), out var attempts)
+            && attempts >= MaxFailedLoginAttempts;
+    }
+
+    private async Task RecordFailedAttemptAsync(string lockoutKey, CancellationToken cancellationToken)
+    {
+        if (cacheProvider is null)
+        {
+            return;
+        }
+
+        var current = 0;
+        var raw = await cacheProvider.GetAsync(lockoutKey, cancellationToken);
+        if (raw is not null && int.TryParse(Encoding.UTF8.GetString(raw), out var parsed))
+        {
+            current = parsed;
+        }
+
+        var nextBytes = Encoding.UTF8.GetBytes((current + 1).ToString());
+        await cacheProvider.SetAsync(lockoutKey, nextBytes, LockoutWindowSeconds, cancellationToken);
+    }
+
+    private static string MaskEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return "unknown";
+        }
+
+        var at = email.IndexOf('@');
+        if (at <= 1)
+        {
+            return "***";
+        }
+
+        return $"{email[0]}***{email[at..]}";
+    }
 }

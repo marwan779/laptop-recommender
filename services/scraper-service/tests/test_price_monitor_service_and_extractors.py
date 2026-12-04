@@ -158,6 +158,10 @@ def test_price_monitor_prioritizes_stock_transitions_over_simultaneous_price_cha
 
     import app.price_monitor.service as pm_mod
 
+    async def _allow_test_url(_url: str) -> bool:
+        return True
+
+    monkeypatch.setattr(PriceMonitorService, "_is_public_http_url", staticmethod(_allow_test_url))
     monkeypatch.setattr(pm_mod, "AsyncSession", _FakeSession)
     monkeypatch.setattr(pm_mod, "get_price_extractor", lambda _store: _DispatchExtractor())
 
@@ -221,3 +225,58 @@ def test_price_monitor_prioritizes_stock_transitions_over_simultaneous_price_cha
     assert resp.out_of_stock_count == 2
     assert resp.errors_count == 1
     assert resp.changed_items_count == 3
+
+
+def test_price_monitor_blocks_non_public_and_non_http_urls(monkeypatch: pytest.MonkeyPatch):
+    called_urls: list[str] = []
+
+    class _FailIfCalledSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, **kwargs):
+            called_urls.append(url)
+            raise AssertionError(f"SSRF target {url} should have been blocked before HTTP fetch")
+
+    import app.price_monitor.service as pm_mod
+
+    monkeypatch.setattr(pm_mod, "AsyncSession", _FailIfCalledSession)
+    service = PriceMonitorService(request_delay_seconds=0.0)
+    batch = PriceCheckBatchRequest(
+        batch_id="ssrf-batch",
+        store_key="sigma",
+        items=[
+            PriceCheckItem(
+                offer_id="1",
+                laptop_id="l1",
+                product_url="http://127.0.0.1:8000/health",
+                current_price_egp=50000.0,
+                current_in_stock=True,
+            ),
+            PriceCheckItem(
+                offer_id="2",
+                laptop_id="l2",
+                product_url="http://169.254.169.254/latest/meta-data/",
+                current_price_egp=50000.0,
+                current_in_stock=True,
+            ),
+            PriceCheckItem(
+                offer_id="3",
+                laptop_id="l3",
+                product_url="file:///etc/passwd",
+                current_price_egp=50000.0,
+                current_in_stock=True,
+            ),
+        ],
+    )
+
+    resp = asyncio.run(service.check_batch_async(batch))
+    assert called_urls == []
+    assert resp.errors_count == 3
+    for result in resp.results:
+        assert result.change_type == PriceChangeType.ERROR
+        assert result.has_changed is False
+        assert result.error_message == "Blocked unsafe or non-public product URL"

@@ -434,15 +434,17 @@ class LaptopRepository(BaseRepository[LaptopConfiguration]):
 
         filters: list[Any] = []
         if search and search.strip():
-            term = f"%{search.lower().strip()}%"
+            clean_search = search.lower().strip()[:120]
+            escaped = clean_search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            term = f"%{escaped}%"
             filters.append(
                 or_(
-                    func.lower(LaptopConfiguration.title).like(term),
-                    func.lower(LaptopConfiguration.laptop_model).like(term),
-                    func.lower(LaptopConfiguration.laptop_family).like(term),
-                    func.lower(LaptopConfiguration.mpn).like(term),
-                    func.lower(LaptopConfiguration.canonical_id).like(term),
-                    func.lower(LaptopConfiguration.brand).like(term),
+                    func.lower(LaptopConfiguration.title).like(term, escape="\\"),
+                    func.lower(LaptopConfiguration.laptop_model).like(term, escape="\\"),
+                    func.lower(LaptopConfiguration.laptop_family).like(term, escape="\\"),
+                    func.lower(LaptopConfiguration.mpn).like(term, escape="\\"),
+                    func.lower(LaptopConfiguration.canonical_id).like(term, escape="\\"),
+                    func.lower(LaptopConfiguration.brand).like(term, escape="\\"),
                 )
             )
         if min_price is not None:
