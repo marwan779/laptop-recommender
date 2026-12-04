@@ -9,9 +9,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import psutil
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from app.api.dependencies import verify_admin_ingest_key
 from app.api.schemas import IngestReviewsRequest, RecommendRequest, ScorePromptRequest
+from app.domain.security.path_guard import resolve_confined_chroma_dir, resolve_confined_json_path
 from app.infrastructure.chroma_repository import COLLECTION_NAME, CHROMA_DEFAULT_DIR
 from app.infrastructure.jina_embedder import EMBED_DIM, MODEL_NAME
 from app.services.recommendation_service import (
@@ -125,31 +127,38 @@ async def recommend_laptops(req: RecommendRequest) -> Dict[str, Any]:
     )
 
 
+SERVICE_ROOT = Path(__file__).resolve().parents[2]
+
+
 def _run_ingest_sync(req: IngestReviewsRequest) -> Dict[str, Any]:
     from app.domain.enrichment.chunking import detect_reviews_format
     from app.services.reviews_audit_service import run_audit_and_dedup
     from app.services.reviews_enrichment_service import enrich_reviews_dataset
     from app.services.reviews_ingestion_service import build_chroma_reviews_db
 
+    safe_reviews_path = resolve_confined_json_path(req.reviews_path, SERVICE_ROOT)
+    safe_catalog_path = resolve_confined_json_path(req.catalog_path, SERVICE_ROOT)
+    safe_chroma_dir = resolve_confined_chroma_dir(req.chroma_dir, SERVICE_ROOT)
+
     if req.raw_reviews_payload is not None:
         payload = req.raw_reviews_payload
     else:
-        if not Path(req.reviews_path).exists():
-            raise FileNotFoundError(f"Reviews file not found: {req.reviews_path}")
-        with open(req.reviews_path, "r", encoding="utf-8") as f:
+        if not safe_reviews_path.exists():
+            raise FileNotFoundError("Reviews file not found in approved directory.")
+        with open(safe_reviews_path, "r", encoding="utf-8") as f:
             payload = json.load(f)
 
     detected_format = detect_reviews_format(payload)
     enrichment_summary: Optional[Dict[str, Any]] = None
-    target_dedup_path = req.reviews_path
+    target_dedup_path = str(safe_reviews_path)
 
     if detected_format == "format_b2_deduplicated":
         if req.raw_reviews_payload is not None:
-            Path(target_dedup_path).parent.mkdir(parents=True, exist_ok=True)
-            with open(target_dedup_path, "w", encoding="utf-8") as f:
+            safe_reviews_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(safe_reviews_path, "w", encoding="utf-8") as f:
                 json.dump(payload, f, indent=2, ensure_ascii=False)
     else:
-        src_p = Path(req.reviews_path)
+        src_p = safe_reviews_path
         if req.raw_reviews_payload is None:
             target_dedup_path = str(src_p.with_suffix(".deduplicated.json"))
 
@@ -157,7 +166,7 @@ def _run_ingest_sync(req: IngestReviewsRequest) -> Dict[str, Any]:
         if (detected_format == "format_a_raw" or req.force_reenrich) and req.enrich_raw:
             _, enrichment_summary = enrich_reviews_dataset(
                 payload_or_path=payload,
-                catalog_path=req.catalog_path,
+                catalog_path=str(safe_catalog_path),
                 mode=req.enricher_mode,
                 force=req.force_reenrich,
                 output_path=str(b1_path),
@@ -180,23 +189,23 @@ def _run_ingest_sync(req: IngestReviewsRequest) -> Dict[str, Any]:
                     json.dump(payload, f, indent=2, ensure_ascii=False)
                 b1_input_path = str(b1_path)
             else:
-                b1_input_path = req.reviews_path
+                b1_input_path = str(safe_reviews_path)
 
         tasks_md_out = str(Path(target_dedup_path).with_name("youtube_gap_tasks.md"))
         run_audit_and_dedup(
             reviews_in=b1_input_path,
-            catalog_in=req.catalog_path,
+            catalog_in=str(safe_catalog_path),
             dedup_out=target_dedup_path,
             tasks_md_out=tasks_md_out,
         )
 
     if not Path(target_dedup_path).exists():
-        raise FileNotFoundError(f"Reviews file not found: {target_dedup_path}")
+        raise FileNotFoundError("Processed reviews file not found in approved directory.")
 
     summary = build_chroma_reviews_db(
         reviews_json_path=target_dedup_path,
-        catalog_json_path=req.catalog_path,
-        chroma_dir=req.chroma_dir,
+        catalog_json_path=str(safe_catalog_path),
+        chroma_dir=str(safe_chroma_dir),
         model_name=MODEL_NAME,
         recalibrate_first=req.recalibrate_first,
         auto_enrich=False,
@@ -206,11 +215,11 @@ def _run_ingest_sync(req: IngestReviewsRequest) -> Dict[str, Any]:
     import chromadb
 
     svc = _get_service()
-    if Path(req.catalog_path).exists():
-        with open(req.catalog_path, "r", encoding="utf-8") as f:
+    if safe_catalog_path.exists():
+        with open(safe_catalog_path, "r", encoding="utf-8") as f:
             svc._cached_catalog = json.load(f).get("laptops", [])
     svc._load_reviews_lookup(target_dedup_path)
-    client = chromadb.PersistentClient(path=req.chroma_dir)
+    client = chromadb.PersistentClient(path=str(safe_chroma_dir))
     svc.collection = client.get_collection(
         name=COLLECTION_NAME,
         embedding_function=svc.query_emb_fn,
@@ -234,9 +243,11 @@ def _run_ingest_sync(req: IngestReviewsRequest) -> Dict[str, Any]:
     return resp
 
 
-@router.post("/ingest-reviews")
+@router.post("/ingest-reviews", dependencies=[Depends(verify_admin_ingest_key)])
 async def ingest_reviews(req: IngestReviewsRequest) -> Dict[str, Any]:
     try:
         return await asyncio.to_thread(_run_ingest_sync, req)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

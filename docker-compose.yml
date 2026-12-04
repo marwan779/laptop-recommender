@@ -21,8 +21,6 @@ services:
       dockerfile: Dockerfile
     container_name: laptop-recommender-frontend
     restart: unless-stopped
-    ports:
-      - "3000:3000"
     depends_on:
       - catalog-service
     networks:
@@ -34,16 +32,14 @@ services:
       dockerfile: Dockerfile
     container_name: laptop-recommender-catalog
     restart: unless-stopped
-    ports:
-      - "8000:8000"
     env_file:
       - path: ./services/catalog-service/.env
         required: false
     environment:
       - SERVICE_NAME=catalog-service
-      - ENVIRONMENT=development
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
-      - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=${APP_ENV:-production}
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}@rabbitmq:5672/
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
       - SCRAPER_SERVICE_URL=http://scraper-service:8000
       - AI_RECOMMENDER_URL=http://ai-recommender-service:8000
       - STORAGE_PROVIDER=s3
@@ -67,14 +63,12 @@ services:
       dockerfile: Dockerfile
     container_name: laptop-recommender-scraper
     restart: unless-stopped
-    ports:
-      - "8001:8000"
     env_file:
       - path: ./services/scraper-service/.env
         required: false
     environment:
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
-      - REDIS_URL=redis://redis:6379/0
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}@rabbitmq:5672/
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
       - STORAGE_PROVIDER=s3
     volumes:
       - "./services/scraper-service/scraping results:/app/scraping results"
@@ -92,14 +86,12 @@ services:
       dockerfile: Dockerfile
     container_name: laptop-recommender-ai
     restart: unless-stopped
-    ports:
-      - "8002:8000"
     env_file:
       - path: ./services/ai-recommender-service/.env
         required: false
     environment:
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
-      - REDIS_URL=redis://redis:6379/0
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}@rabbitmq:5672/
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
       - STORAGE_PROVIDER=s3
       - HF_HUB_OFFLINE=1
       - TRANSFORMERS_OFFLINE=1
@@ -117,18 +109,18 @@ services:
       dockerfile: Dockerfile
     container_name: laptop-recommender-users
     restart: unless-stopped
-    ports:
-      - "8080:8080"
     env_file:
       - path: ./services/users-service/.env
         required: false
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=${USERS_ASPNETCORE_ENVIRONMENT:-Production}
       - ConnectionStrings__DefaultConnection=${USERS_DATABASE_URL:?USERS_DATABASE_URL must be set in .env (see .env.example)}
       - Jwt__SecretKey=${USERS_JWT_SECRET:?USERS_JWT_SECRET must be set in .env (see .env.example)}
       - RabbitMq__HostName=rabbitmq
+      - RabbitMq__UserName=${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
+      - RabbitMq__Password=${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
       - Cache__Enabled=true
-      - Cache__RedisConnectionString=redis://redis:6379/0
+      - Cache__RedisConnectionString=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
       - Cache__DefaultTtlSeconds=300
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -139,12 +131,9 @@ services:
     image: rabbitmq:3.13-management-alpine
     container_name: laptop-recommender-rabbitmq
     restart: unless-stopped
-    ports:
-      - "5672:5672"     # AMQP protocol port
-      - "15672:15672"   # RabbitMQ Management Web UI
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -160,13 +149,13 @@ services:
     image: redis:7-alpine
     container_name: laptop-recommender-redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"     # Redis standard port
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
     volumes:
       - redis_data:/data
-    command: ["redis-server", "--appendonly", "yes"]
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "sh", "-c", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping"]
       interval: 10s
       timeout: 5s
       retries: 5

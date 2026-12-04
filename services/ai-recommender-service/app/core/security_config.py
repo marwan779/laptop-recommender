@@ -16,6 +16,7 @@ class SecuritySettings(BaseSettings):
     )
 
     ai_recommender_api_key: str = ""
+    ai_recommender_admin_api_key: str = ""
     require_api_key: bool = True
 
     @model_validator(mode="before")

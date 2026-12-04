@@ -176,3 +176,55 @@ def test_standalone_generic_middleware_protects_routes_without_per_route_depends
     assert mini_client.get("/health/").status_code == 200
     assert mini_client.get("/custom").status_code == 401
     assert mini_client.get("/custom", headers={"X-API-Key": "top-secret"}).json() == {"ok": "yes"}
+
+
+def test_path_guard_blocks_traversal_source_and_env(tmp_path) -> None:
+    from app.domain.security.path_guard import (
+        resolve_confined_chroma_dir,
+        resolve_confined_json_path,
+    )
+
+    (tmp_path / "reviews.json").write_text("{}", encoding="utf-8")
+    assert resolve_confined_json_path("reviews.json", tmp_path) == (tmp_path / "reviews.json").resolve()
+
+    for bad in ("/etc/passwd", "../outside.json", "app/routes.py", ".env", "notes.txt"):
+        with pytest.raises(ValueError):
+            resolve_confined_json_path(bad, tmp_path)
+
+    assert resolve_confined_chroma_dir("chroma_reviews_db", tmp_path) == (tmp_path / "chroma_reviews_db").resolve()
+    for bad_dir in ("/tmp/chroma", "../escape", ".", "app/sub", ".env"):
+        with pytest.raises(ValueError):
+            resolve_confined_chroma_dir(bad_dir, tmp_path)
+
+
+def test_ingest_reviews_requires_separate_admin_key_and_blocks_traversal(
+    client: TestClient, fake_service: _FakeService
+) -> None:
+    _use_security(
+        SecuritySettings(
+            ai_recommender_api_key="infer-key",
+            ai_recommender_admin_api_key="",
+            require_api_key=True,
+        )
+    )
+    unconfigured = client.post("/ingest-reviews", json={}, headers={"X-API-Key": "infer-key"})
+    assert unconfigured.status_code == 503
+
+    _use_security(
+        SecuritySettings(
+            ai_recommender_api_key="infer-key",
+            ai_recommender_admin_api_key="admin-ingest-key",
+            require_api_key=True,
+        )
+    )
+    # Inference-only key cannot access /ingest-reviews
+    forbidden = client.post("/ingest-reviews", json={}, headers={"X-API-Key": "infer-key"})
+    assert forbidden.status_code == 403
+
+    # Admin key + traversal path is rejected with HTTP 400
+    bad_path = client.post(
+        "/ingest-reviews",
+        json={"reviews_path": "../../etc/passwd"},
+        headers={"X-API-Key": "infer-key", "X-Admin-API-Key": "admin-ingest-key"},
+    )
+    assert bad_path.status_code == 400
