@@ -24,8 +24,12 @@ services:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/snippets:/etc/nginx/snippets:ro
     depends_on:
-      - catalog-service
-      - frontend
+      catalog-service:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+      users-service:
+        condition: service_healthy
     networks:
       - laptop-network
 
@@ -182,7 +186,7 @@ services:
       - postgres_data:/var/lib/postgresql
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER:-postgres}"]
       interval: 10s
       timeout: 5s
       retries: 5

@@ -8,7 +8,7 @@ COPY src/Users.Infrastructure/Users.Infrastructure.csproj src/Users.Infrastructu
 COPY src/Users.Api/Users.Api.csproj src/Users.Api/
 RUN dotnet restore src/Users.Api/Users.Api.csproj
 
-COPY . .
+COPY src/ src/
 RUN dotnet publish src/Users.Api/Users.Api.csproj -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
@@ -19,5 +19,8 @@ ENV ASPNETCORE_URLS=http://+:8080 \
 COPY --from=build /app/publish .
 USER $APP_UID
 EXPOSE 8080
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=4 \
+    CMD ["bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; read -r proto status reason <&3; test \"$status\" = 200"]
 
 ENTRYPOINT ["dotnet", "Users.Api.dll"]
