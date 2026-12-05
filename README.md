@@ -709,6 +709,7 @@ laptop-recommender/
    - Copy `.env.example` to `.env` in the repository root and set `POSTGRES_PASSWORD`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `REDIS_PASSWORD`, `USERS_JWT_SECRET`, and `GOOGLE_CLIENT_ID`.
    - Ensure each service `.env` under `services/<service>/.env` has matching inter-service keys (`JWT_SECRET_KEY`, `SCRAPER_API_KEY`, `AI_RECOMMENDER_API_KEY`) and external credentials (S3, SMTP, LLM keys).
    - The scraper runs as UID 10001. On Linux, if the host results directory is writable through its group, set `SCRAPER_RESULTS_GID` in the root `.env` to the output of `stat -c %g 'services/scraper-service/scraping results'`. The directory and existing output files must allow writes by UID 10001 or that group.
+   - For a new deployment, set `RABBITMQ_HOSTNAME=rabbitmq` so RabbitMQ keeps the same node name when Docker recreates the container. For an existing deployment, preserve its current hostname. Get that value with `docker inspect --format '{{.Config.Hostname}}' laptop-recommender-rabbitmq` and set `RABBITMQ_HOSTNAME` before recreating the broker. RabbitMQ uses the node name to locate its data in the existing volume.
 
 2. **Start PostgreSQL and seed the catalog database** *(first-time deploy)*:
    ```bash
