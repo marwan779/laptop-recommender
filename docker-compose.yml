@@ -19,6 +19,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        - VITE_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
     container_name: laptop-recommender-frontend
     restart: unless-stopped
     depends_on:
@@ -116,6 +118,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=${USERS_ASPNETCORE_ENVIRONMENT:-Production}
       - ConnectionStrings__DefaultConnection=${USERS_DATABASE_URL:?USERS_DATABASE_URL must be set in .env (see .env.example)}
       - Jwt__SecretKey=${USERS_JWT_SECRET:?USERS_JWT_SECRET must be set in .env (see .env.example)}
+      - GoogleAuth__ClientId=${GOOGLE_CLIENT_ID:-}
       - RabbitMq__HostName=rabbitmq
       - RabbitMq__UserName=${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
       - RabbitMq__Password=${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}

@@ -5,6 +5,7 @@ import type {
   CreateFeedbackRequest,
   CreateProsConsSuggestionRequest,
   FeedbackReport,
+  GoogleAuthRequest,
   LoginRequest,
   MarkAllReadResponse,
   NotificationItem,
@@ -149,6 +150,16 @@ export async function loginUser(request: LoginRequest): Promise<AuthResponse> {
 export async function registerUser(request: RegisterRequest): Promise<AuthResponse> {
   const data = await usersFetch<AuthResponse>(
     '/auth/register',
+    { method: 'POST', body: JSON.stringify(request) },
+    false,
+  )
+  storeTokens(data.accessToken)
+  return data
+}
+
+export async function loginWithGoogle(request: GoogleAuthRequest): Promise<AuthResponse> {
+  const data = await usersFetch<AuthResponse>(
+    '/auth/google',
     { method: 'POST', body: JSON.stringify(request) },
     false,
   )

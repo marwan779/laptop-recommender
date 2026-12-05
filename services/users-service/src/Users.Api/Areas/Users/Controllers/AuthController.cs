@@ -64,6 +64,29 @@ public sealed class AuthController(
         return ToAuthCookieActionResult(result);
     }
 
+    [HttpPost("google")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GoogleLogin(
+        [FromBody] GoogleAuthRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(request.CompanyWebsite))
+        {
+            logger.LogWarning(
+                "Auth honeypot triggered [endpoint=google, clientIp={ClientIp}]",
+                ResolveClientIp());
+            return BadRequest(new { detail = "Invalid request." });
+        }
+
+        var result = await authService.LoginWithGoogleAsync(request, cancellationToken);
+        return ToAuthCookieActionResult(result);
+    }
+
     [HttpPost("refresh")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]

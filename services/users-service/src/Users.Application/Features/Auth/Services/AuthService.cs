@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using Users.Application.Common.Interfaces;
@@ -20,7 +21,8 @@ public sealed class AuthService(
     IDateTimeProvider dateTimeProvider,
     IUnitOfWork unitOfWork,
     ILogger<AuthService> logger,
-    ICacheProvider? cacheProvider = null) : IAuthService
+    ICacheProvider? cacheProvider = null,
+    IGoogleTokenVerifier? googleTokenVerifier = null) : IAuthService
 {
     private const int MinPasswordLength = 8;
     private const int MaxPasswordLength = 128;
@@ -146,6 +148,99 @@ public sealed class AuthService(
 
         logger.LogInformation(
             "User logged in [userId={UserId}, role={Role}]",
+            user.Id,
+            roleName);
+
+        return Result<AuthResponse>.Success(
+            ToAuthResponse(user, roleName, accessToken, rawRefreshToken));
+    }
+
+    public async Task<Result<AuthResponse>> LoginWithGoogleAsync(
+        GoogleAuthRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (googleTokenVerifier is null)
+        {
+            logger.LogWarning("Google login rejected: Google token verifier is not configured.");
+            return Result<AuthResponse>.Unauthorized("Google sign-in is not configured.");
+        }
+
+        var idToken = (request.IdToken ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(idToken) || idToken.Length > 8192)
+        {
+            return Result<AuthResponse>.Unauthorized("Invalid Google token.");
+        }
+
+        var googleUser = await googleTokenVerifier.VerifyIdTokenAsync(idToken, cancellationToken);
+        if (googleUser is null || !googleUser.EmailVerified || string.IsNullOrWhiteSpace(googleUser.Email))
+        {
+            logger.LogWarning("Google login rejected: invalid or unverified Google ID token.");
+            return Result<AuthResponse>.Unauthorized("Invalid or unverified Google token.");
+        }
+
+        var normalizedEmail = googleUser.Email.Trim().ToLowerInvariant();
+        var user = await userRepository.GetByEmailWithRoleAsync(normalizedEmail, cancellationToken);
+        string roleName;
+
+        if (user is null)
+        {
+            var defaultRole = await roleRepository.GetByIdAsync(Role.UserRoleId, cancellationToken);
+            roleName = defaultRole?.Name ?? "User";
+            var roleId = defaultRole?.Id ?? Role.UserRoleId;
+
+            var fallbackName = string.IsNullOrWhiteSpace(googleUser.FullName)
+                ? normalizedEmail.Split('@')[0]
+                : googleUser.FullName.Trim();
+
+            try
+            {
+                // Generate an unguessable random password hash so password-based login cannot succeed
+                // unless the user later sets a password.
+                var syntheticPassword = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+                var passwordHash = passwordHasher.Hash(syntheticPassword);
+                user = User.Create(
+                    normalizedEmail,
+                    fallbackName,
+                    passwordHash,
+                    roleId,
+                    request.PreferredLanguage);
+                user.VerifyEmail(dateTimeProvider.UtcNow);
+            }
+            catch (DomainException ex)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Google login rejected by account validation [email={Email}]",
+                    MaskEmail(normalizedEmail));
+                return Result<AuthResponse>.Validation(ex.Message);
+            }
+
+            await userRepository.AddAsync(user, cancellationToken);
+        }
+        else
+        {
+            if (!user.IsActive)
+            {
+                logger.LogWarning(
+                    "Google login blocked: account is inactive [userId={UserId}]",
+                    user.Id);
+                return Result<AuthResponse>.Forbidden("This account has been deactivated.");
+            }
+
+            if (!user.EmailVerified)
+            {
+                user.VerifyEmail(dateTimeProvider.UtcNow);
+            }
+
+            roleName = user.Role?.Name ?? "User";
+        }
+
+        var (accessToken, rawRefreshToken, refreshTokenEntity) = IssueTokens(user, roleName);
+        await refreshTokenRepository.AddAsync(refreshTokenEntity, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation(
+            "User authenticated via Google [userId={UserId}, role={Role}]",
             user.Id,
             roleName);
 

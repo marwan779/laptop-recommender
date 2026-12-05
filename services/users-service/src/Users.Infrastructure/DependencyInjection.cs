@@ -92,6 +92,14 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
 
+        var googleSection = configuration.GetSection(GoogleAuthSettings.SectionName);
+        services.Configure<GoogleAuthSettings>(options =>
+        {
+            if (!string.IsNullOrWhiteSpace(googleSection["ClientId"]))
+                options.ClientId = googleSection["ClientId"]!;
+        });
+        services.AddSingleton<IGoogleTokenVerifier, GoogleIdTokenVerifier>();
+
         var cacheSection = configuration.GetSection(CacheOptions.SectionName);
         var cacheOptions = new CacheOptions();
         if (bool.TryParse(cacheSection["Enabled"], out var cacheEnabled))

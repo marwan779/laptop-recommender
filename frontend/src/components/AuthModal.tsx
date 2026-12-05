@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { X, Lock, Mail, User as UserIcon } from 'lucide-react'
-import { loginUser, registerUser } from '../services/usersApi'
+import { loginUser, loginWithGoogle, registerUser } from '../services/usersApi'
+import { GoogleSignInButton } from './GoogleSignInButton'
 import { useUserSession } from '../context/UserSessionContext'
 import { isSuspiciousBotTelemetry, useInteractionTelemetry } from '../hooks/useInteractionTelemetry'
 
@@ -57,6 +58,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
       setPassword('')
     } catch (err) {
       setError(err instanceof Error ? err.message : isAr ? 'حدث خطأ غير متوقع' : 'Authentication failed')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const hasGoogleClientId = Boolean((import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim())
+
+  const handleGoogleCredential = async (idToken: string) => {
+    setError(null)
+    setSubmitting(true)
+    try {
+      const auth = await loginWithGoogle({
+        idToken,
+        preferredLanguage: lang,
+        companyWebsite,
+      })
+      await handleAuthSuccess(auth)
+      setPassword('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : isAr ? 'فشل تسجيل الدخول عبر جوجل' : 'Google sign-in failed')
     } finally {
       setSubmitting(false)
     }
@@ -225,6 +246,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
                 : 'Create Account'}
             </button>
           </form>
+
+          {hasGoogleClientId && (
+            <>
+              <div className="relative flex items-center py-1">
+                <div className="flex-grow border-t border-[var(--border-subtle)]" />
+                <span className="mx-3 flex-shrink text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  {isAr ? 'أو' : 'or'}
+                </span>
+                <div className="flex-grow border-t border-[var(--border-subtle)]" />
+              </div>
+              <GoogleSignInButton
+                lang={lang}
+                disabled={submitting}
+                onCredential={handleGoogleCredential}
+              />
+            </>
+          )}
         </div>
       </div>
     </div>

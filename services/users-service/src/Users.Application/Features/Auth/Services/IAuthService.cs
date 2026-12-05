@@ -7,6 +7,7 @@ public interface IAuthService
 {
     Task<Result<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default);
     Task<Result<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default);
+    Task<Result<AuthResponse>> LoginWithGoogleAsync(GoogleAuthRequest request, CancellationToken cancellationToken = default);
     Task<Result<AuthResponse>> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken = default);
     Task<Result> LogoutAsync(RefreshTokenRequest request, CancellationToken cancellationToken = default);
     Task<Result<UserProfileResponse>> GetProfileAsync(Guid userId, CancellationToken cancellationToken = default);

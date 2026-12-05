@@ -31,6 +31,12 @@ export interface RegisterRequest {
   companyWebsite?: string
 }
 
+export interface GoogleAuthRequest {
+  idToken: string
+  preferredLanguage?: string
+  companyWebsite?: string
+}
+
 export interface WishlistItem {
   id: string
   canonicalId: string

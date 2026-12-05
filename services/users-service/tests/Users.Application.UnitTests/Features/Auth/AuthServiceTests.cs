@@ -260,4 +260,83 @@ public sealed class AuthServiceTests
             return Task.FromResult(1);
         }
     }
+
+    private sealed class FakeGoogleTokenVerifier(GoogleUserInfo? result) : IGoogleTokenVerifier
+    {
+        public Task<GoogleUserInfo?> VerifyIdTokenAsync(string idToken, CancellationToken cancellationToken = default) =>
+            Task.FromResult(result);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_CreatesVerifiedUserAndIssuesTokens_WhenUserIsNew()
+    {
+        var sut = new AuthService(
+            _users,
+            _roles,
+            _tokens,
+            _hasher,
+            _jwt,
+            _clock,
+            _uow,
+            NullLogger<AuthService>.Instance,
+            googleTokenVerifier: new FakeGoogleTokenVerifier(
+                new GoogleUserInfo("sub-123", "NewGoogle@Example.com", true, "Google User")));
+
+        var result = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("valid-google-id-token", "en"));
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Value);
+        Assert.Equal("newgoogle@example.com", result.Value!.Email);
+        Assert.Equal("Google User", result.Value.FullName);
+        Assert.Single(_users.Items);
+        Assert.True(_users.Items[0].EmailVerified);
+        Assert.Single(_tokens.Items);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_LinksExistingUserAndMarksEmailVerified()
+    {
+        await _sut.RegisterAsync(new RegisterRequest("existing@example.com", "Existing User", "StrongPass123!", "ar"));
+        Assert.False(_users.Items[0].EmailVerified);
+
+        var sut = new AuthService(
+            _users,
+            _roles,
+            _tokens,
+            _hasher,
+            _jwt,
+            _clock,
+            _uow,
+            NullLogger<AuthService>.Instance,
+            googleTokenVerifier: new FakeGoogleTokenVerifier(
+                new GoogleUserInfo("sub-456", "existing@example.com", true, "Existing User")));
+
+        var result = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("valid-google-id-token", "ar"));
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(_users.Items);
+        Assert.True(_users.Items[0].EmailVerified);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_RejectsUnverifiedGoogleToken()
+    {
+        var sut = new AuthService(
+            _users,
+            _roles,
+            _tokens,
+            _hasher,
+            _jwt,
+            _clock,
+            _uow,
+            NullLogger<AuthService>.Instance,
+            googleTokenVerifier: new FakeGoogleTokenVerifier(
+                new GoogleUserInfo("sub-789", "unverified@example.com", false, "Unverified")));
+
+        var result = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("unverified-token", "en"));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorType.Unauthorized, result.ErrorType);
+        Assert.Empty(_users.Items);
+    }
 }
