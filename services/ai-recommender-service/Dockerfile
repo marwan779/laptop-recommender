@@ -20,14 +20,35 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 
 RUN python -c "import torch; assert not torch.version.cuda, f'CUDA torch leaked: {torch.__version__}'; print('Verified CPU-only torch:', torch.__version__)"
 
-# Pre-download and cache jinaai/jina-embeddings-v3 (pass JINA_MODEL_REVISION build-arg to pin exact commit SHA)
-ARG JINA_MODEL_REVISION=""
-RUN python -c "import os; from sentence_transformers import SentenceTransformer; rev = os.getenv('JINA_MODEL_REVISION') or None; SentenceTransformer('jinaai/jina-embeddings-v3', trust_remote_code=True, truncate_dim=512, revision=rev)"
+FROM builder AS model
+# The model and its Python implementation live in separate repositories.
+ARG JINA_MODEL_REVISION=ab036b023d30b4d1138c4c3bfa9f0c445ab455d6
+ARG JINA_CODE_REVISION=bd55a5ec8e6c0fb1d6c26efb4b6a4a74ce8a88d3
+RUN python - <<'PY'
+import os
+import re
+from pathlib import Path
+from huggingface_hub import snapshot_download
 
+def cache_snapshot(repo, revision, patterns):
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError(f"{repo} requires an exact commit SHA")
+    snapshot = Path(snapshot_download(repo, revision=revision, allow_patterns=patterns))
+    refs = snapshot.parent.parent / "refs"
+    refs.mkdir(exist_ok=True)
+    (refs / "main").write_text(revision, encoding="ascii")
+
+cache_snapshot("jinaai/xlm-roberta-flash-implementation", os.environ["JINA_CODE_REVISION"], ["*.py"])
+cache_snapshot("jinaai/jina-embeddings-v3", os.environ["JINA_MODEL_REVISION"],
+               ["*.json", "*.py", "*.txt", "*.model", "model.safetensors"])
+PY
+
+FROM model AS assets
 COPY . .
 
 # Ensure ./chroma_reviews_db is baked in; build if missing from context
-RUN if [ ! -d "./chroma_reviews_db" ]; then python -m app.services.reviews_ingestion_service; fi
+RUN --network=none if [ ! -d "./chroma_reviews_db" ]; then \
+    HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python -m app.services.reviews_ingestion_service; fi
 
 
 FROM python:3.12-slim AS runner
@@ -35,6 +56,9 @@ FROM python:3.12-slim AS runner
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/opt/hf-cache \
+    HF_MODULES_CACHE=/home/app/.cache/huggingface/modules \
+    PYTHONSAFEPATH=1 \
+    PYTHONPATH=/opt/service \
     HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1 \
     PATH="/opt/venv/bin:${PATH}" \
@@ -50,9 +74,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-COPY --from=builder /opt/venv /opt/venv
-COPY --chown=app:app --from=builder /opt/hf-cache /opt/hf-cache
-COPY --chown=app:app --from=builder /app ./
+RUN install -d -o root -g app -m 1770 /app \
+    && mkdir /opt/service && ln -s /app/app /opt/service/app
+COPY --from=model /opt/venv /opt/venv
+COPY --chown=0:0 --from=model /opt/hf-cache /opt/hf-cache
+COPY app /app/app
+# Ingestion updates JSON artifacts atomically and writes the Chroma volume.
+COPY --chown=app:app --from=assets /app/*.json /app/
+COPY --chown=app:app --from=assets /app/chroma_reviews_db /app/chroma_reviews_db
 
 USER app
 
@@ -61,4 +90,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=5 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
 
-CMD ["uvicorn", "app.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["uvicorn", "app.api.app:app", "--app-dir", "/opt/service", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
