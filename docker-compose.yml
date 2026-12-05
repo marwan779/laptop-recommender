@@ -40,14 +40,15 @@ services:
     environment:
       - SERVICE_NAME=catalog-service
       - ENVIRONMENT=${APP_ENV:-production}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/laptop_recommender_catalog
       - RABBITMQ_URL=amqp://${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}@rabbitmq:5672/
       - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
       - SCRAPER_SERVICE_URL=http://scraper-service:8000
       - AI_RECOMMENDER_URL=http://ai-recommender-service:8000
       - STORAGE_PROVIDER=s3
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     depends_on:
+      postgres:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       redis:
@@ -127,7 +128,7 @@ services:
         required: false
     environment:
       - ASPNETCORE_ENVIRONMENT=${USERS_ASPNETCORE_ENVIRONMENT:-Production}
-      - ConnectionStrings__DefaultConnection=${USERS_DATABASE_URL:?USERS_DATABASE_URL must be set in .env (see .env.example)}
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=users-service-database;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
       - Jwt__SecretKey=${USERS_JWT_SECRET:?USERS_JWT_SECRET must be set in .env (see .env.example)}
       - GoogleAuth__ClientId=${GOOGLE_CLIENT_ID:-}
       - EmailVerification__PublicBaseUrl=${PUBLIC_BASE_URL:-https://lappick.com}
@@ -137,8 +138,28 @@ services:
       - Cache__Enabled=true
       - Cache__RedisConnectionString=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
       - Cache__DefaultTtlSeconds=300
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - laptop-network
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: laptop-recommender-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - laptop-network
 
@@ -179,6 +200,8 @@ services:
       - laptop-network
 
 volumes:
+  postgres_data:
+    driver: local
   rabbitmq_data:
     driver: local
   redis_data:
