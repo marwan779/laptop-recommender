@@ -101,7 +101,7 @@ services:
   scraper-service:
     <<: *app-security
     logging: *logging
-    cpus: 2.5
+    cpus: 2.0
     mem_limit: 2g
     group_add:
       - "${SCRAPER_RESULTS_GID:-10001}"
