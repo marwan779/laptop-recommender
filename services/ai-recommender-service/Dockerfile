@@ -4,17 +4,21 @@ WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    HF_HOME=/opt/hf-cache \
-    PYTHONPATH=/install/lib/python3.12/site-packages \
-    PATH="/install/bin:${PATH}"
+    HF_HOME=/opt/hf-cache
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:${PATH}"
+
 COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --prefix=/install -r requirements.txt
+    pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2.0,<2.7.0" && \
+    pip install -r requirements.txt
+
+RUN python -c "import torch; assert not torch.version.cuda, f'CUDA torch leaked: {torch.__version__}'; print('Verified CPU-only torch:', torch.__version__)"
 
 # Pre-download and cache jinaai/jina-embeddings-v3 (pass JINA_MODEL_REVISION build-arg to pin exact commit SHA)
 ARG JINA_MODEL_REVISION=""
@@ -32,7 +36,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/opt/hf-cache \
     HF_HUB_OFFLINE=1 \
-    TRANSFORMERS_OFFLINE=1
+    TRANSFORMERS_OFFLINE=1 \
+    PATH="/opt/venv/bin:${PATH}" \
+    OMP_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    TOKENIZERS_PARALLELISM=false
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgomp1 \
@@ -42,7 +50,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-COPY --from=builder /install /usr/local
+COPY --from=builder /opt/venv /opt/venv
 COPY --chown=app:app --from=builder /opt/hf-cache /opt/hf-cache
 COPY --chown=app:app --from=builder /app ./
 
