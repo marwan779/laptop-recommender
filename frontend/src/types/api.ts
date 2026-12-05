@@ -1,5 +1,5 @@
 /**
- * TypeScript API Contracts for Laptop Recommender Frontend
+ * TypeScript API Contracts for Lappick Frontend
  */
 
 export type PersonaType =
