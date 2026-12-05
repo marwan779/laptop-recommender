@@ -708,6 +708,9 @@ laptop-recommender/
 1. **Configure environment files**:
    - Copy `.env.example` to `.env` in the repository root and set `POSTGRES_PASSWORD`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `REDIS_PASSWORD`, `USERS_JWT_SECRET`, and `GOOGLE_CLIENT_ID`.
    - Ensure each service `.env` under `services/<service>/.env` has matching inter-service keys (`JWT_SECRET_KEY`, `SCRAPER_API_KEY`, `AI_RECOMMENDER_API_KEY`) and external credentials (S3, SMTP, LLM keys).
+   - The scraper runs as UID 10001. On Linux, if the host results directory is writable through its group, set `SCRAPER_RESULTS_GID` in the root `.env` to the output of `stat -c %g 'services/scraper-service/scraping results'`. The directory and existing output files must allow writes by UID 10001 or that group.
+   - For a new deployment, set `RABBITMQ_HOSTNAME=rabbitmq` so RabbitMQ keeps the same node name when Docker recreates the container. For an existing deployment, preserve its current hostname. Get that value with `docker inspect --format '{{.Config.Hostname}}' laptop-recommender-rabbitmq` and set `RABBITMQ_HOSTNAME` before recreating the broker. RabbitMQ uses the node name to locate its data in the existing volume.
+   - Place the TLS certificate at `nginx/certs/origin.pem` and its key at `nginx/certs/origin.key`. The gateway runs as Nginx UID and GID 101. On a Linux host with default Docker UID mapping, use a directory readable and searchable by group 101 and a key owned by `root:101` with mode `0640`. Compose mounts the directory read-only.
 
 2. **Start PostgreSQL and seed the catalog database** *(first-time deploy)*:
    ```bash
@@ -722,7 +725,9 @@ laptop-recommender/
    ```bash
    docker compose up -d
    ```
-   The application is served through Nginx on port `80` (`http://localhost` / `https://lappick.com`).
+   Nginx serves HTTPS on port `443` for `lappick.site` and `www.lappick.site`. Port `80` redirects to HTTPS.
+
+   Compose sets CPU and memory ceilings per service. The default services have a combined memory ceiling of about 5.6 GiB. The optional AI batch worker adds its own 6 GiB ceiling. Actual combined memory use depends on the workload.
 
 ---
 

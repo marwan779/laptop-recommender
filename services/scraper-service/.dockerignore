@@ -12,6 +12,7 @@ tests/
 .vscode
 .idea
 .env
+.env.*
 scraping results/
 *.json
 !app/pipeline/data/*.json

@@ -7,14 +7,13 @@ COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --prefix=/install -r requirements.txt
 
-COPY app ./app
-
-
 FROM python:3.12-slim AS runner
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    PYTHONSAFEPATH=1 \
+    PYTHONPATH=/opt/service
 
 RUN addgroup --gid 10001 app \
     && adduser --uid 10001 --gid 10001 --disabled-password --gecos "" app
@@ -23,15 +22,17 @@ WORKDIR /app
 
 COPY --from=builder /install /usr/local
 
-# Upgrade pip and install Chromium before copying app code so Python edits never re-download the browser binary
-RUN pip install --no-cache-dir --upgrade pip \
-    && patchright install --with-deps chromium \
-    && chmod -R 755 /ms-playwright \
-    && mkdir -p "/app/scraping results" /app/quarantine
+# Keep Chromium and its headless shell in a layer independent of the source.
+RUN patchright install --with-deps chromium \
+    && chmod -R a+rX /ms-playwright \
+    && rm -rf /var/lib/apt/lists/*
 
-COPY --chown=app:app --from=builder /app/app ./app
-
-RUN chown -R app:app /app
+# CLI outputs use the working directory. The sticky bit protects the root-owned
+# package, and the import path contains only the trusted package link.
+RUN install -d -o root -g app -m 1770 /app \
+    && install -d -o app -g app "/app/scraping results" /app/quarantine /app/raw_scrapes \
+    && mkdir /opt/service && ln -s /app/app /opt/service/app
+COPY app /app/app
 
 USER app
 
@@ -40,4 +41,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--app-dir", "/opt/service", "--host", "0.0.0.0", "--port", "8000"]

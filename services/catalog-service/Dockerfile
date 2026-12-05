@@ -27,7 +27,7 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY --from=builder /install /usr/local
-COPY --chown=app:app --from=builder /app ./
+COPY --from=builder /app ./
 
 USER app
 

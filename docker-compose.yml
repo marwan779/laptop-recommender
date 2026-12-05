@@ -1,23 +1,57 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app-security: &app-security
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+# The official entrypoints initialize volume ownership, then switch UID/GID.
+x-volume-security: &volume-security
+  <<: *app-security
+  cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID]
+
 services:
   nginx:
+    <<: *app-security
+    logging: *logging
+    cpus: 1.0
+    mem_limit: 192m
     image: nginx:1.27-alpine
+    user: nginx
+    read_only: true
+    tmpfs:
+      - /tmp
     container_name: laptop-recommender-nginx
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
+      - "80:8080"
+      - "443:8443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/snippets:/etc/nginx/snippets:ro
       - ./nginx/certs:/etc/nginx/certs:ro
     depends_on:
-      - catalog-service
-      - frontend
+      catalog-service:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+      users-service:
+        condition: service_healthy
     networks:
       - laptop-network
 
   frontend:
+    <<: *app-security
+    logging: *logging
+    cpus: 0.5
+    mem_limit: 128m
+    read_only: true
+    tmpfs:
+      - /tmp
     build:
       context: ./frontend
       dockerfile: Dockerfile
@@ -31,6 +65,10 @@ services:
       - laptop-network
 
   catalog-service:
+    <<: *app-security
+    logging: *logging
+    cpus: 1.5
+    mem_limit: 768m
     build:
       context: ./services/catalog-service
       dockerfile: Dockerfile
@@ -61,6 +99,12 @@ services:
       - laptop-network
 
   scraper-service:
+    <<: *app-security
+    logging: *logging
+    cpus: 2.5
+    mem_limit: 2g
+    group_add:
+      - "${SCRAPER_RESULTS_GID:-10001}"
     build:
       context: ./services/scraper-service
       dockerfile: Dockerfile
@@ -84,6 +128,8 @@ services:
       - laptop-network
 
   ai-recommender-service:
+    <<: *app-security
+    logging: *logging
     build:
       context: ./services/ai-recommender-service
       dockerfile: Dockerfile
@@ -92,6 +138,7 @@ services:
     restart: "no"
     command: ["python", "-m", "app.services.batch_worker"]
     cpus: 1.0
+    mem_limit: 6g
     healthcheck:
       disable: true
     env_file:
@@ -120,6 +167,10 @@ services:
       - laptop-network
 
   users-service:
+    <<: *app-security
+    logging: *logging
+    cpus: 1.0
+    mem_limit: 512m
     build:
       context: ./services/users-service
       dockerfile: Dockerfile
@@ -147,6 +198,12 @@ services:
       - laptop-network
 
   postgres:
+    <<: *volume-security
+    # The entrypoint also chmods existing database directories before dropping UID.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    logging: *logging
+    cpus: 1.5
+    mem_limit: 768m
     image: postgres:18-alpine
     container_name: laptop-recommender-postgres
     restart: unless-stopped
@@ -157,7 +214,7 @@ services:
       - postgres_data:/var/lib/postgresql
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER:-postgres}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -166,8 +223,13 @@ services:
       - laptop-network
 
   rabbitmq:
+    <<: *volume-security
+    logging: *logging
+    cpus: 1.0
+    mem_limit: 768m
     image: rabbitmq:3.13-management-alpine
     container_name: laptop-recommender-rabbitmq
+    hostname: "${RABBITMQ_HOSTNAME:-}"
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
@@ -175,15 +237,22 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test:
+        - CMD-SHELL
+        - su-exec rabbitmq rabbitmq-diagnostics -q check_running &&
+          su-exec rabbitmq rabbitmq-diagnostics -q check_port_connectivity
       interval: 10s
-      timeout: 5s
+      timeout: 12s
       retries: 5
       start_period: 15s
     networks:
       - laptop-network
 
   redis:
+    <<: *volume-security
+    logging: *logging
+    cpus: 0.75
+    mem_limit: 512m
     image: redis:7-alpine
     container_name: laptop-recommender-redis
     restart: unless-stopped
@@ -191,7 +260,7 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
     volumes:
       - redis_data:/data
-    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
     healthcheck:
       test: ["CMD", "sh", "-c", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping"]
       interval: 10s

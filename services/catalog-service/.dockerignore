@@ -10,4 +10,5 @@ htmlcov/
 tests/
 data/chroma_reviews_db/
 .env
+.env.*
 

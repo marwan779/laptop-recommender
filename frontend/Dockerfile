@@ -7,7 +7,7 @@ WORKDIR /app
 
 # Copy dependency manifests and install dependencies
 COPY package*.json ./
-RUN npm ci || npm install
+RUN npm ci
 
 # Copy application source and build production bundle
 COPY . .
@@ -26,10 +26,6 @@ COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
 
 # Copy compiled static assets from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html
-
-# Prepare temporary directories and ownership for unprivileged nginx user
-RUN touch /tmp/nginx.pid \
-    && chown -R nginx:nginx /tmp/nginx.pid /var/cache/nginx /var/log/nginx /usr/share/nginx/html /etc/nginx
 
 USER nginx
 
