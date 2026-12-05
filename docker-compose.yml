@@ -1,3 +1,9 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 x-app-security: &app-security
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
@@ -10,6 +16,7 @@ x-volume-security: &volume-security
 services:
   nginx:
     <<: *app-security
+    logging: *logging
     image: nginx:1.27-alpine
     user: nginx
     read_only: true
@@ -35,6 +42,7 @@ services:
 
   frontend:
     <<: *app-security
+    logging: *logging
     read_only: true
     tmpfs:
       - /tmp
@@ -52,6 +60,7 @@ services:
 
   catalog-service:
     <<: *app-security
+    logging: *logging
     build:
       context: ./services/catalog-service
       dockerfile: Dockerfile
@@ -83,6 +92,7 @@ services:
 
   scraper-service:
     <<: *app-security
+    logging: *logging
     group_add:
       - "${SCRAPER_RESULTS_GID:-10001}"
     build:
@@ -109,6 +119,7 @@ services:
 
   ai-recommender-service:
     <<: *app-security
+    logging: *logging
     build:
       context: ./services/ai-recommender-service
       dockerfile: Dockerfile
@@ -146,6 +157,7 @@ services:
 
   users-service:
     <<: *app-security
+    logging: *logging
     build:
       context: ./services/users-service
       dockerfile: Dockerfile
@@ -176,6 +188,7 @@ services:
     <<: *volume-security
     # The entrypoint also chmods existing database directories before dropping UID.
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    logging: *logging
     image: postgres:18-alpine
     container_name: laptop-recommender-postgres
     restart: unless-stopped
@@ -196,6 +209,7 @@ services:
 
   rabbitmq:
     <<: *volume-security
+    logging: *logging
     image: rabbitmq:3.13-management-alpine
     container_name: laptop-recommender-rabbitmq
     hostname: "${RABBITMQ_HOSTNAME:-}"
@@ -219,6 +233,7 @@ services:
 
   redis:
     <<: *volume-security
+    logging: *logging
     image: redis:7-alpine
     container_name: laptop-recommender-redis
     restart: unless-stopped
