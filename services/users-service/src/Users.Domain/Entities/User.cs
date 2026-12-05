@@ -16,6 +16,9 @@ public sealed class User : BaseEntity
     private readonly List<RefreshToken> _refreshTokens = [];
     public IReadOnlyCollection<RefreshToken> RefreshTokens => _refreshTokens.AsReadOnly();
 
+    private readonly List<EmailVerificationToken> _emailVerificationTokens = [];
+    public IReadOnlyCollection<EmailVerificationToken> EmailVerificationTokens => _emailVerificationTokens.AsReadOnly();
+
     private User() { }
 
     private User(

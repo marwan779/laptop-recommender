@@ -119,6 +119,7 @@ services:
       - ConnectionStrings__DefaultConnection=${USERS_DATABASE_URL:?USERS_DATABASE_URL must be set in .env (see .env.example)}
       - Jwt__SecretKey=${USERS_JWT_SECRET:?USERS_JWT_SECRET must be set in .env (see .env.example)}
       - GoogleAuth__ClientId=${GOOGLE_CLIENT_ID:-}
+      - EmailVerification__PublicBaseUrl=${PUBLIC_BASE_URL:-https://lappick.com}
       - RabbitMq__HostName=rabbitmq
       - RabbitMq__UserName=${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
       - RabbitMq__Password=${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}

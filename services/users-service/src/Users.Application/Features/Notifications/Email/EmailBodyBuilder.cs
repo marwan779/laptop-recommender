@@ -451,6 +451,73 @@ public static class EmailBodyBuilder
         """;
     }
 
+    public static string BuildEmailVerificationSubject(EmailVerificationEmailJobPayload payload)
+        => IsArabic(payload.PreferredLanguage)
+            ? "تأكيد بريدك الإلكتروني - Lappick"
+            : "Verify your email address - Lappick";
+
+    public static string BuildEmailVerificationPlainText(EmailVerificationEmailJobPayload payload)
+    {
+        var isArabic = IsArabic(payload.PreferredLanguage);
+        var name = string.IsNullOrWhiteSpace(payload.RecipientName)
+            ? (isArabic ? "أهلاً بك" : "there")
+            : payload.RecipientName.Trim();
+
+        return isArabic
+            ? $"مرحباً {name}،\n\nيرجى تأكيد بريدك الإلكتروني لتفعيل حسابك في Lappick:\n{payload.VerificationUrl}\n\nينتهي هذا الرابط خلال {payload.ExpiresInMinutes} دقيقة. إذا لم تقم بإنشاء هذا الحساب، يمكنك تجاهل هذه الرسالة."
+            : $"Hi {name},\n\nPlease verify your email address to activate your Lappick account:\n{payload.VerificationUrl}\n\nThis link expires in {payload.ExpiresInMinutes} minutes. If you did not create this account, you can safely ignore this email.";
+    }
+
+    public static string BuildEmailVerificationHtml(EmailVerificationEmailJobPayload payload)
+    {
+        var isArabic = IsArabic(payload.PreferredLanguage);
+        var dir = isArabic ? "rtl" : "ltr";
+        var align = isArabic ? "right" : "left";
+        var safeName = WebUtility.HtmlEncode(
+            string.IsNullOrWhiteSpace(payload.RecipientName)
+                ? (isArabic ? "أهلاً بك" : "there")
+                : payload.RecipientName.Trim());
+        var safeUrl = WebUtility.HtmlEncode(payload.VerificationUrl);
+
+        var greeting = isArabic ? $"مرحباً {safeName}،" : $"Hi {safeName},";
+        var headline = isArabic ? "تأكيد بريدك الإلكتروني" : "Confirm your email address";
+        var body = isArabic
+            ? $"شكراً لتسجيلك في Lappick. اضغط على الزر أدناه لتأكيد بريدك الإلكتروني وتفعيل حسابك. ينتهي هذا الرابط خلال {payload.ExpiresInMinutes} دقيقة."
+            : $"Thanks for signing up for Lappick. Click the button below to verify your email address and activate your account. This link expires in {payload.ExpiresInMinutes} minutes.";
+        var cta = isArabic ? "تأكيد البريد الإلكتروني" : "Verify Email Address";
+        var footer = isArabic
+            ? "إذا لم تقم بإنشاء هذا الحساب، يمكنك تجاهل هذه الرسالة بأمان."
+            : "If you did not create this account, you can safely ignore this email.";
+
+        return $$"""
+        <!DOCTYPE html>
+        <html lang="{{(isArabic ? "ar" : "en")}}" dir="{{dir}}">
+        <head><meta charset="utf-8" /><title>{{WebUtility.HtmlEncode(BuildEmailVerificationSubject(payload))}}</title></head>
+        <body style="margin:0;padding:0;background-color:#080B10;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#E6EDF3;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#080B10;padding:32px 14px;">
+            <tr><td align="center">
+              <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#10161F;border:1px solid #222E3F;border-radius:16px;overflow:hidden;">
+                <tr><td height="4" style="background-color:#E9B949;font-size:0;line-height:0;">&nbsp;</td></tr>
+                <tr><td style="padding:20px 26px;background-color:#141C27;border-bottom:1px solid #1E2836;text-align:{{align}};">
+                  <span style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;text-transform:uppercase;">LAPPICK · ACCOUNT SECURITY</span>
+                </td></tr>
+                <tr><td style="padding:26px;text-align:{{align}};">
+                  <div style="font-size:14px;color:#9FB0C3;margin-bottom:6px;">{{greeting}}</div>
+                  <h1 style="margin:0 0 14px 0;font-size:21px;color:#F8FAFC;">{{headline}}</h1>
+                  <p style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#CBD5E1;">{{body}}</p>
+                  <div style="text-align:center;margin:24px 0;">
+                    <a href="{{safeUrl}}" target="_blank" style="display:inline-block;background-color:#E9B949;color:#0A0E13;font-size:14px;font-weight:800;text-decoration:none;padding:13px 28px;border-radius:10px;">{{cta}}</a>
+                  </div>
+                  <p style="margin:18px 0 0 0;font-size:12px;line-height:1.5;color:#7D8FA3;">{{footer}}</p>
+                </td></tr>
+              </table>
+            </td></tr>
+          </table>
+        </body>
+        </html>
+        """;
+    }
+
     private static string FormatEgp(decimal amount)
         => string.Format(CultureInfo.InvariantCulture, "{0:N0} EGP", amount);
 }

@@ -8,6 +8,7 @@ import { CatalogBrowser } from './components/CatalogBrowser'
 import { CompareBar } from './components/CompareBar'
 import { CompareModal } from './components/CompareModal'
 import { AuthModal } from './components/AuthModal'
+import { VerifyEmailModal } from './components/VerifyEmailModal'
 import { WishlistDrawer } from './components/WishlistDrawer'
 import { NotificationsDrawer } from './components/NotificationsDrawer'
 import { WishlistToast } from './components/WishlistToast'
@@ -56,6 +57,15 @@ export function App() {
     document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
   )
   const [tab, setTab] = useState<'recommend' | 'catalog'>('recommend')
+  const [verificationToken, setVerificationToken] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search)
+    const token = params.get('token')
+    if (window.location.pathname === '/verify-email' && token) {
+      window.history.replaceState({}, '', '/')
+      return token
+    }
+    return null
+  })
   const [budget, setBudget] = useState<number>(45000)
   const [selectedPersona, setSelectedPersona] = useState<PersonaType>('balanced')
   const [minRam, setMinRam] = useState<number | null>(null)
@@ -701,6 +711,11 @@ export function App() {
       <AdminConsoleDrawer
         lang={lang}
         onSelectLaptop={(canonicalId, title) => openLaptopByCanonicalId(canonicalId, title)}
+      />
+      <VerifyEmailModal
+        token={verificationToken}
+        lang={lang}
+        onClose={() => setVerificationToken(null)}
       />
 
       <footer className="site-footer">

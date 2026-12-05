@@ -214,5 +214,6 @@ public sealed class ProsConsSuggestionServiceTests
         public string EnqueueProsConsSlackAlert(ProsConsSlackAlertPayload payload) { SlackAlerts.Add(payload); return "j6"; }
         public string EnqueueProsConsReviewedEmail(ProsConsReviewedEmailPayload payload) { ReviewedEmails.Add(payload); return "j7"; }
         public string EnqueueCommunityProConApprovedPublish(CommunityProConApprovedEventPayload payload) { PublishedEvents.Add(payload); return "j8"; }
+        public string EnqueueEmailVerificationEmail(EmailVerificationEmailJobPayload payload) => "j9";
     }
 }

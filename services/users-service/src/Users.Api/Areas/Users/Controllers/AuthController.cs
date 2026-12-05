@@ -23,7 +23,7 @@ public sealed class AuthController(
     [HttpPost("register")]
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RegisterResponse), StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Register(
@@ -39,7 +39,12 @@ public sealed class AuthController(
         }
 
         var result = await authService.RegisterAsync(request, cancellationToken);
-        return ToAuthCookieActionResult(result);
+        if (!result.IsSuccess || result.Value is null)
+        {
+            return ToActionResult(result);
+        }
+
+        return Accepted(result.Value);
     }
 
     [HttpPost("login")]
@@ -95,6 +100,64 @@ public sealed class AuthController(
 
         var result = await authService.LoginWithGoogleAsync(request, cancellationToken);
         return ToAuthCookieActionResult(result);
+    }
+
+    [HttpPost("verify-email")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> VerifyEmail(
+        [FromBody] VerifyEmailRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!IsSameOriginRequest())
+        {
+            logger.LogWarning(
+                "Verify email rejected: cross-origin request [origin={Origin}, host={Host}, clientIp={ClientIp}]",
+                Request.Headers.Origin.ToString(),
+                Request.Host.Value,
+                ResolveClientIp());
+            return Unauthorized();
+        }
+
+        var result = await authService.VerifyEmailAsync(request, cancellationToken);
+        return ToAuthCookieActionResult(result);
+    }
+
+    [HttpPost("resend-verification")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResendVerification(
+        [FromBody] ResendVerificationRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!IsSameOriginRequest())
+        {
+            logger.LogWarning(
+                "Resend verification rejected: cross-origin request [origin={Origin}, host={Host}, clientIp={ClientIp}]",
+                Request.Headers.Origin.ToString(),
+                Request.Host.Value,
+                ResolveClientIp());
+            return Unauthorized();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.CompanyWebsite))
+        {
+            logger.LogWarning(
+                "Auth honeypot triggered [endpoint=resend-verification, clientIp={ClientIp}]",
+                ResolveClientIp());
+            return BadRequest(new { detail = "Invalid request." });
+        }
+
+        await authService.ResendVerificationEmailAsync(request, cancellationToken);
+        return Ok(new
+        {
+            message = "If an unverified account exists for that email, a new verification link has been sent.",
+        });
     }
 
     [HttpPost("refresh")]

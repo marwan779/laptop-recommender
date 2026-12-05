@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { X, Lock, Mail, User as UserIcon } from 'lucide-react'
-import { loginUser, loginWithGoogle, registerUser } from '../services/usersApi'
+import { X, Lock, Mail, MailCheck, User as UserIcon } from 'lucide-react'
+import { loginUser, loginWithGoogle, registerUser, resendVerificationEmail } from '../services/usersApi'
 import { GoogleSignInButton } from './GoogleSignInButton'
 import { useUserSession } from '../context/UserSessionContext'
 import { isSuspiciousBotTelemetry, useInteractionTelemetry } from '../hooks/useInteractionTelemetry'
@@ -21,6 +21,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
   const [companyWebsite, setCompanyWebsite] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null)
+  const [resendCooldown, setResendCooldown] = useState(0)
+  const [resendNotice, setResendNotice] = useState<string | null>(null)
+  const [showResendOnLoginError, setShowResendOnLoginError] = useState(false)
 
   useEffect(() => {
     if (!authModalOpen) {
@@ -30,36 +34,77 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
       setPassword('')
       setCompanyWebsite('')
       setError(null)
+      setPendingVerificationEmail(null)
+      setResendCooldown(0)
+      setResendNotice(null)
+      setShowResendOnLoginError(false)
     }
   }, [authModalOpen])
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return
+    const id = window.setTimeout(() => setResendCooldown((prev) => Math.max(0, prev - 1)), 1000)
+    return () => window.clearTimeout(id)
+  }, [resendCooldown])
 
   if (!authModalOpen) return null
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    setResendNotice(null)
+    setShowResendOnLoginError(false)
     if (isSuspiciousBotTelemetry(getSnapshot())) {
       setError(isAr ? 'يرجى التفاعل مع النموذج بشكل طبيعي قبل الإرسال' : 'Please interact with the form normally before submitting.')
       return
     }
     setSubmitting(true)
     try {
-      const auth =
-        mode === 'login'
-          ? await loginUser({ email: email.trim(), password, companyWebsite })
-          : await registerUser({
-              email: email.trim(),
-              fullName: fullName.trim(),
-              password,
-              preferredLanguage: lang,
-              companyWebsite,
-            })
-      await handleAuthSuccess(auth)
-      setPassword('')
+      if (mode === 'login') {
+        const auth = await loginUser({ email: email.trim(), password, companyWebsite })
+        await handleAuthSuccess(auth)
+        setPassword('')
+      } else {
+        const reg = await registerUser({
+          email: email.trim(),
+          fullName: fullName.trim(),
+          password,
+          preferredLanguage: lang,
+          companyWebsite,
+        })
+        setPassword('')
+        setPendingVerificationEmail(reg.email)
+        setResendCooldown(60)
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : isAr ? 'حدث خطأ غير متوقع' : 'Authentication failed')
+      const msg = err instanceof Error ? err.message : isAr ? 'حدث خطأ غير متوقع' : 'Authentication failed'
+      setError(msg)
+      if (msg.toLowerCase().includes('verify your email')) {
+        setShowResendOnLoginError(true)
+      }
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  const handleResendVerification = async (targetEmail: string) => {
+    if (!targetEmail || resendCooldown > 0) return
+    setResendNotice(null)
+    setError(null)
+    try {
+      await resendVerificationEmail({
+        email: targetEmail.trim(),
+        preferredLanguage: lang,
+        companyWebsite,
+      })
+      setResendCooldown(60)
+      setResendNotice(
+        isAr
+          ? 'تم إرسال رابط التفعيل إذا كان الحساب غير مفعل.'
+          : 'If an unverified account exists, a new verification link has been sent.',
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : isAr ? 'تعذر إعادة الإرسال' : 'Failed to resend verification email')
     }
   }
 
@@ -123,6 +168,59 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
         </div>
 
         <div className="p-5 space-y-4">
+          {pendingVerificationEmail ? (
+            <div className="space-y-4 text-center py-2">
+              <MailCheck className="w-11 h-11 mx-auto text-[var(--cyan)]" />
+              <div className="space-y-1.5">
+                <h3 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                  {isAr ? 'تحقق من بريدك الإلكتروني' : 'Check your email'}
+                </h3>
+                <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
+                  {isAr
+                    ? `أرسلنا رابط التفعيل إلى ${pendingVerificationEmail}. افتح الرابط خلال 30 دقيقة لتفعيل حسابك.`
+                    : `We sent a verification link to ${pendingVerificationEmail}. Open the link within 30 minutes to activate your account.`}
+                </p>
+              </div>
+              {resendNotice && (
+                <div className="rounded-[8px] border border-[var(--emerald)] bg-[var(--emerald)]/10 px-3 py-2 text-[12.5px] text-[var(--emerald)]">
+                  {resendNotice}
+                </div>
+              )}
+              {error && (
+                <div className="rounded-[8px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12.5px] text-[var(--danger)]">
+                  {error}
+                </div>
+              )}
+              <div className="flex flex-col gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={resendCooldown > 0}
+                  onClick={() => handleResendVerification(pendingVerificationEmail)}
+                  className="btn btn-primary w-full justify-center disabled:opacity-60"
+                >
+                  {resendCooldown > 0
+                    ? isAr
+                      ? `إعادة الإرسال خلال ${resendCooldown} ث`
+                      : `Resend available in ${resendCooldown}s`
+                    : isAr
+                    ? 'إعادة إرسال رابط التفعيل'
+                    : 'Resend verification email'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingVerificationEmail(null)
+                    setMode('login')
+                    setError(null)
+                  }}
+                  className="text-[12.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] py-1"
+                >
+                  {isAr ? 'العودة لتسجيل الدخول' : 'Back to Sign In'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
           {/* Mode Switch */}
           <div className="grid grid-cols-2 gap-1.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-input)] p-1">
             <button
@@ -130,6 +228,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
               onClick={() => {
                 setMode('login')
                 setError(null)
+                setShowResendOnLoginError(false)
               }}
               className={`rounded-[7px] py-2 text-[13px] font-semibold transition-colors ${
                 mode === 'login'
@@ -144,6 +243,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
               onClick={() => {
                 setMode('register')
                 setError(null)
+                setShowResendOnLoginError(false)
               }}
               className={`rounded-[7px] py-2 text-[13px] font-semibold transition-colors ${
                 mode === 'register'
@@ -156,8 +256,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
           </div>
 
           {error && (
-            <div className="rounded-[8px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12.5px] text-[var(--danger)]">
-              {error}
+            <div className="rounded-[8px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12.5px] text-[var(--danger)] space-y-1.5">
+              <div>{error}</div>
+              {showResendOnLoginError && email.trim() && (
+                <button
+                  type="button"
+                  disabled={resendCooldown > 0}
+                  onClick={() => handleResendVerification(email.trim())}
+                  className="text-[12px] font-semibold text-[var(--gold-bright)] hover:underline disabled:opacity-60"
+                >
+                  {resendCooldown > 0
+                    ? isAr
+                      ? `إعادة الإرسال خلال ${resendCooldown} ث`
+                      : `Resend available in ${resendCooldown}s`
+                    : isAr
+                    ? 'إعادة إرسال رابط التفعيل'
+                    : 'Resend verification link'}
+                </button>
+              )}
+            </div>
+          )}
+
+          {resendNotice && (
+            <div className="rounded-[8px] border border-[var(--emerald)] bg-[var(--emerald)]/10 px-3 py-2 text-[12.5px] text-[var(--emerald)]">
+              {resendNotice}
             </div>
           )}
 
@@ -261,6 +383,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ lang }) => {
                 disabled={submitting}
                 onCredential={handleGoogleCredential}
               />
+            </>
+          )}
             </>
           )}
         </div>

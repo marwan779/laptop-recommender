@@ -97,4 +97,14 @@ public sealed class HangfireJobScheduler(
             payload.SuggestionId);
         return jobId;
     }
+
+    public string EnqueueEmailVerificationEmail(EmailVerificationEmailJobPayload payload)
+    {
+        var jobId = backgroundJobClient.Enqueue<SendEmailVerificationJob>(
+            job => job.ExecuteAsync(payload, CancellationToken.None));
+        logger.LogDebug(
+            "Enqueued email verification job [jobId={JobId}]",
+            jobId);
+        return jobId;
+    }
 }

@@ -70,6 +70,13 @@ public sealed record ProsConsReviewedEmailPayload(
     string? ApprovedTextAr,
     string? AdminNotes);
 
+public sealed record EmailVerificationEmailJobPayload(
+    string ToEmail,
+    string RecipientName,
+    string PreferredLanguage,
+    string VerificationUrl,
+    int ExpiresInMinutes);
+
 public interface IBackgroundJobScheduler
 {
     string EnqueuePriceAlertEmail(PriceAlertEmailJobPayload payload);
@@ -80,4 +87,5 @@ public interface IBackgroundJobScheduler
     string EnqueueProsConsSlackAlert(ProsConsSlackAlertPayload payload);
     string EnqueueProsConsReviewedEmail(ProsConsReviewedEmailPayload payload);
     string EnqueueCommunityProConApprovedPublish(CommunityProConApprovedEventPayload payload);
+    string EnqueueEmailVerificationEmail(EmailVerificationEmailJobPayload payload);
 }
