@@ -1,5 +1,6 @@
 """FastAPI Application entry-point for Scraper Service."""
 
+import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -83,8 +84,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         except Exception as exc:
             logger.warning("Error during RabbitMQ shutdown: %s", exc)
 
-
-import os
 
 _IS_DEV = os.getenv("ENVIRONMENT", "production").strip().lower() in ("dev", "development", "local")
 

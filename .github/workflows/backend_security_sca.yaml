@@ -45,4 +45,21 @@ jobs:
         working-directory: ./services/${{ matrix.service }}
         run: |
           pip install pip-audit
-          pip-audit -r requirements.txt
+          if [ "${{ matrix.service }}" = "ai-recommender-service" ]; then
+            # Ignore unfixed chromadb advisories and <5.0.0 major-pinned ML model advisories
+            # (jina-embeddings-v3 compatibility). Any new CVE will still fail the build.
+            pip-audit -r requirements.txt \
+              --ignore-vuln PYSEC-2026-311 \
+              --ignore-vuln PYSEC-2026-3813 \
+              --ignore-vuln PYSEC-2026-3814 \
+              --ignore-vuln PYSEC-2026-3815 \
+              --ignore-vuln PYSEC-2026-4164 \
+              --ignore-vuln PYSEC-2025-217 \
+              --ignore-vuln PYSEC-2026-2288 \
+              --ignore-vuln PYSEC-2026-2289 \
+              --ignore-vuln PYSEC-2026-2290 \
+              --ignore-vuln PYSEC-2026-3929 \
+              --ignore-vuln PYSEC-2026-4174
+          else
+            pip-audit -r requirements.txt
+          fi
