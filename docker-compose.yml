@@ -59,6 +59,8 @@ services:
       - laptop-network
 
   scraper-service:
+    group_add:
+      - "${SCRAPER_RESULTS_GID:-10001}"
     build:
       context: ./services/scraper-service
       dockerfile: Dockerfile
