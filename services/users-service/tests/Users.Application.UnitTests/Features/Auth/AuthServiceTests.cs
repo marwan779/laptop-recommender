@@ -206,6 +206,20 @@ public sealed class AuthServiceTests
     }
 
     [Fact]
+    public async Task RegisterAsync_UsesAllowlistedRequestOriginAndRejectsUntrustedOrigin()
+    {
+        await _sut.RegisterAsync(
+            new RegisterRequest("local@example.com", "Local Dev", "Secret1234", "en"),
+            requestOrigin: "http://localhost:3000");
+        Assert.StartsWith("http://localhost:3000/verify-email?token=", _jobs.SentVerificationEmails.Last().VerificationUrl);
+
+        await _sut.RegisterAsync(
+            new RegisterRequest("evil@example.com", "Evil Test", "Secret1234", "en"),
+            requestOrigin: "https://evil.com");
+        Assert.StartsWith("https://lappick.com/verify-email?token=", _jobs.SentVerificationEmails.Last().VerificationUrl);
+    }
+
+    [Fact]
     public async Task RefreshAsync_ValidToken_RotatesToken()
     {
         var reg = await RegisterAndVerifyAsync("carol@example.com", "Carol", "Secret1234");

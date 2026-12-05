@@ -38,7 +38,7 @@ public sealed class AuthController(
             return BadRequest(new { detail = "Invalid request." });
         }
 
-        var result = await authService.RegisterAsync(request, cancellationToken);
+        var result = await authService.RegisterAsync(request, cancellationToken, ResolveRequestOrigin());
         if (!result.IsSuccess || result.Value is null)
         {
             return ToActionResult(result);
@@ -153,7 +153,7 @@ public sealed class AuthController(
             return BadRequest(new { detail = "Invalid request." });
         }
 
-        await authService.ResendVerificationEmailAsync(request, cancellationToken);
+        await authService.ResendVerificationEmailAsync(request, cancellationToken, ResolveRequestOrigin());
         return Ok(new
         {
             message = "If an unverified account exists for that email, a new verification link has been sent.",
@@ -334,4 +334,20 @@ public sealed class AuthController(
 
     private string ResolveClientIp()
         => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    private string? ResolveRequestOrigin()
+    {
+        var origin = Request.Headers.Origin.ToString();
+        if (!string.IsNullOrWhiteSpace(origin))
+        {
+            return origin;
+        }
+
+        if (Request.Host.HasValue)
+        {
+            return $"{Request.Scheme}://{Request.Host.Value}";
+        }
+
+        return null;
+    }
 }

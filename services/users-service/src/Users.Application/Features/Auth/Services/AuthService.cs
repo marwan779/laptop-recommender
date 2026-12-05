@@ -37,7 +37,8 @@ public sealed class AuthService(
 
     public async Task<Result<RegisterResponse>> RegisterAsync(
         RegisterRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? requestOrigin = null)
     {
         var normalizedEmail = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
         var maskedEmail = MaskEmail(normalizedEmail);
@@ -101,7 +102,7 @@ public sealed class AuthService(
         }
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        EnqueueVerificationEmail(user, rawToken, expiryMinutes);
+        EnqueueVerificationEmail(user, rawToken, expiryMinutes, requestOrigin);
 
         logger.LogInformation(
             "User registered pending email verification [userId={UserId}, role={Role}]",
@@ -359,7 +360,8 @@ public sealed class AuthService(
 
     public async Task<Result> ResendVerificationEmailAsync(
         ResendVerificationRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? requestOrigin = null)
     {
         if (emailVerificationTokenRepository is null)
         {
@@ -426,7 +428,7 @@ public sealed class AuthService(
                 cancellationToken);
         }
 
-        EnqueueVerificationEmail(user, rawToken, expiryMinutes);
+        EnqueueVerificationEmail(user, rawToken, expiryMinutes, requestOrigin);
         logger.LogInformation("Verification email resent [userId={UserId}]", user.Id);
 
         return Result.Success();
@@ -636,14 +638,15 @@ public sealed class AuthService(
             ? emailVerificationOptions.TokenExpiryMinutes
             : 30;
 
-    private void EnqueueVerificationEmail(User user, string rawToken, int expiryMinutes)
+    private void EnqueueVerificationEmail(User user, string rawToken, int expiryMinutes, string? requestOrigin)
     {
         if (backgroundJobScheduler is null)
         {
             return;
         }
 
-        var baseUrl = (emailVerificationOptions?.PublicBaseUrl ?? "https://lappick.com").TrimEnd('/');
+        var options = emailVerificationOptions ?? new EmailVerificationOptions();
+        var baseUrl = options.ResolveSafeBaseUrl(requestOrigin);
         var verificationUrl = $"{baseUrl}/verify-email?token={Uri.EscapeDataString(rawToken)}";
 
         backgroundJobScheduler.EnqueueEmailVerificationEmail(
