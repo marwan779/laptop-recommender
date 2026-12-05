@@ -7,6 +7,7 @@ and emits `reviews.enriched.event` (or `reviews.enrich.failed` on fatal failure)
 
 from __future__ import annotations
 
+import time
 from typing import Any, Optional
 
 from app.common.logger import get_logger
@@ -39,6 +40,10 @@ class AIRecommenderMessageConsumer:
         self.inbox = inbox
         self._pipeline_service = pipeline_service
         self._is_listening: bool = False
+        self.in_flight_count: int = 0
+        self.processed_count: int = 0
+        self.failed_count: int = 0
+        self.last_activity_monotonic: float = time.monotonic()
 
     def _resolve_pipeline_service(self) -> ReviewsPipelineService:
         if self._pipeline_service is None:
@@ -112,57 +117,69 @@ class AIRecommenderMessageConsumer:
 
     async def handle_reviews_ready_event(self, raw_data: dict[str, Any]) -> None:
         """Consume `reviews.ready.event`, enrich + upsert Chroma, upload S3, and publish result."""
-        event = ReviewsReadyEvent.model_validate(raw_data)
-        payload = event.payload
-
-        logger.info(
-            "Processing ReviewsReadyEvent [job_id=%s, laptops=%d, chassis=%d, s3_key=%s]",
-            payload.job_id,
-            payload.total_laptops,
-            payload.total_chassis,
-            payload.s3_key,
-        )
-
-        if not payload.s3_key:
-            logger.info(
-                "ReviewsReadyEvent [%s] has no s3_key; nothing to enrich.",
-                payload.job_id,
-            )
-            return
-
-        if not await self._claim(event.event_id, event.event_type):
-            return
-
+        self.in_flight_count += 1
+        self.last_activity_monotonic = time.monotonic()
         try:
-            enriched_payload = await self._resolve_pipeline_service().process_reviews_ready(
-                job_id=payload.job_id,
-                s3_key=payload.s3_key,
-            )
-            enriched_event = ReviewsEnrichedEvent(
-                correlation_id=event.correlation_id,
-                payload=enriched_payload,
-            )
-            await self.broker.publish(
-                routing_key=EventType.REVIEWS_ENRICHED_EVENT,
-                message=enriched_event,
-            )
-            await self._complete(event.event_id)
-        except Exception as exc:
-            logger.error(
-                "ReviewsReadyEvent processing failed [job_id=%s, s3_key=%s]: %s",
+            event = ReviewsReadyEvent.model_validate(raw_data)
+            payload = event.payload
+
+            logger.info(
+                "Processing ReviewsReadyEvent [job_id=%s, laptops=%d, chassis=%d, s3_key=%s]",
                 payload.job_id,
+                payload.total_laptops,
+                payload.total_chassis,
                 payload.s3_key,
-                exc,
-                exc_info=True,
             )
-            await self._publish_failure_event(
-                job_id=payload.job_id,
-                s3_key=payload.s3_key,
-                correlation_id=event.correlation_id,
-                exc=exc,
-            )
-            await self._release(event.event_id)
+
+            if not payload.s3_key:
+                logger.info(
+                    "ReviewsReadyEvent [%s] has no s3_key; nothing to enrich.",
+                    payload.job_id,
+                )
+                self.processed_count += 1
+                return
+
+            if not await self._claim(event.event_id, event.event_type):
+                self.processed_count += 1
+                return
+
+            try:
+                enriched_payload = await self._resolve_pipeline_service().process_reviews_ready(
+                    job_id=payload.job_id,
+                    s3_key=payload.s3_key,
+                )
+                enriched_event = ReviewsEnrichedEvent(
+                    correlation_id=event.correlation_id,
+                    payload=enriched_payload,
+                )
+                await self.broker.publish(
+                    routing_key=EventType.REVIEWS_ENRICHED_EVENT,
+                    message=enriched_event,
+                )
+                await self._complete(event.event_id)
+                self.processed_count += 1
+            except Exception as exc:
+                logger.error(
+                    "ReviewsReadyEvent processing failed [job_id=%s, s3_key=%s]: %s",
+                    payload.job_id,
+                    payload.s3_key,
+                    exc,
+                    exc_info=True,
+                )
+                await self._publish_failure_event(
+                    job_id=payload.job_id,
+                    s3_key=payload.s3_key,
+                    correlation_id=event.correlation_id,
+                    exc=exc,
+                )
+                await self._release(event.event_id)
+                raise
+        except Exception:
+            self.failed_count += 1
             raise
+        finally:
+            self.in_flight_count = max(0, self.in_flight_count - 1)
+            self.last_activity_monotonic = time.monotonic()
 
 
 __all__ = ["AIRecommenderMessageConsumer"]

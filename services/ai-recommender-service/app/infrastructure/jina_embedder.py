@@ -48,14 +48,25 @@ class JinaV3EmbeddingFunction(_EmbeddingFunctionBase):  # type: ignore[misc,vali
     using Matryoshka `truncate_dim=512` (selected via A/B benchmark: 90.7% Top-5 overlap, 0.9874 rank corr).
     """
     _model_instance = None
+    batch_size: int = 16
 
     def __init__(self, model_name: str = MODEL_NAME, task: str = "retrieval.passage", truncate_dim: int = EMBED_DIM):
         self.model_name = model_name
         self.task = task
         self.truncate_dim = truncate_dim
+        self.batch_size = max(1, int(os.getenv("JINA_ENCODE_BATCH_SIZE", "16")))
         if JinaV3EmbeddingFunction._model_instance is None:
             import torch
             from sentence_transformers import SentenceTransformer
+
+            raw_threads = (os.getenv("TORCH_NUM_THREADS") or "").strip()
+            if raw_threads:
+                try:
+                    num_threads = int(raw_threads)
+                except ValueError:
+                    num_threads = 0
+                if num_threads > 0:
+                    torch.set_num_threads(num_threads)
 
             dtype = torch.float16 if torch.cuda.is_available() else torch.float32
             revision = (os.getenv("JINA_MODEL_REVISION") or "").strip() or None
@@ -83,17 +94,20 @@ class JinaV3EmbeddingFunction(_EmbeddingFunctionBase):  # type: ignore[misc,vali
 
     def __call__(self, input: Documents) -> Embeddings:
         model = JinaV3EmbeddingFunction._model_instance
+        batch_size = getattr(self, "batch_size", 16)
         try:
             vecs = model.encode(
                 list(input),
                 task=self.task,
                 prompt_name=self.task,
+                batch_size=batch_size,
                 normalize_embeddings=True,
                 show_progress_bar=False,
             )
         except TypeError:
             vecs = model.encode(
                 list(input),
+                batch_size=batch_size,
                 normalize_embeddings=True,
                 show_progress_bar=False,
             )

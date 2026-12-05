@@ -54,8 +54,6 @@ services:
         condition: service_healthy
       scraper-service:
         condition: service_started
-      ai-recommender-service:
-        condition: service_started
     networks:
       - laptop-network
 
@@ -87,7 +85,12 @@ services:
       context: ./services/ai-recommender-service
       dockerfile: Dockerfile
     container_name: laptop-recommender-ai
-    restart: unless-stopped
+    profiles: ["batch"]
+    restart: "no"
+    command: ["python", "-m", "app.services.batch_worker"]
+    cpus: 1.0
+    healthcheck:
+      disable: true
     env_file:
       - path: ./services/ai-recommender-service/.env
         required: false
@@ -97,6 +100,14 @@ services:
       - STORAGE_PROVIDER=s3
       - HF_HUB_OFFLINE=1
       - TRANSFORMERS_OFFLINE=1
+      - OMP_NUM_THREADS=1
+      - MKL_NUM_THREADS=1
+      - TORCH_NUM_THREADS=1
+      - TOKENIZERS_PARALLELISM=false
+      - JINA_ENCODE_BATCH_SIZE=8
+      - BATCH_IDLE_TIMEOUT_SECONDS=15
+    volumes:
+      - ai_chroma_data:/app/chroma_reviews_db
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -171,6 +182,8 @@ volumes:
   rabbitmq_data:
     driver: local
   redis_data:
+    driver: local
+  ai_chroma_data:
     driver: local
 
 networks:
