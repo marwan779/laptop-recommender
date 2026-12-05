@@ -726,6 +726,8 @@ laptop-recommender/
    ```
    The application is served through Nginx on port `80` (`http://localhost` / `https://lappick.com`).
 
+   Compose sets CPU and memory ceilings per service. The default services have a combined memory ceiling of about 5.6 GiB. The optional AI batch worker adds its own 6 GiB ceiling. Actual combined memory use depends on the workload.
+
 ---
 
 ## 🧪 Automated Testing Strategy & Verification

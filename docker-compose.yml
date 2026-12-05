@@ -17,6 +17,8 @@ services:
   nginx:
     <<: *app-security
     logging: *logging
+    cpus: 1.0
+    mem_limit: 192m
     image: nginx:1.27-alpine
     user: nginx
     read_only: true
@@ -43,6 +45,8 @@ services:
   frontend:
     <<: *app-security
     logging: *logging
+    cpus: 0.5
+    mem_limit: 128m
     read_only: true
     tmpfs:
       - /tmp
@@ -61,6 +65,8 @@ services:
   catalog-service:
     <<: *app-security
     logging: *logging
+    cpus: 1.5
+    mem_limit: 768m
     build:
       context: ./services/catalog-service
       dockerfile: Dockerfile
@@ -93,6 +99,8 @@ services:
   scraper-service:
     <<: *app-security
     logging: *logging
+    cpus: 2.5
+    mem_limit: 2g
     group_add:
       - "${SCRAPER_RESULTS_GID:-10001}"
     build:
@@ -128,6 +136,7 @@ services:
     restart: "no"
     command: ["python", "-m", "app.services.batch_worker"]
     cpus: 1.0
+    mem_limit: 6g
     healthcheck:
       disable: true
     env_file:
@@ -158,6 +167,8 @@ services:
   users-service:
     <<: *app-security
     logging: *logging
+    cpus: 1.0
+    mem_limit: 512m
     build:
       context: ./services/users-service
       dockerfile: Dockerfile
@@ -189,6 +200,8 @@ services:
     # The entrypoint also chmods existing database directories before dropping UID.
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     logging: *logging
+    cpus: 1.5
+    mem_limit: 768m
     image: postgres:18-alpine
     container_name: laptop-recommender-postgres
     restart: unless-stopped
@@ -210,6 +223,8 @@ services:
   rabbitmq:
     <<: *volume-security
     logging: *logging
+    cpus: 1.0
+    mem_limit: 768m
     image: rabbitmq:3.13-management-alpine
     container_name: laptop-recommender-rabbitmq
     hostname: "${RABBITMQ_HOSTNAME:-}"
@@ -234,6 +249,8 @@ services:
   redis:
     <<: *volume-security
     logging: *logging
+    cpus: 0.75
+    mem_limit: 512m
     image: redis:7-alpine
     container_name: laptop-recommender-redis
     restart: unless-stopped
