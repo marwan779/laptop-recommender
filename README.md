@@ -1,15 +1,16 @@
-# 💻 Laptop Recommender System (Egyptian Market & Beyond)
+# 💻 Lappick — Laptop Recommender & Price Intelligence Platform (Egypt)
 
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
+[![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=flat&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16+-336791?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![SQLAlchemy 2.0](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?style=flat&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
+[![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-336791?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![RabbitMQ](https://img.shields.io/badge/RabbitMQ-AMQP-FF6600?style=flat&logo=rabbitmq&logoColor=white)](https://www.rabbitmq.com/)
 [![Redis](https://img.shields.io/badge/Redis-Caching-DC382D?style=flat&logo=redis&logoColor=white)](https://redis.io/)
-[![Clean Architecture](https://img.shields.io/badge/Architecture-Clean%20%26%20SOLID-00599C?style=flat)](#-clean-architecture--solid-principles)
+[![Clean Architecture](https://img.shields.io/badge/Architecture-Clean%20%26%20SOLID-00599C?style=flat)](#-core-engineering-philosophies)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An enterprise-grade, distributed recommendation platform designed to conquer the chaotic laptop retail ecosystem in Egypt. By fusing **stealth web crawling**, **global hardware specification enrichment (Icecat & OCR)**, **event-driven microservices (RabbitMQ & Transactional Outbox)**, **mathematical multi-criteria decision-making (TOPSIS)**, **aspect-based sentiment analysis of social multimedia reviews (YouTube & Reddit)**, and **ultra-fast distributed caching (Redis)**, this system turns messy, bilingual, and volatile retail data into trustworthy, personalized hardware recommendations.
+**Lappick** ([`lappick.com`](https://lappick.com)) is a full-stack, microservices-based laptop recommendation and live price-tracking platform built for the Egyptian market (bilingual **Arabic & English**). By fusing **stealth web crawling**, **global hardware specification enrichment (Icecat & OCR)**, **event-driven microservices (RabbitMQ & Transactional Outbox)**, **mathematical multi-criteria decision-making (TOPSIS)**, **semantic vector search & AI review synthesis (`jina-embeddings-v3` + ChromaDB)**, **user accounts with Google OAuth & email verification (`.NET 10`)**, and **distributed Redis caching**, Lappick turns messy, volatile retail listings into trustworthy, personalized laptop recommendations.
 
 ---
 
@@ -30,15 +31,16 @@ An enterprise-grade, distributed recommendation platform designed to conquer the
    - [5. Domain Pricing Engine & Corrupted Price Defense](#5-domain-pricing-engine--corrupted-price-defense)
    - [6. Asynchronous Event-Driven Price Synchronization](#6-asynchronous-event-driven-price-synchronization)
    - [7. Review Intelligence Pipeline & Multi-Platform Mining](#7-review-intelligence-pipeline--multi-platform-mining)
-5. [Upcoming & In-Flight Subsystems (Phase 3)](#-upcoming--in-flight-subsystems-phase-3)
-   - [8. Dynamic TOPSIS Recommendation Engine](#8-dynamic-topsis-recommendation-engine)
-   - [9. Aspect-Based Sentiment Analysis (ABSA) & Downstream NLP](#9-aspect-based-sentiment-analysis-absa--downstream-nlp)
-   - [10. High-Performance Redis Caching Layer](#10-high-performance-redis-caching-layer)
-   - [11. Interactive Client API & Persona Quiz](#11-interactive-client-api--persona-quiz)
+5. [Implemented Platform Services & Features](#-implemented-platform-services--features)
+   - [8. Dynamic TOPSIS Recommendation Engine (16 Personas)](#8-dynamic-topsis-recommendation-engine-16-personas)
+   - [9. AI Semantic Search & Review Synthesis (`ai-recommender-service`)](#9-ai-semantic-search--review-synthesis-ai-recommender-service)
+   - [10. Identity, Google OAuth, Email Verification & Alerts (`users-service`)](#10-identity-google-oauth-email-verification--alerts-users-service)
+   - [11. Bilingual Frontend & Nginx API Gateway (`frontend` + `nginx`)](#11-bilingual-frontend--nginx-api-gateway-frontend--nginx)
+   - [12. Security Hardening & CI/CD Governance](#12-security-hardening--cicd-governance)
 6. [Data Model & Relational Schema (35+ Dimensions)](#-data-model--relational-schema-35-dimensions)
 7. [Repository Layout](#-repository-layout)
-8. [Local Developer Setup & Verification](#-local-developer-setup--verification)
-9. [Automated Testing Strategy & Zero-DB-Pollution Guarantee](#-automated-testing-strategy--zero-db-pollution-guarantee)
+8. [Docker Compose Deployment & Local Setup](#-docker-compose-deployment--local-setup)
+9. [Automated Testing Strategy & Verification](#-automated-testing-strategy--verification)
 10. [Roadmap & Milestones](#-roadmap--milestones)
 
 ---
@@ -132,15 +134,25 @@ flowchart TD
         COLL_SRV --> S3_STORAGE
     end
 
-    subgraph S5 ["5. Recommender & NLP Engine (catalog-service / NLP)"]
+    subgraph S5 ["5. AI Semantic & Review Intelligence (ai-recommender-service)"]
         direction TB
-        ABSA_MODEL["Aspect-Based Sentiment (ABSA)<br/>(Thermals, Fan Noise, Hinges, Battery)"]
-        SENT_SCORES[("laptop_sentiment_scores<br/>(Dimension Penalties & Boosts)")]
-        REDIS[("Redis In-Memory Cache<br/>(TOPSIS Matrix, Laptops, Sessions)")]
-        TOPSIS["Dynamic TOPSIS Engine<br/>(In-Memory Persona Multi-Criteria MCDM)"]
-        API["FastAPI Presentation Gateway<br/>(Interactive Quiz, Comparison Matrix)"]
-        
-        ABSA_MODEL --> SENT_SCORES
+        JINA["Jina Embeddings v3 (CPU Offline)<br/>+ ChromaDB Vector Store"]
+        ABSA_MODEL["Review Synthesis & Bilingual Pros/Cons<br/>(Thermals, Fan Noise, Hinges, Battery)"]
+        JINA --> ABSA_MODEL
+    end
+
+    subgraph S6 ["6. Identity, Alerts & Community (users-service · .NET 10)"]
+        direction TB
+        AUTH["JWT + HttpOnly Refresh Rotation<br/>Google OAuth 2.0 (JWKS) & Email Verification"]
+        ALERTS["Wishlist Price-Drop & Restock Alerts<br/>(Hangfire SMTP + Slack)"]
+        COMM["Feedback & Community Pros/Cons<br/>(Admin Review -> RabbitMQ)"]
+    end
+
+    subgraph S7 ["7. Presentation & Edge Gateway (nginx + frontend)"]
+        direction TB
+        NGINX["Nginx API Gateway<br/>(Per-IP Rate Limits, Bot Filter, CORS, CSP)"]
+        UI["React 19 + TypeScript + Vite<br/>(16 Personas, Compare, OG Share, Admin Console)"]
+        NGINX --> UI
     end
 
     JSON_OUT --> ING_SRV
@@ -154,15 +166,20 @@ flowchart TD
     OUTBOX_WORKER --> EX_SYNC
     OUTBOX_WORKER --> EX_REV
     Q_PRICE --> PRICE_SYNC
+    Q_PRICE --> ALERTS
     Q_SCRAPE --> COLL_SRV
     COLL_SRV --> EX_REV
     Q_READY --> ABSA_MODEL
+    COMM --> EX_REV
     
+    REDIS[("Redis 7 Cache & Rate-Limit Store")]
+    TOPSIS["Dynamic TOPSIS Engine (16 Personas)"]
     METRICS --> TOPSIS
-    SENT_SCORES --> TOPSIS
+    ABSA_MODEL --> TOPSIS
     TOPSIS <--> REDIS
-    API <--> REDIS
-    API --> TOPSIS
+    NGINX --> TOPSIS
+    NGINX --> AUTH
+    JINA --> TOPSIS
 ```
 
 ---
@@ -429,59 +446,46 @@ A key architectural design decision was **not storing final TOPSIS ranking resul
 
 ---
 
-### 9. Aspect-Based Sentiment Analysis (ABSA) & Downstream NLP
-Using the rich transcripts and editorial feedback harvested in Phase 2, the downstream NLP worker parses unstructured sentiment into quantitative penalties and multipliers:
-- **Aspect Extraction**:
-  - `Thermals & Throttling`: Quantifies complaints regarding surface temperature, cooling failure, and thermal throttling under gaming/compilation loads.
-  - `Acoustics / Fan Whine`: Detects user dissatisfaction with aggressive fan curves and high-pitch coil whine.
-  - `Chassis & Hinge Durability`: Flags notorious hinge cracking, deck flex, and plastic breakage.
-  - `Real Battery vs Claimed`: Measures the delta between manufacturer-advertised battery life and real-world reviewer benchmarks.
-- **Sentiment-Adjusted TOPSIS Modifiers**: Sentiment scores feed directly into the TOPSIS decision matrix as penalties or multipliers, ensuring laptops with notorious hardware flaws drop in ranking regardless of their paper specs.
+## 🚀 Implemented Platform Services & Features
+
+### 9. AI Semantic Search & Review Synthesis (`ai-recommender-service`)
+- **Semantic Prompt Matching**: Uses `jinaai/jina-embeddings-v3` (CPU-only PyTorch, offline-pinned in Docker with `HF_HUB_OFFLINE=1`) and **ChromaDB** to match free-text user prompts (capped at 1,000 chars) against enriched laptop profiles and community reviews.
+- **Bilingual Review Synthesis**: Extracts and synthesizes real-world `Thermals`, `Fan Noise`, `Hinges & Build`, `Display`, and `Battery` sentiment into structured English & Arabic pros/cons.
+- **Drain-and-Exit Batch Worker**: Supports `python -m app.jobs.batch_worker` for bounded, memory-safe offline embedding/review processing.
 
 ---
 
-### 10. High-Performance Redis Caching Layer
-To support high-concurrency client requests and sub-second recommendation generation, **Redis** is introduced across two tiers:
-
-```
-                                  Client Request
-                                        │
-                                        ▼
-                         ┌─────────────────────────────┐
-                         │   FastAPI Gateway Router    │
-                         └──────────────┬──────────────┘
-                                        │
-                       Check Cache Key  │
-                                        ▼
-                         ┌─────────────────────────────┐
-                 Yes ─── │      Redis Cache Hit?       │
-                │        └──────────────┬──────────────┘
-                │                       │ No
-                ▼                       ▼
-    ┌───────────────────────┐ ┌───────────────────────────────────┐
-    │  Return Cached JSON   │ │ Run Dynamic TOPSIS in Memory      │
-    │  (< 5ms Response)     │ │ Fetch from PostgreSQL via Repos   │
-    └───────────────────────┘ └─────────────────┬─────────────────┘
-                                                │
-                                                ▼
-                                  ┌───────────────────────────┐
-                                  │ Cache Result in Redis     │
-                                  │ (TTL: 15-60 min)          │
-                                  └───────────────────────────┘
-```
-
-- **L1 Catalog Cache**: Caches serialized canonical laptop detail payloads (`GET /catalog/laptops/{canonical_id}`) and full catalog listings (`GET /catalog/laptops`).
-- **L2 Recommendation Matrix Cache**: Caches the normalized $m \times n$ TOPSIS decision matrix in Redis memory. When a user requests recommendations with custom weights, the engine pulls the pre-normalized matrix directly from Redis, executes vector multiplication, and returns results in **$< 15\text{ms}$**.
-- **Event-Driven Cache Invalidation**: When `PriceSyncService` processes a price change or an item goes out of stock, it publishes a domain event that automatically invalidates the affected Redis keys via a lightweight cache-invalidation consumer.
-- **Distributed Session State**: Stores user quiz progress, comparison trays (up to 4 laptops compared side-by-side), and user filter preferences.
+### 10. Identity, Google OAuth, Email Verification & Alerts (`users-service`)
+Built with **.NET 10** following **Clean Architecture** (`Users.Domain`, `Users.Application`, `Users.Infrastructure`, `Users.Api`) and **PostgreSQL 18**:
+- **JWT + `HttpOnly` Refresh Token Rotation**: Short-lived JWT access tokens in memory paired with `HttpOnly`, `Secure`, `SameSite=Lax` refresh cookies, SHA-256 token hashing, and reuse detection that revokes all user sessions on replay.
+- **Google OAuth 2.0 Sign-In (`POST /api/v1/users/auth/google`)**:
+  - Verifies Google Identity Services ID tokens directly against Google's JWKS (`https://www.googleapis.com/oauth2/v3/certs`) with RS256 algorithm enforcement, `azp`/audience checks, and a 2-minute forced JWKS refresh cooldown.
+  - Protects against ID-token replay via Redis SHA-256 caching and defends against pre-account takeover by resetting unverified local passwords and revoking prior sessions when claimed via verified Google login.
+- **Email Verification & Resend (`POST /api/v1/users/auth/verify-email`, `/resend-verification`)**:
+  - Non-Google signups generate 256-bit Base64Url tokens (stored as SHA-256 hashes with 30-minute TTL in `email_verification_tokens`), delivered asynchronously via **Hangfire** SMTP jobs (`SendEmailVerificationJob`).
+  - Uses allowlisted origin resolution (supporting both `http://localhost` and `https://lappick.com` without Host-Header poisoning), anti-enumeration responses, and Redis per-email resend cooldowns.
+- **Wishlist & Price-Drop / Restock Alerts**: Consumes `laptop.price.changed.event` from RabbitMQ and dispatches Hangfire email alerts, Slack notifications, and in-app notifications when tracked laptops drop in price or restock.
+- **Feedback & Community Pros/Cons**: Users can submit bug reports and laptop pros/cons suggestions; Admins review and approve them from the Admin Console, publishing approved community insights back to `catalog-service` over RabbitMQ.
 
 ---
 
-### 11. Interactive Client API & Persona Quiz
-The upcoming presentation layer exposed via FastAPI will feature:
-- **Interactive Quiz Endpoint (`POST /api/v1/recommendations/quiz`)**: A simple 5-question questionnaire (budget range in EGP, primary use-case, portability importance, preferred brands, required battery life) that dynamically translates answers into TOPSIS weights.
-- **Side-by-Side Comparison Matrix (`GET /api/v1/catalog/compare?ids=...`)**: Detailed hardware diffing across 35+ dimensions, highlighting advantages, price spread between stores, and review pros/cons.
-- **Price History & Deal Tracker (`GET /api/v1/catalog/laptops/{id}/price-history`)**: Historical pricing trends tracking inflation, discounts, and best times to buy.
+### 11. Bilingual Frontend & Nginx API Gateway (`frontend` + `nginx`)
+- **Bilingual Dark-First Workbench UI (`React 19` + `TypeScript` + `Vite` + `Tailwind CSS v4`)**:
+  - **16-Persona TOPSIS Wizard** + custom hardware metric sliders (`CPU`, `GPU`, `RAM`, `Storage`, `Display`, `Battery`, `Portability`, `Value`).
+  - **Catalog Browser & Side-by-Side Comparison Modal** across 35+ hardware dimensions and live multi-store EGP offers.
+  - **Shareable OG Cards** (`/share/...`) with canonical URLs (`PUBLIC_BASE_URL`) and XSS-safe JSON serialization.
+  - **Account & Admin Experience**: `AuthModal` (Sign In, Register, Check-Your-Email + Resend, Continue with Google), `VerifyEmailModal`, `WishlistDrawer`, `NotificationsDrawer`, `FeedbackModal`, `ProsConsSuggestionModal`, and `AdminConsoleDrawer`.
+- **Nginx Reverse Proxy Gateway (`nginx:1.27-alpine`)**:
+  - Routes `/`, `/api/v1/catalog/`, `/api/v1/recommendations/`, `/api/v1/users/`, and `/share/` behind a single origin on port `80`.
+  - Enforces per-IP rate-limit zones (`auth_limit` 5r/m, `recommend_limit` 10r/m, `catalog_limit` 30r/m, `api_limit` 20r/s), automated bad-bot blocking, strict CORS origin allowlisting (`lappick.com`, `www.lappick.com`, `localhost`), and Content-Security-Policy (CSP) headers.
+
+---
+
+### 12. Security Hardening & CI/CD Governance
+- **Inter-Service & External Protections**: Mandatory `X-API-Key` enforcement on internal `scraper-service` and `ai-recommender-service` endpoints, `ip.is_global` SSRF guards on URL fetchers, path-traversal confinement on output directories and `job_id`, TLS certificate validation on SMTP, and non-root container execution (`USER app` / `USER $APP_UID`).
+- **Automated Security Gates (`.github/workflows/`)**:
+  - `backend_security_sca.yaml`: Runs `dotnet list ... package --vulnerable --include-transitive` (`users-service`) and `pip-audit` (`catalog-service`, `ai-recommender-service`).
+  - `scraper_service_ci.yaml`: Enforces Ruff linting, OPA `conftest` Dockerfile security policy checks (`dockerfile_security.rego`), Bandit static analysis, `pip-audit`, and Trivy filesystem & container image scans.
 
 ---
 
@@ -641,137 +645,111 @@ laptop-recommender/
 │   │   ├── requirements.txt               # Scraper dependencies
 │   │   └── README.md                      # Scraper-specific documentation
 │   │
-│   └── catalog-service/                   # Relational Core, Messaging & Recommender
-│       ├── alembic/                       # Database schema migrations
-│       ├── app/
-│       │   ├── api/                       # FastAPI router endpoints (Health, Catalog, Recommendations)
-│       │   ├── common/                    # Logging, caching (Redis / Memory), storage & resilience
-│       │   ├── core/                      # Settings, PostgreSQL connection engine
-│       │   ├── domain/                    # PURE DOMAIN LAYER (Zero external dependencies)
-│       │   │   ├── pricing.py             # PricingDomainService, Rollups, Transitions
-│       │   │   ├── recommender/           # Dynamic TOPSIS, 7 Personas & Decision Explainer
-│       │   │   └── reviews/               # ChassisTargetResolver & modal screen size logic
-│       │   ├── messaging/                 # Event-Driven Messaging Layer (RabbitMQ)
-│       │   │   ├── config.py              # Exchange, Queue, and Routing Key setup
-│       │   │   ├── consumer.py            # Async CatalogMessageConsumer (RabbitMQ)
-│       │   │   └── publisher.py           # Transactional Outbox Publisher worker
-│       │   ├── models/                    # SQLAlchemy 2.0 ORM Data Models
-│       │   │   ├── laptop.py              # LaptopConfiguration (35+ dimensions)
-│       │   │   ├── offer.py               # LaptopOffer (Store pricing & availability)
-│       │   │   ├── metrics.py             # LaptopMetrics (11 TOPSIS criteria)
-│       │   │   ├── outbox.py              # OutboxMessage (Transactional Outbox)
-│       │   │   └── scraping.py            # ScrapingBatchLog & StoreScrapingPointer
-│       │   ├── repositories/              # Repository Layer (Data Access Isolation)
-│       │   │   ├── laptop_repository.py   # Catalog queries
-│       │   │   ├── offer_repository.py    # Store offers queries
-│       │   │   ├── outbox_repository.py   # Atomic outbox message persistence
-│       │   │   ├── seeder.py              # Bulk upserting & entity resolution
-│       │   │   └── pointer_repository.py  # Watermark pointers
-│       │   ├── schemas/                   # Pydantic v2 schemas (Events, S3 Claim Check)
-│       │   │   ├── events.py              # Review & Price sync AMQP events
-│       │   │   └── reviews_s3.py          # Byte-identical S3 Claim-Check schema
-│       │   ├── services/                  # Application Layer (Use Cases)
-│       │   │   ├── catalog_ingestion_service.py # Ingestion & Chassis resolution orchestrator
-│       │   │   ├── hardware_metrics_service.py  # 11 Criteria normalizer
-│       │   │   ├── price_sync_service.py        # Price reconciliation & outbox
-│       │   │   └── recommendation_service.py    # In-memory TOPSIS evaluation & Redis caching
-│       │   └── main.py                    # FastAPI application initialization
-│       ├── scripts/                       # CLI operational utilities
-│       │   └── run_catalog_seeder.py      # Standalone catalog seeder CLI
-│       ├── tests/                         # Test Suite (200 tests, Savepoint isolation)
-│       ├── requirements.txt               # Catalog dependencies
-│       └── README.md                      # Catalog-specific documentation
+│   ├── catalog-service/                   # Relational Core, Messaging & TOPSIS Recommender
+│   │   ├── alembic/                       # Database schema migrations
+│   │   ├── app/
+│   │   │   ├── api/                       # FastAPI routes (Health, Catalog, Recommendations, Share, Scraping)
+│   │   │   ├── common/                    # Logging, caching (Redis / Memory), storage & resilience
+│   │   │   ├── core/                      # Settings, PostgreSQL connection engine
+│   │   │   ├── domain/                    # PURE DOMAIN LAYER (Pricing, TOPSIS, Share OG card, Reviews)
+│   │   │   ├── messaging/                 # Event-Driven Messaging Layer (RabbitMQ + Outbox)
+│   │   │   ├── models/                    # SQLAlchemy 2.0 ORM Data Models
+│   │   │   ├── repositories/              # Repository Layer (Data Access Isolation)
+│   │   │   ├── schemas/                   # Pydantic v2 schemas
+│   │   │   ├── services/                  # Application Layer (Ingestion, Metrics, Price Sync, Recommendations)
+│   │   │   └── main.py                    # FastAPI application initialization
+│   │   ├── scripts/                       # CLI operational utilities
+│   │   └── tests/                         # Catalog test suite
+│   │
+│   ├── ai-recommender-service/            # Semantic Vector Search & Review Synthesis
+│   │   ├── app/
+│   │   │   ├── api/                       # FastAPI endpoints & request schemas
+│   │   │   ├── core/                      # Messaging & runtime config
+│   │   │   ├── infrastructure/            # Offline Jina Embeddings v3 & ChromaDB store
+│   │   │   └── jobs/                      # Drain-and-exit batch worker
+│   │   └── tests/                         # Security & API tests
+│   │
+│   └── users-service/                     # Identity, Auth, Alerts & Community (.NET 10 Clean Architecture)
+│       ├── src/
+│       │   ├── Users.Domain/              # Pure entities (User, RefreshToken, EmailVerificationToken, WishlistItem, FeedbackReport)
+│       │   ├── Users.Application/         # AuthService (JWT, Google OAuth, Email Verification), Wishlist, Alerts
+│       │   ├── Users.Infrastructure/      # EF Core (PostgreSQL), Google JWKS Verifier, Hangfire Jobs, MailKit SMTP, Redis
+│       │   └── Users.Api/                 # ASP.NET Core Controllers, Rate Limiting & Middleware
+│       └── tests/                         # Domain, Application & Infrastructure xUnit suites
+│
+├── frontend/                              # Lappick Web App (React 19 + TypeScript + Vite + Tailwind CSS v4)
+│   ├── src/
+│   │   ├── components/                    # Navbar, AuthModal, GoogleSignInButton, VerifyEmailModal, CompareModal, Drawers
+│   │   ├── context/                       # UserSessionContext
+│   │   └── services/                      # Catalog & Users API clients
+│   ├── Dockerfile                         # Multi-stage Node 22 + hardened non-root Nginx 1.27
+│   └── security-headers.conf              # CSP & browser security headers
+│
+├── nginx/                                 # Edge Reverse Proxy & API Gateway
+│   ├── nginx.conf
+│   ├── conf.d/default.conf                # Rate-limiting, bot filtering, CORS, upstream routing
+│   └── snippets/security-headers.conf     # Shared CSP & security headers
+│
+├── docker/postgres/init.sql               # Creates laptop_recommender_catalog & users-service-database
+├── docker-compose.yml                     # Full-stack production orchestration
+├── .env.example                           # Root Compose environment template
 └── README.md                              # Master Project Documentation (This File)
 ```
 
 ---
 
-## ⚡ Local Developer Setup & Verification
+## ⚡ Docker Compose Deployment & Local Setup
 
 ### 1. Prerequisites
-- **Python 3.11+ (64-bit)**
-- **PostgreSQL 16+** (Local service or Docker)
-- **RabbitMQ 3.12+** (with management plugin enabled)
-- **Redis 7+** (Optional for Phase 1, required for Phase 2 caching)
-- **Tesseract-OCR** (Optional, required for OCR spec card extraction)
+- **Docker & Docker Compose v2** (recommended full-stack deployment)
+- Or for standalone local dev: **Python 3.12+**, **.NET 10 SDK**, **Node.js 22+**, **PostgreSQL 18**, **RabbitMQ 3.13+**, and **Redis 7+**
+
+### 2. Full-Stack Deployment with Docker Compose
+1. **Configure environment files**:
+   - Copy `.env.example` to `.env` in the repository root and set `POSTGRES_PASSWORD`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `REDIS_PASSWORD`, `USERS_JWT_SECRET`, and `GOOGLE_CLIENT_ID`.
+   - Ensure each service `.env` under `services/<service>/.env` has matching inter-service keys (`JWT_SECRET_KEY`, `SCRAPER_API_KEY`, `AI_RECOMMENDER_API_KEY`) and external credentials (S3, SMTP, LLM keys).
+
+2. **Start PostgreSQL and seed the catalog database** *(first-time deploy)*:
+   ```bash
+   # Creates both laptop_recommender_catalog and users-service-database via docker/postgres/init.sql
+   docker compose up -d postgres
+
+   # Import the catalog SQL seed
+   docker compose exec -T postgres psql -U postgres -d laptop_recommender_catalog -v ON_ERROR_STOP=1 < laptop_recommender_catalog_seed.sql
+   ```
+
+3. **Start the entire stack**:
+   ```bash
+   docker compose up -d
+   ```
+   The application is served through Nginx on port `80` (`http://localhost` / `https://lappick.com`).
 
 ---
 
-### 2. Setting Up `catalog-service`
-In your terminal:
+## 🧪 Automated Testing Strategy & Verification
+
+Each microservice maintains isolated unit and integration test suites:
 
 ```powershell
-cd "services/catalog-service"
+# users-service (.NET 10 xUnit: Domain, Application, Infrastructure)
+cd "services/users-service"
+dotnet test --verbosity minimal
 
-# Create and activate virtual environment
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Configure environment variables
-cp .env.example .env
-# Edit .env to set your PostgreSQL and RabbitMQ credentials:
-# DATABASE_URL=postgresql+asyncpg://postgres:password@localhost:5432/laptop_recommender_catalog
-# RABBITMQ_URL=amqp://guest:guest@localhost:5672/
-
-# Apply database migrations
-alembic upgrade head
-
-# Ingest initial clean catalog seed (294 canonical laptops, 372 offers)
-python scripts/run_catalog_seeder.py --file "scraping input/unified_catalog_latest.json"
-
-# Launch the FastAPI development server
-uvicorn app.main:app --reload --port 8000
-```
-Interactive Swagger API documentation is available at `http://localhost:8000/docs`.
-
----
-
-### 3. Setting Up `scraper-service`
-In a separate terminal:
-
-```powershell
-cd "services/scraper-service"
-
-# Create and activate virtual environment
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Install Playwright browser binaries
-playwright install chromium
-
-# Test running a brand scraper (Level 1 fast card scan)
-python -m app.cli --brand asus --mode brand-only --level 1
-
-# Test running a store scraper (e.g., Compumarts with a 10-item limit)
-python -m app.cli --mode store --stores compumarts --limit 10
-```
-
----
-
-## 🧪 Automated Testing Strategy & Zero-DB-Pollution Guarantee
-
-The monorepo contains **804 automated unit and integration tests** (200 in `catalog-service`, 604 in `scraper-service`) verifying Clean Architecture, pricing rollups, outbox publishing, chassis resolution, multi-platform review scrapers, and concurrent RabbitMQ consumers.
-
-### Zero Database Pollution via Transactional Savepoints
-To ensure automated test suites never leave test records in local or CI databases:
-- `conftest.py` wraps every test in an isolated **PostgreSQL Savepoint** (`join_transaction_mode="create_savepoint"`).
-- Tests can insert dummy laptops, offers, and outbox messages freely.
-- Upon test completion, the savepoint **rolls back 100% of mutations**, guaranteeing a clean database state after every run.
-
-```powershell
-# Run catalog-service test suite (200 tests in ~7s)
+# catalog-service (pytest)
 cd "services/catalog-service"
 pytest tests/ -v
 
-# Run scraper-service test suite (604 tests in ~44s)
+# scraper-service (pytest)
 cd "services/scraper-service"
 pytest tests/ -v
+
+# ai-recommender-service (pytest)
+cd "services/ai-recommender-service"
+pytest tests/ -v
+
+# frontend (TypeScript + Vite production build)
+cd "frontend"
+npm run build
 ```
 
 ---
@@ -781,15 +759,17 @@ pytest tests/ -v
 - [x] **Milestone 1**: Headless stealth scraper with anti-bot evasion (`ScraplingEngine`).
 - [x] **Milestone 2**: Reverse Watermark incremental polling pattern (`--until-model`).
 - [x] **Milestone 3**: Icecat API datasheet enrichment and OCR spec card fallback.
-- [x] **Milestone 4**: PostgreSQL 16 relational catalog with 35+ dimensional specifications.
+- [x] **Milestone 4**: PostgreSQL relational catalog with 35+ dimensional specifications.
 - [x] **Milestone 5**: Hardware Metrics Engine normalizing 11 TOPSIS criteria.
 - [x] **Milestone 6**: Pure Domain Pricing Service with corrupted price defense (handling `1.00 EGP` placeholders).
 - [x] **Milestone 7**: RabbitMQ Event-Driven Price Synchronization & Transactional Outbox pattern.
-- [x] **Milestone 8**: In-Memory Dynamic TOPSIS Recommendation Engine with 7 Persona Weight Profiles & Decision Explainer.
-- [x] **Milestone 9**: Multi-Platform Review Intelligence Pipeline (YouTube `yt-dlp` transcripts & comments, LaptopMag editorial reviews, Level1Techs Discourse REST API, Arabhardware regional data, Reddit fallback, and S3 Claim-Check Storage).
-- [ ] **Milestone 10**: DeBERTa-v3 Aspect-Based Sentiment Analysis (ABSA) model for thermals, fan noise, and hinges.
-- [x] **Milestone 11**: Distributed Redis Caching layer for TOPSIS matrix and catalog endpoints.
-- [ ] **Milestone 12**: Interactive Consumer Frontend with Persona Quiz and Side-by-Side Comparison Matrix.
+- [x] **Milestone 8**: In-Memory Dynamic TOPSIS Recommendation Engine with 16 Persona Weight Profiles & Decision Explainer.
+- [x] **Milestone 9**: Multi-Platform Review Intelligence Pipeline (YouTube, LaptopMag, Level1Techs, Arabhardware, Reddit, and S3 Claim-Check Storage).
+- [x] **Milestone 10**: Semantic Vector Search & Bilingual Review Synthesis (`ai-recommender-service` with `jina-embeddings-v3` & ChromaDB).
+- [x] **Milestone 11**: Distributed Redis Caching layer for TOPSIS matrix, catalog endpoints, and auth security controls.
+- [x] **Milestone 12**: Bilingual Consumer Frontend (`React 19` + `Vite`) with Persona Wizard, Side-by-Side Comparison, OG Share Cards, and Admin Console.
+- [x] **Milestone 13**: Identity & Alerts Service (`users-service` `.NET 10`) with JWT rotation, Google OAuth 2.0 (JWKS), Email Verification, Wishlist Price Alerts, and Community Pros/Cons.
+- [x] **Milestone 14**: Full-Stack Docker Compose (`postgres:18-alpine`, `nginx`, `redis`, `rabbitmq`), Nginx API Gateway hardening, and CI/CD SCA/SAST pipelines.
 
 ---
 
