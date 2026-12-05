@@ -58,3 +58,4 @@ TestResults/
 *.user
 *.suo
 *.userprefs
+nginx/certs/
