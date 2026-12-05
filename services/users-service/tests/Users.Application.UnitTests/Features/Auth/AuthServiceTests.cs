@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Users.Application.Common.Interfaces;
+using Users.Application.Common.Interfaces.Caching;
 using Users.Application.Common.Interfaces.Repositories;
 using Users.Application.Common.Interfaces.Security;
 using Users.Application.Common.Models;
@@ -267,6 +268,36 @@ public sealed class AuthServiceTests
             Task.FromResult(result);
     }
 
+    private sealed class FakeCacheProvider : ICacheProvider
+    {
+        private readonly Dictionary<string, byte[]> _store = [];
+
+        public Task<byte[]?> GetAsync(string key, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_store.TryGetValue(key, out var val) ? val : null);
+
+        public Task SetAsync(
+            string key,
+            byte[] value,
+            int? ttlSeconds = null,
+            CancellationToken cancellationToken = default)
+        {
+            _store[key] = value;
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
+        {
+            _store.Remove(key);
+            return Task.CompletedTask;
+        }
+
+        public Task<int> ClearPrefixAsync(string prefix, CancellationToken cancellationToken = default) =>
+            Task.FromResult(0);
+
+        public Task<bool> HealthCheckAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(true);
+    }
+
     [Fact]
     public async Task LoginWithGoogleAsync_CreatesVerifiedUserAndIssuesTokens_WhenUserIsNew()
     {
@@ -338,5 +369,68 @@ public sealed class AuthServiceTests
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorType.Unauthorized, result.ErrorType);
         Assert.Empty(_users.Items);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_UnverifiedLocalAccount_ResetsPasswordAndRevokesExistingRefreshTokens()
+    {
+        var regResult = await _sut.RegisterAsync(
+            new RegisterRequest("victim@example.com", "PreRegistered", "AttackerPass123!", "en"));
+        Assert.True(regResult.IsSuccess);
+        Assert.False(_users.Items[0].EmailVerified);
+        var attackerRefreshToken = _tokens.Items[0];
+
+        var sut = new AuthService(
+            _users,
+            _roles,
+            _tokens,
+            _hasher,
+            _jwt,
+            _clock,
+            _uow,
+            NullLogger<AuthService>.Instance,
+            googleTokenVerifier: new FakeGoogleTokenVerifier(
+                new GoogleUserInfo("sub-victim", "victim@example.com", true, "Real Victim")));
+
+        var googleResult = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("valid-google-token", "en"));
+
+        Assert.True(googleResult.IsSuccess);
+        Assert.True(_users.Items[0].EmailVerified);
+        Assert.NotNull(attackerRefreshToken.RevokedAtUtc);
+
+        var attackerLoginResult = await _sut.LoginAsync(new LoginRequest("victim@example.com", "AttackerPass123!"));
+        Assert.False(attackerLoginResult.IsSuccess);
+        Assert.Equal(ErrorType.Unauthorized, attackerLoginResult.ErrorType);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_RejectsReplayedIdToken()
+    {
+        var cache = new FakeCacheProvider();
+        var sut = new AuthService(
+            _users,
+            _roles,
+            _tokens,
+            _hasher,
+            _jwt,
+            _clock,
+            _uow,
+            NullLogger<AuthService>.Instance,
+            cacheProvider: cache,
+            googleTokenVerifier: new FakeGoogleTokenVerifier(
+                new GoogleUserInfo(
+                    "sub-replay",
+                    "replay@example.com",
+                    true,
+                    "Replay User",
+                    _clock.UtcNow.AddMinutes(30),
+                    "jti-1")));
+
+        var first = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("same-id-token", "en"));
+        var second = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("same-id-token", "en"));
+
+        Assert.True(first.IsSuccess);
+        Assert.False(second.IsSuccess);
+        Assert.Equal(ErrorType.Unauthorized, second.ErrorType);
     }
 }

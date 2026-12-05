@@ -171,6 +171,13 @@ public sealed class AuthService(
             return Result<AuthResponse>.Unauthorized("Invalid Google token.");
         }
 
+        var replayKey = $"auth:google:used:{ComputeSha256Hex(idToken)}";
+        if (cacheProvider is not null && await cacheProvider.GetAsync(replayKey, cancellationToken) is not null)
+        {
+            logger.LogWarning("Google login rejected: ID token replay detected.");
+            return Result<AuthResponse>.Unauthorized("Google token has already been used.");
+        }
+
         var googleUser = await googleTokenVerifier.VerifyIdTokenAsync(idToken, cancellationToken);
         if (googleUser is null || !googleUser.EmailVerified || string.IsNullOrWhiteSpace(googleUser.Email))
         {
@@ -178,8 +185,18 @@ public sealed class AuthService(
             return Result<AuthResponse>.Unauthorized("Invalid or unverified Google token.");
         }
 
+        var now = dateTimeProvider.UtcNow;
+        if (cacheProvider is not null)
+        {
+            var ttl = googleUser.ExpiresAtUtc.HasValue
+                ? (int)Math.Clamp((googleUser.ExpiresAtUtc.Value - now).TotalSeconds, 60, 3600)
+                : 3600;
+            await cacheProvider.SetAsync(replayKey, [1], ttl, cancellationToken);
+        }
+
         var normalizedEmail = googleUser.Email.Trim().ToLowerInvariant();
         var user = await userRepository.GetByEmailWithRoleAsync(normalizedEmail, cancellationToken);
+        var isNewUser = user is null;
         string roleName;
 
         if (user is null)
@@ -204,7 +221,7 @@ public sealed class AuthService(
                     passwordHash,
                     roleId,
                     request.PreferredLanguage);
-                user.VerifyEmail(dateTimeProvider.UtcNow);
+                user.VerifyEmail(now);
             }
             catch (DomainException ex)
             {
@@ -229,7 +246,14 @@ public sealed class AuthService(
 
             if (!user.EmailVerified)
             {
-                user.VerifyEmail(dateTimeProvider.UtcNow);
+                // Defend against pre-account takeover: overwrite unverified password & revoke sessions.
+                var resetPassword = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+                user.ResetPasswordHash(passwordHasher.Hash(resetPassword), now);
+                user.VerifyEmail(now);
+                await refreshTokenRepository.RevokeAllForUserAsync(user.Id, now, cancellationToken);
+                logger.LogWarning(
+                    "Unverified local account claimed via verified Google login; password reset and existing sessions revoked [userId={UserId}]",
+                    user.Id);
             }
 
             roleName = user.Role?.Name ?? "User";
@@ -237,7 +261,18 @@ public sealed class AuthService(
 
         var (accessToken, rawRefreshToken, refreshTokenEntity) = IssueTokens(user, roleName);
         await refreshTokenRepository.AddAsync(refreshTokenEntity, cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex) when (isNewUser && IsUniqueConstraintViolation(ex))
+        {
+            logger.LogWarning(
+                ex,
+                "Concurrent Google account creation conflict [email={Email}]",
+                MaskEmail(normalizedEmail));
+            return Result<AuthResponse>.Conflict("Account creation is already in progress. Please try again.");
+        }
 
         logger.LogInformation(
             "User authenticated via Google [userId={UserId}, role={Role}]",
@@ -436,5 +471,23 @@ public sealed class AuthService(
         }
 
         return $"{email[0]}***{email[at..]}";
+    }
+
+    private static string ComputeSha256Hex(string input)
+        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input)));
+
+    private static bool IsUniqueConstraintViolation(Exception ex)
+    {
+        for (var current = ex; current is not null; current = current.InnerException)
+        {
+            var msg = current.Message;
+            if (msg.Contains("23505", StringComparison.OrdinalIgnoreCase)
+                || msg.Contains("duplicate key", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

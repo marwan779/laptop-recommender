@@ -4,7 +4,9 @@ public sealed record GoogleUserInfo(
     string Subject,
     string Email,
     bool EmailVerified,
-    string FullName);
+    string FullName,
+    DateTime? ExpiresAtUtc = null,
+    string? JwtId = null);
 
 public interface IGoogleTokenVerifier
 {

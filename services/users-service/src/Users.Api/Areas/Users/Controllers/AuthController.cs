@@ -75,6 +75,16 @@ public sealed class AuthController(
         [FromBody] GoogleAuthRequest request,
         CancellationToken cancellationToken)
     {
+        if (!IsSameOriginRequest())
+        {
+            logger.LogWarning(
+                "Google auth rejected: cross-origin request [origin={Origin}, host={Host}, clientIp={ClientIp}]",
+                Request.Headers.Origin.ToString(),
+                Request.Host.Value,
+                ResolveClientIp());
+            return Unauthorized();
+        }
+
         if (!string.IsNullOrWhiteSpace(request.CompanyWebsite))
         {
             logger.LogWarning(

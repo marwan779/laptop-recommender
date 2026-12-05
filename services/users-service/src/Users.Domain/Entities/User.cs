@@ -87,6 +87,17 @@ public sealed class User : BaseEntity
         TouchUpdatedAt(utcNow);
     }
 
+    public void ResetPasswordHash(string passwordHash, DateTime utcNow)
+    {
+        if (string.IsNullOrWhiteSpace(passwordHash))
+        {
+            throw new DomainException("Password hash is required.");
+        }
+
+        PasswordHash = passwordHash;
+        TouchUpdatedAt(utcNow);
+    }
+
     public void Deactivate(DateTime utcNow)
     {
         IsActive = false;
