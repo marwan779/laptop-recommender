@@ -5,18 +5,22 @@ import type {
   CreateFeedbackRequest,
   CreateProsConsSuggestionRequest,
   FeedbackReport,
+  GoogleAuthRequest,
   LoginRequest,
   MarkAllReadResponse,
   NotificationItem,
   NotificationListResponse,
   ProsConsSuggestion,
   RegisterRequest,
+  RegisterResponse,
+  ResendVerificationRequest,
   ReviewProsConsSuggestionRequest,
   RoleInfo,
   UnreadCountResponse,
   UpdateFeedbackStatusRequest,
   UpdateWishlistPreferencesRequest,
   UserProfile,
+  VerifyEmailRequest,
   WishlistItem,
 } from '../types/users'
 
@@ -146,9 +150,37 @@ export async function loginUser(request: LoginRequest): Promise<AuthResponse> {
   return data
 }
 
-export async function registerUser(request: RegisterRequest): Promise<AuthResponse> {
-  const data = await usersFetch<AuthResponse>(
+export async function registerUser(request: RegisterRequest): Promise<RegisterResponse> {
+  return usersFetch<RegisterResponse>(
     '/auth/register',
+    { method: 'POST', body: JSON.stringify(request) },
+    false,
+  )
+}
+
+export async function verifyEmail(request: VerifyEmailRequest): Promise<AuthResponse> {
+  const data = await usersFetch<AuthResponse>(
+    '/auth/verify-email',
+    { method: 'POST', body: JSON.stringify(request) },
+    false,
+  )
+  storeTokens(data.accessToken)
+  return data
+}
+
+export async function resendVerificationEmail(
+  request: ResendVerificationRequest,
+): Promise<{ message: string }> {
+  return usersFetch<{ message: string }>(
+    '/auth/resend-verification',
+    { method: 'POST', body: JSON.stringify(request) },
+    false,
+  )
+}
+
+export async function loginWithGoogle(request: GoogleAuthRequest): Promise<AuthResponse> {
+  const data = await usersFetch<AuthResponse>(
+    '/auth/google',
     { method: 'POST', body: JSON.stringify(request) },
     false,
   )

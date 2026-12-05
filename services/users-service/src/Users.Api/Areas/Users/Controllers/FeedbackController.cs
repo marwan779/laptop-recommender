@@ -53,17 +53,5 @@ public sealed class FeedbackController(
     }
 
     private string ResolveClientIp()
-    {
-        var forwardedFor = Request.Headers["X-Forwarded-For"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(forwardedFor))
-        {
-            var first = forwardedFor.Split(',', 2)[0].Trim();
-            if (!string.IsNullOrWhiteSpace(first))
-            {
-                return first;
-            }
-        }
-
-        return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-    }
+        => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 }

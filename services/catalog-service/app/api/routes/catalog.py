@@ -45,6 +45,7 @@ router = APIRouter(tags=["Catalog & Laptop Details"])
     "/catalog/laptops",
     response_model=CatalogListResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(guard_catalog_pagination)],
     include_in_schema=False,
 )
 async def list_laptops(
@@ -148,6 +149,7 @@ async def get_laptop_detail(
     "/catalog/laptops/{laptop_id}",
     response_model=FullLaptopDetailResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(guard_laptop_detail_enumeration)],
     include_in_schema=False,
 )
 async def get_catalog_laptop_detail(
@@ -190,6 +192,7 @@ async def get_laptop_price_history(
     "/catalog/laptops/{laptop_id}/price-history",
     response_model=LaptopPriceHistoryResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(guard_price_history_enumeration)],
     include_in_schema=False,
 )
 async def get_catalog_laptop_price_history(

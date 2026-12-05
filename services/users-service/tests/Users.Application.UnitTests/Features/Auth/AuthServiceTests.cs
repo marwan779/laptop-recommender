@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Users.Application.Common.Interfaces;
+using Users.Application.Common.Interfaces.Caching;
+using Users.Application.Common.Interfaces.Jobs;
+using Users.Application.Common.Interfaces.Messaging;
 using Users.Application.Common.Interfaces.Repositories;
 using Users.Application.Common.Interfaces.Security;
 using Users.Application.Common.Models;
@@ -14,6 +17,9 @@ public sealed class AuthServiceTests
     private readonly FakeUserRepository _users = new();
     private readonly FakeRoleRepository _roles = new();
     private readonly FakeRefreshTokenRepository _tokens;
+    private readonly FakeEmailVerificationTokenRepository _verificationTokens;
+    private readonly FakeBackgroundJobScheduler _jobs = new();
+    private readonly FakeCacheProvider _cache = new();
     private readonly FakePasswordHasher _hasher = new();
     private readonly FakeJwtTokenGenerator _jwt = new();
     private readonly FakeClock _clock = new(new DateTime(2026, 11, 26, 19, 0, 0, DateTimeKind.Utc));
@@ -23,23 +29,58 @@ public sealed class AuthServiceTests
     public AuthServiceTests()
     {
         _tokens = new FakeRefreshTokenRepository(_users);
-        _sut = new AuthService(_users, _roles, _tokens, _hasher, _jwt, _clock, _uow, NullLogger<AuthService>.Instance);
+        _verificationTokens = new FakeEmailVerificationTokenRepository(_users);
+        _sut = new AuthService(
+            _users,
+            _roles,
+            _tokens,
+            _hasher,
+            _jwt,
+            _clock,
+            _uow,
+            NullLogger<AuthService>.Instance,
+            cacheProvider: _cache,
+            emailVerificationTokenRepository: _verificationTokens,
+            backgroundJobScheduler: _jobs,
+            emailVerificationOptions: new EmailVerificationOptions
+            {
+                PublicBaseUrl = "https://lappick.com",
+                TokenExpiryMinutes = 30,
+            });
+    }
+
+    private async Task<AuthResponse> RegisterAndVerifyAsync(
+        string email,
+        string fullName,
+        string password,
+        string lang = "ar")
+    {
+        var reg = await _sut.RegisterAsync(new RegisterRequest(email, fullName, password, lang));
+        Assert.True(reg.IsSuccess);
+        var payload = _jobs.SentVerificationEmails.Last();
+        var rawToken = Uri.UnescapeDataString(payload.VerificationUrl.Split("token=")[1]);
+        var verified = await _sut.VerifyEmailAsync(new VerifyEmailRequest(rawToken));
+        Assert.True(verified.IsSuccess);
+        return verified.Value!;
     }
 
     [Fact]
-    public async Task RegisterAsync_CreatesUserAndIssuesTokens()
+    public async Task RegisterAsync_CreatesUnverifiedUserAndEnqueuesVerificationEmail()
     {
         var result = await _sut.RegisterAsync(
             new RegisterRequest("  Alice@Example.com ", "Alice Doe", "StrongPass123!", "en"));
 
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
-        Assert.Equal("alice@example.com", result.Value!.Email);
-        Assert.Equal("User", result.Value.Role);
-        Assert.Equal("en", result.Value.PreferredLanguage);
+        Assert.True(result.Value!.RequiresEmailVerification);
+        Assert.Equal("alice@example.com", result.Value.Email);
         Assert.Equal(1, _uow.SaveCount);
         Assert.Single(_users.Items);
-        Assert.Single(_tokens.Items);
+        Assert.False(_users.Items[0].EmailVerified);
+        Assert.Empty(_tokens.Items);
+        Assert.Single(_verificationTokens.Items);
+        Assert.Single(_jobs.SentVerificationEmails);
+        Assert.StartsWith("https://lappick.com/verify-email?token=", _jobs.SentVerificationEmails[0].VerificationUrl);
     }
 
     [Fact]
@@ -63,9 +104,21 @@ public sealed class AuthServiceTests
     }
 
     [Fact]
-    public async Task LoginAsync_ValidCredentials_ReturnsTokens()
+    public async Task LoginAsync_BlocksUnverifiedEmail()
     {
         await _sut.RegisterAsync(new RegisterRequest("bob@example.com", "Bob", "Secret1234"));
+
+        var result = await _sut.LoginAsync(new LoginRequest("bob@example.com", "Secret1234"));
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(ErrorType.Forbidden, result.ErrorType);
+        Assert.Empty(_tokens.Items);
+    }
+
+    [Fact]
+    public async Task LoginAsync_ValidCredentials_ReturnsTokens()
+    {
+        await RegisterAndVerifyAsync("bob@example.com", "Bob", "Secret1234");
 
         var result = await _sut.LoginAsync(new LoginRequest("BOB@example.com", "Secret1234"));
 
@@ -77,7 +130,7 @@ public sealed class AuthServiceTests
     [Fact]
     public async Task LoginAsync_WrongPassword_ReturnsUnauthorized()
     {
-        await _sut.RegisterAsync(new RegisterRequest("bob@example.com", "Bob", "Secret1234"));
+        await RegisterAndVerifyAsync("bob@example.com", "Bob", "Secret1234");
 
         var result = await _sut.LoginAsync(new LoginRequest("bob@example.com", "WrongPass"));
 
@@ -88,8 +141,8 @@ public sealed class AuthServiceTests
     [Fact]
     public async Task LoginAsync_DeactivatedUser_ReturnsForbidden()
     {
-        var reg = await _sut.RegisterAsync(new RegisterRequest("bob@example.com", "Bob", "Secret1234"));
-        _users.Items.Single(u => u.Id == reg.Value!.UserId).Deactivate(_clock.UtcNow);
+        var auth = await RegisterAndVerifyAsync("bob@example.com", "Bob", "Secret1234");
+        _users.Items.Single(u => u.Id == auth.UserId).Deactivate(_clock.UtcNow);
 
         var result = await _sut.LoginAsync(new LoginRequest("bob@example.com", "Secret1234"));
 
@@ -98,10 +151,79 @@ public sealed class AuthServiceTests
     }
 
     [Fact]
+    public async Task VerifyEmailAsync_MarksEmailVerifiedAndIssuesTokens()
+    {
+        await _sut.RegisterAsync(new RegisterRequest("verify@example.com", "Verify User", "Secret1234", "en"));
+        var rawToken = Uri.UnescapeDataString(_jobs.SentVerificationEmails.Single().VerificationUrl.Split("token=")[1]);
+
+        var result = await _sut.VerifyEmailAsync(new VerifyEmailRequest(rawToken));
+
+        Assert.True(result.IsSuccess);
+        Assert.True(_users.Items.Single().EmailVerified);
+        Assert.NotNull(_verificationTokens.Items.Single().UsedAtUtc);
+        Assert.Single(_tokens.Items);
+    }
+
+    [Fact]
+    public async Task VerifyEmailAsync_RejectsReusedOrExpiredToken()
+    {
+        await _sut.RegisterAsync(new RegisterRequest("verify2@example.com", "Verify Two", "Secret1234", "en"));
+        var rawToken = Uri.UnescapeDataString(_jobs.SentVerificationEmails.Single().VerificationUrl.Split("token=")[1]);
+
+        var first = await _sut.VerifyEmailAsync(new VerifyEmailRequest(rawToken));
+        var second = await _sut.VerifyEmailAsync(new VerifyEmailRequest(rawToken));
+        Assert.True(first.IsSuccess);
+        Assert.True(second.IsFailure);
+        Assert.Equal(ErrorType.Validation, second.ErrorType);
+
+        await _sut.RegisterAsync(new RegisterRequest("expired@example.com", "Expired", "Secret1234", "en"));
+        var expiredRawToken = Uri.UnescapeDataString(_jobs.SentVerificationEmails.Last().VerificationUrl.Split("token=")[1]);
+        _clock.UtcNow = _clock.UtcNow.AddMinutes(31);
+        var expiredResult = await _sut.VerifyEmailAsync(new VerifyEmailRequest(expiredRawToken));
+        Assert.True(expiredResult.IsFailure);
+        Assert.Equal(ErrorType.Validation, expiredResult.ErrorType);
+    }
+
+    [Fact]
+    public async Task ResendVerificationEmailAsync_EnforcesCooldownAndAntiEnumeration()
+    {
+        var unknownResult = await _sut.ResendVerificationEmailAsync(new ResendVerificationRequest("missing@example.com"));
+        Assert.True(unknownResult.IsSuccess);
+        Assert.Empty(_jobs.SentVerificationEmails);
+
+        await _sut.RegisterAsync(new RegisterRequest("resend@example.com", "Resend User", "Secret1234", "en"));
+        Assert.Single(_jobs.SentVerificationEmails);
+
+        var resend1 = await _sut.ResendVerificationEmailAsync(new ResendVerificationRequest("resend@example.com", "en"));
+        Assert.True(resend1.IsSuccess);
+        Assert.Equal(2, _jobs.SentVerificationEmails.Count);
+        Assert.NotNull(_verificationTokens.Items[0].UsedAtUtc);
+
+        // Second immediate resend within 60s cooldown succeeds silently without sending another email
+        var resend2 = await _sut.ResendVerificationEmailAsync(new ResendVerificationRequest("resend@example.com", "en"));
+        Assert.True(resend2.IsSuccess);
+        Assert.Equal(2, _jobs.SentVerificationEmails.Count);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_UsesAllowlistedRequestOriginAndRejectsUntrustedOrigin()
+    {
+        await _sut.RegisterAsync(
+            new RegisterRequest("local@example.com", "Local Dev", "Secret1234", "en"),
+            requestOrigin: "http://localhost:3000");
+        Assert.StartsWith("http://localhost:3000/verify-email?token=", _jobs.SentVerificationEmails.Last().VerificationUrl);
+
+        await _sut.RegisterAsync(
+            new RegisterRequest("evil@example.com", "Evil Test", "Secret1234", "en"),
+            requestOrigin: "https://evil.com");
+        Assert.StartsWith("https://lappick.com/verify-email?token=", _jobs.SentVerificationEmails.Last().VerificationUrl);
+    }
+
+    [Fact]
     public async Task RefreshAsync_ValidToken_RotatesToken()
     {
-        var reg = await _sut.RegisterAsync(new RegisterRequest("carol@example.com", "Carol", "Secret1234"));
-        var oldRefresh = reg.Value!.RefreshToken;
+        var reg = await RegisterAndVerifyAsync("carol@example.com", "Carol", "Secret1234");
+        var oldRefresh = reg.RefreshToken;
 
         _clock.UtcNow = _clock.UtcNow.AddHours(1);
         var refreshed = await _sut.RefreshAsync(new RefreshTokenRequest(oldRefresh));
@@ -116,8 +238,8 @@ public sealed class AuthServiceTests
     [Fact]
     public async Task RefreshAsync_ReusedRevokedToken_RevokesAllUserTokens()
     {
-        var reg = await _sut.RegisterAsync(new RegisterRequest("carol@example.com", "Carol", "Secret1234"));
-        var stolenOldToken = reg.Value!.RefreshToken;
+        var reg = await RegisterAndVerifyAsync("carol@example.com", "Carol", "Secret1234");
+        var stolenOldToken = reg.RefreshToken;
         await _sut.RefreshAsync(new RefreshTokenRequest(stolenOldToken));
 
         var reuseAttempt = await _sut.RefreshAsync(new RefreshTokenRequest(stolenOldToken));
@@ -130,9 +252,9 @@ public sealed class AuthServiceTests
     [Fact]
     public async Task LogoutAsync_RevokesProvidedToken()
     {
-        var reg = await _sut.RegisterAsync(new RegisterRequest("dave@example.com", "Dave", "Secret1234"));
+        var reg = await RegisterAndVerifyAsync("dave@example.com", "Dave", "Secret1234");
 
-        var logout = await _sut.LogoutAsync(new RefreshTokenRequest(reg.Value!.RefreshToken));
+        var logout = await _sut.LogoutAsync(new RefreshTokenRequest(reg.RefreshToken));
 
         Assert.True(logout.IsSuccess);
         Assert.NotNull(_tokens.Items.Single().RevokedAtUtc);
@@ -141,9 +263,9 @@ public sealed class AuthServiceTests
     [Fact]
     public async Task GetProfileAsync_ReturnsProfileOrNotFound()
     {
-        var reg = await _sut.RegisterAsync(new RegisterRequest("eve@example.com", "Eve", "Secret1234", "ar"));
+        var reg = await RegisterAndVerifyAsync("eve@example.com", "Eve", "Secret1234", "ar");
 
-        var found = await _sut.GetProfileAsync(reg.Value!.UserId);
+        var found = await _sut.GetProfileAsync(reg.UserId);
         var missing = await _sut.GetProfileAsync(Guid.NewGuid());
 
         Assert.True(found.IsSuccess);
@@ -258,6 +380,232 @@ public sealed class AuthServiceTests
         {
             SaveCount++;
             return Task.FromResult(1);
+        }
+    }
+
+    private sealed class FakeGoogleTokenVerifier(GoogleUserInfo? result) : IGoogleTokenVerifier
+    {
+        public Task<GoogleUserInfo?> VerifyIdTokenAsync(string idToken, CancellationToken cancellationToken = default) =>
+            Task.FromResult(result);
+    }
+
+    private sealed class FakeCacheProvider : ICacheProvider
+    {
+        private readonly Dictionary<string, byte[]> _store = [];
+
+        public Task<byte[]?> GetAsync(string key, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_store.TryGetValue(key, out var val) ? val : null);
+
+        public Task SetAsync(
+            string key,
+            byte[] value,
+            int? ttlSeconds = null,
+            CancellationToken cancellationToken = default)
+        {
+            _store[key] = value;
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
+        {
+            _store.Remove(key);
+            return Task.CompletedTask;
+        }
+
+        public Task<int> ClearPrefixAsync(string prefix, CancellationToken cancellationToken = default) =>
+            Task.FromResult(0);
+
+        public Task<bool> HealthCheckAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(true);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_CreatesVerifiedUserAndIssuesTokens_WhenUserIsNew()
+    {
+        var sut = new AuthService(
+            _users,
+            _roles,
+            _tokens,
+            _hasher,
+            _jwt,
+            _clock,
+            _uow,
+            NullLogger<AuthService>.Instance,
+            googleTokenVerifier: new FakeGoogleTokenVerifier(
+                new GoogleUserInfo("sub-123", "NewGoogle@Example.com", true, "Google User")));
+
+        var result = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("valid-google-id-token", "en"));
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Value);
+        Assert.Equal("newgoogle@example.com", result.Value!.Email);
+        Assert.Equal("Google User", result.Value.FullName);
+        Assert.Single(_users.Items);
+        Assert.True(_users.Items[0].EmailVerified);
+        Assert.Single(_tokens.Items);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_LinksExistingUserAndMarksEmailVerified()
+    {
+        await _sut.RegisterAsync(new RegisterRequest("existing@example.com", "Existing User", "StrongPass123!", "ar"));
+        Assert.False(_users.Items[0].EmailVerified);
+
+        var sut = new AuthService(
+            _users,
+            _roles,
+            _tokens,
+            _hasher,
+            _jwt,
+            _clock,
+            _uow,
+            NullLogger<AuthService>.Instance,
+            googleTokenVerifier: new FakeGoogleTokenVerifier(
+                new GoogleUserInfo("sub-456", "existing@example.com", true, "Existing User")));
+
+        var result = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("valid-google-id-token", "ar"));
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(_users.Items);
+        Assert.True(_users.Items[0].EmailVerified);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_RejectsUnverifiedGoogleToken()
+    {
+        var sut = new AuthService(
+            _users,
+            _roles,
+            _tokens,
+            _hasher,
+            _jwt,
+            _clock,
+            _uow,
+            NullLogger<AuthService>.Instance,
+            googleTokenVerifier: new FakeGoogleTokenVerifier(
+                new GoogleUserInfo("sub-789", "unverified@example.com", false, "Unverified")));
+
+        var result = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("unverified-token", "en"));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorType.Unauthorized, result.ErrorType);
+        Assert.Empty(_users.Items);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_UnverifiedLocalAccount_ResetsPasswordAndRevokesExistingRefreshTokens()
+    {
+        var regResult = await _sut.RegisterAsync(
+            new RegisterRequest("victim@example.com", "PreRegistered", "AttackerPass123!", "en"));
+        Assert.True(regResult.IsSuccess);
+        Assert.False(_users.Items[0].EmailVerified);
+
+        var sut = new AuthService(
+            _users,
+            _roles,
+            _tokens,
+            _hasher,
+            _jwt,
+            _clock,
+            _uow,
+            NullLogger<AuthService>.Instance,
+            googleTokenVerifier: new FakeGoogleTokenVerifier(
+                new GoogleUserInfo("sub-victim", "victim@example.com", true, "Real Victim")));
+
+        var googleResult = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("valid-google-token", "en"));
+
+        Assert.True(googleResult.IsSuccess);
+        Assert.True(_users.Items[0].EmailVerified);
+
+        var attackerLoginResult = await _sut.LoginAsync(new LoginRequest("victim@example.com", "AttackerPass123!"));
+        Assert.False(attackerLoginResult.IsSuccess);
+        Assert.Equal(ErrorType.Unauthorized, attackerLoginResult.ErrorType);
+    }
+
+    [Fact]
+    public async Task LoginWithGoogleAsync_RejectsReplayedIdToken()
+    {
+        var cache = new FakeCacheProvider();
+        var sut = new AuthService(
+            _users,
+            _roles,
+            _tokens,
+            _hasher,
+            _jwt,
+            _clock,
+            _uow,
+            NullLogger<AuthService>.Instance,
+            cacheProvider: cache,
+            googleTokenVerifier: new FakeGoogleTokenVerifier(
+                new GoogleUserInfo(
+                    "sub-replay",
+                    "replay@example.com",
+                    true,
+                    "Replay User",
+                    _clock.UtcNow.AddMinutes(30),
+                    "jti-1")));
+
+        var first = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("same-id-token", "en"));
+        var second = await sut.LoginWithGoogleAsync(new GoogleAuthRequest("same-id-token", "en"));
+
+        Assert.True(first.IsSuccess);
+        Assert.False(second.IsSuccess);
+        Assert.Equal(ErrorType.Unauthorized, second.ErrorType);
+    }
+
+    private sealed class FakeEmailVerificationTokenRepository(FakeUserRepository users)
+        : IEmailVerificationTokenRepository
+    {
+        public List<EmailVerificationToken> Items { get; } = [];
+
+        public Task<EmailVerificationToken?> GetByTokenHashAsync(
+            string tokenHash,
+            CancellationToken cancellationToken = default)
+        {
+            var token = Items.FirstOrDefault(t => t.TokenHash == tokenHash);
+            if (token is not null)
+            {
+                var user = users.Items.FirstOrDefault(u => u.Id == token.UserId);
+                typeof(EmailVerificationToken).GetProperty(nameof(EmailVerificationToken.User))!.SetValue(token, user);
+            }
+            return Task.FromResult(token);
+        }
+
+        public Task AddAsync(EmailVerificationToken token, CancellationToken cancellationToken = default)
+        {
+            Items.Add(token);
+            return Task.CompletedTask;
+        }
+
+        public Task InvalidateAllForUserAsync(Guid userId, DateTime utcNow, CancellationToken cancellationToken = default)
+        {
+            foreach (var token in Items.Where(t => t.UserId == userId && t.UsedAtUtc is null))
+            {
+                token.MarkUsed(utcNow);
+            }
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteExpiredAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+    }
+
+    private sealed class FakeBackgroundJobScheduler : IBackgroundJobScheduler
+    {
+        public List<EmailVerificationEmailJobPayload> SentVerificationEmails { get; } = [];
+
+        public string EnqueuePriceAlertEmail(PriceAlertEmailJobPayload payload) => "job";
+        public string EnqueuePriceAlertSlackAlert(PriceAlertEmailJobPayload payload) => "job";
+        public string EnqueueFeedbackAdminAlertEmail(FeedbackAdminAlertEmailPayload payload) => "job";
+        public string EnqueueFeedbackReviewedEmail(FeedbackReviewedEmailPayload payload) => "job";
+        public string EnqueueFeedbackSlackAlert(FeedbackSlackAlertPayload payload) => "job";
+        public string EnqueueProsConsSlackAlert(ProsConsSlackAlertPayload payload) => "job";
+        public string EnqueueProsConsReviewedEmail(ProsConsReviewedEmailPayload payload) => "job";
+        public string EnqueueCommunityProConApprovedPublish(CommunityProConApprovedEventPayload payload) => "job";
+        public string EnqueueEmailVerificationEmail(EmailVerificationEmailJobPayload payload)
+        {
+            SentVerificationEmails.Add(payload);
+            return "job-verify";
         }
     }
 }

@@ -27,6 +27,8 @@ from __future__ import annotations
 import json
 from app.common.logger import get_logger
 from app.common.resilience import ErrorCategory, resilient_boundary
+import os
+import tempfile
 from pathlib import Path
 import time
 from typing import Any
@@ -137,7 +139,7 @@ class ScrapeOrchestrator:
         use_sovereign = False
         has_custom_scrape_store = "_scrape_store" in self.__dict__
         precombined_unified: Any = None
-        out_dir = Path(request.output_dir) if request.output_dir else Path("scraping results")
+        out_dir = self._resolve_safe_output_dir(request.output_dir)
 
         if store_tasks and request.level == 2 and not has_custom_scrape_store:
             # Phase 1: Scrape Level 2 PDPs + run lightweight pre-combiner extraction (ZERO ONNX loaded).
@@ -734,6 +736,27 @@ class ScrapeOrchestrator:
             save_output=True,
         )
 
+    @staticmethod
+    def _resolve_safe_output_dir(raw_dir: str | None) -> Path:
+        base_dir = (Path(__file__).resolve().parents[2] / "scraping results").resolve()
+        if not raw_dir or not raw_dir.strip():
+            return base_dir
+        candidate = Path(raw_dir.strip())
+        if candidate.is_absolute():
+            resolved = candidate.resolve()
+            if resolved.is_relative_to(base_dir):
+                return resolved
+            # Allow pytest tmp_path fixtures during automated test runs without relaxing prod confinement.
+            if os.getenv("PYTEST_CURRENT_TEST"):
+                temp_root = Path(tempfile.gettempdir()).resolve()
+                if resolved.is_relative_to(temp_root):
+                    return resolved
+            raise ValueError("output_dir escapes the allowed scraping results directory.")
+        resolved = (base_dir / candidate).resolve()
+        if not resolved.is_relative_to(base_dir):
+            raise ValueError("output_dir escapes the allowed scraping results directory.")
+        return resolved
+
     def _should_upload(self, req: ScrapeRequest) -> bool:
         return bool(req.upload_to_bucket or self.upload_to_bucket)
 
@@ -749,7 +772,7 @@ class ScrapeOrchestrator:
             return None
         if not req.output_dir:
             return None
-        out_dir = Path(req.output_dir)
+        out_dir = self._resolve_safe_output_dir(req.output_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         return out_dir / filename
 

@@ -195,5 +195,6 @@ public sealed class FeedbackServiceTests
         public string EnqueueProsConsSlackAlert(ProsConsSlackAlertPayload payload) => "job-pros-slack";
         public string EnqueueProsConsReviewedEmail(ProsConsReviewedEmailPayload payload) => "job-pros-email";
         public string EnqueueCommunityProConApprovedPublish(CommunityProConApprovedEventPayload payload) => "job-pros-mq";
+        public string EnqueueEmailVerificationEmail(EmailVerificationEmailJobPayload payload) => "job-verify-email";
     }
 }

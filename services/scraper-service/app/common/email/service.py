@@ -9,6 +9,7 @@ from email.mime.text import MIMEText
 from email.utils import formataddr
 from pathlib import Path
 import smtplib
+import ssl
 
 from app.common.logger import get_logger
 from app.core.email_config import EmailSettings, get_email_settings
@@ -85,11 +86,13 @@ class EmailService:
             all_destinations = list(req.recipients) + list(req.cc) + list(req.bcc)
 
             # Connect via SMTP (SSL for port 465, STARTTLS for 587/25)
+            tls_context = ssl.create_default_context()
             if self.settings.smtp_port == 465:
                 server = smtplib.SMTP_SSL(
                     self.settings.smtp_host,
                     self.settings.smtp_port,
                     timeout=15,
+                    context=tls_context,
                 )
             else:
                 server = smtplib.SMTP(
@@ -99,7 +102,7 @@ class EmailService:
                 )
                 if self.settings.smtp_use_tls:
                     server.ehlo()
-                    server.starttls()
+                    server.starttls(context=tls_context)
                     server.ehlo()
 
             if self.settings.smtp_user and self.settings.smtp_password:

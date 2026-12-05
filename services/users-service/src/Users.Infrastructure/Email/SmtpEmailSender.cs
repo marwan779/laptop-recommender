@@ -18,8 +18,7 @@ public sealed class SmtpEmailSender(
         if (!_options.Enabled || string.IsNullOrWhiteSpace(_options.SmtpHost))
         {
             logger.LogInformation(
-                "Email delivery disabled or SmtpHost not configured; skipping email [to={ToEmail}, subject={Subject}]",
-                message.ToEmail,
+                "Email delivery disabled or SmtpHost not configured; skipping email [subject={Subject}]",
                 message.Subject);
             return;
         }
@@ -52,8 +51,7 @@ public sealed class SmtpEmailSender(
         await client.DisconnectAsync(quit: true, cancellationToken);
 
         logger.LogInformation(
-            "Sent email [to={ToEmail}, subject={Subject}]",
-            message.ToEmail,
+            "Sent email [subject={Subject}]",
             message.Subject);
     }
 }

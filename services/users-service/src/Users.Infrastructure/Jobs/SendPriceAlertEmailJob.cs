@@ -27,8 +27,7 @@ public sealed class SendPriceAlertEmailJob(
         await emailSender.SendAsync(message, cancellationToken);
 
         logger.LogInformation(
-            "Completed background price alert email job [to={ToEmail}, canonicalId={CanonicalId}, changeType={ChangeType}]",
-            payload.ToEmail,
+            "Completed background price alert email job [canonicalId={CanonicalId}, changeType={ChangeType}]",
             payload.CanonicalId,
             payload.ChangeType);
     }

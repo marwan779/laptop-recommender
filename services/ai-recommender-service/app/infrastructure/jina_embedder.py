@@ -6,6 +6,7 @@ cosine/vector math is delegated to the pure domain scorer.
 
 from __future__ import annotations
 
+import os
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -57,19 +58,26 @@ class JinaV3EmbeddingFunction(_EmbeddingFunctionBase):  # type: ignore[misc,vali
             from sentence_transformers import SentenceTransformer
 
             dtype = torch.float16 if torch.cuda.is_available() else torch.float32
+            revision = (os.getenv("JINA_MODEL_REVISION") or "").strip() or None
+            offline_only = os.getenv("HF_HUB_OFFLINE", "").strip() == "1"
+            st_kwargs: Dict[str, Any] = {
+                "trust_remote_code": True,
+                "truncate_dim": truncate_dim,
+                "local_files_only": offline_only,
+            }
+            if revision:
+                st_kwargs["revision"] = revision
             try:
                 JinaV3EmbeddingFunction._model_instance = SentenceTransformer(
                     model_name,
-                    trust_remote_code=True,
-                    truncate_dim=truncate_dim,
                     model_kwargs={"torch_dtype": dtype},
+                    **st_kwargs,
                 )
             except Exception:
                 # Fallback if float16 or remote code fails on older CPU
                 JinaV3EmbeddingFunction._model_instance = SentenceTransformer(
                     model_name,
-                    trust_remote_code=True,
-                    truncate_dim=truncate_dim,
+                    **st_kwargs,
                 )
             JinaV3EmbeddingFunction._model_instance.max_seq_length = 256
 

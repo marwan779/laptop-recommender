@@ -114,11 +114,11 @@ app.add_middleware(ResponseCacheMiddleware)
 app.add_middleware(CorrelationIdMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["X-Cache", "X-Cache-Key", "X-Cache-Lookup-Time-Ms", "X-Correlation-ID"],
+    allow_origins=settings.cors_allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Recommend-Token", "X-Correlation-ID", "Authorization", "X-API-Key"],
+    expose_headers=["X-Cache", "X-Correlation-ID"],
 )
 
 # Register routes

@@ -80,7 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
           <div className="min-w-0">
             <h1 className="nav-title">
-              <span>{isAr ? 'دليل اللابتوب' : 'Laptop Guide EG'}</span>
+              <span>Lappick</span>
             </h1>
             <p className="nav-sub">
               {isAr

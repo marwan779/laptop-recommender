@@ -9,9 +9,11 @@ SERVICE_ROOT = Path(__file__).resolve().parent.parent.parent
 
 class Settings(BaseSettings):
     service_name: str = "catalog-service"
-    environment: str = "development"
-    debug: bool = True
+    environment: str = "production"
+    debug: bool = False
     api_prefix: str = "/api/v1"
+    public_base_url: str = ""
+    cors_allowed_origins: list[str] = ["http://localhost:3000", "http://localhost"]
 
     # Database
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/laptop_recommender_catalog"
@@ -49,6 +51,13 @@ class Settings(BaseSettings):
     enable_anti_scraping: bool = True
     require_recommend_nonce: bool = False
     recommend_nonce_secret: str = "dev-recommend-nonce-secret-change-in-prod"
+
+    # Admin Scraping & Ingestion Auth (users-service JWT and/or Admin X-API-Key)
+    require_admin_auth: bool = True
+    admin_api_key: str = ""
+    jwt_secret_key: str = ""
+    jwt_issuer: str = "laptop-recommender-users"
+    jwt_audience: str = "laptop-recommender-clients"
 
     # Transactional Outbox Relay
     outbox_lease_duration_minutes: int = 5

@@ -1,5 +1,6 @@
 """FastAPI Application entry-point for Scraper Service."""
 
+import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -84,12 +85,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             logger.warning("Error during RabbitMQ shutdown: %s", exc)
 
 
+_IS_DEV = os.getenv("ENVIRONMENT", "production").strip().lower() in ("dev", "development", "local")
+
 app = FastAPI(
     title="Laptop Scraper Service",
     description="Autonomous web scraper service for official laptop brand portals and Egyptian retail stores.",
     version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url="/docs" if _IS_DEV else None,
+    redoc_url="/redoc" if _IS_DEV else None,
+    openapi_url="/openapi.json" if _IS_DEV else None,
     lifespan=lifespan,
 )
 
@@ -98,10 +102,10 @@ app = FastAPI(
 app.add_middleware(APIKeyAuthMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=[],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["X-API-Key", "Content-Type"],
 )
 
 # Route mounts

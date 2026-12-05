@@ -31,6 +31,28 @@ export interface RegisterRequest {
   companyWebsite?: string
 }
 
+export interface GoogleAuthRequest {
+  idToken: string
+  preferredLanguage?: string
+  companyWebsite?: string
+}
+
+export interface RegisterResponse {
+  requiresEmailVerification: boolean
+  email: string
+  message: string
+}
+
+export interface VerifyEmailRequest {
+  token: string
+}
+
+export interface ResendVerificationRequest {
+  email: string
+  preferredLanguage?: string
+  companyWebsite?: string
+}
+
 export interface WishlistItem {
   id: string
   canonicalId: string

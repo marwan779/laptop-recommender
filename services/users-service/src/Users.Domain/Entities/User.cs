@@ -16,6 +16,9 @@ public sealed class User : BaseEntity
     private readonly List<RefreshToken> _refreshTokens = [];
     public IReadOnlyCollection<RefreshToken> RefreshTokens => _refreshTokens.AsReadOnly();
 
+    private readonly List<EmailVerificationToken> _emailVerificationTokens = [];
+    public IReadOnlyCollection<EmailVerificationToken> EmailVerificationTokens => _emailVerificationTokens.AsReadOnly();
+
     private User() { }
 
     private User(
@@ -84,6 +87,17 @@ public sealed class User : BaseEntity
     public void VerifyEmail(DateTime utcNow)
     {
         EmailVerified = true;
+        TouchUpdatedAt(utcNow);
+    }
+
+    public void ResetPasswordHash(string passwordHash, DateTime utcNow)
+    {
+        if (string.IsNullOrWhiteSpace(passwordHash))
+        {
+            throw new DomainException("Password hash is required.");
+        }
+
+        PasswordHash = passwordHash;
         TouchUpdatedAt(utcNow);
     }
 

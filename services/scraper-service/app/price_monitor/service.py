@@ -1,6 +1,9 @@
 import asyncio
 from datetime import datetime, UTC
+import ipaddress
+import socket
 import time
+from urllib.parse import urlparse
 from curl_cffi.requests import AsyncSession
 
 from app.price_monitor.extractors import get_price_extractor
@@ -38,6 +41,23 @@ class PriceMonitorService:
             "Accept-Language": "en-US,en;q=0.9,ar;q=0.8",
         }
 
+    @staticmethod
+    async def _is_public_http_url(url: str) -> bool:
+        parsed = urlparse((url or "").strip())
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            return False
+        try:
+            infos = await asyncio.to_thread(socket.getaddrinfo, parsed.hostname, None)
+        except OSError:
+            return False
+        for _, _, _, _, sockaddr in infos:
+            try:
+                if not ipaddress.ip_address(sockaddr[0]).is_global:
+                    return False
+            except ValueError:
+                return False
+        return True
+
     async def _check_single_item(
         self,
         session: AsyncSession,
@@ -52,12 +72,30 @@ class PriceMonitorService:
                 await asyncio.sleep(self.request_delay_seconds)
 
             start_time = datetime.now(UTC).isoformat()
+            if not await self._is_public_http_url(item.product_url):
+                return PriceCheckItemResult(
+                    offer_id=item.offer_id,
+                    laptop_id=item.laptop_id,
+                    product_url=item.product_url,
+                    old_price_egp=item.current_price_egp,
+                    new_price_egp=None,
+                    old_in_stock=item.current_in_stock,
+                    new_in_stock=item.current_in_stock,
+                    has_changed=False,
+                    change_type=PriceChangeType.ERROR,
+                    price_delta_egp=0.0,
+                    http_status=None,
+                    error_message="Blocked unsafe or non-public product URL",
+                    checked_at=start_time,
+                )
+
             try:
                 resp = await session.get(
                     item.product_url,
                     headers=self.headers,
                     impersonate="chrome120",
                     timeout=self.timeout_seconds,
+                    allow_redirects=False,
                 )
                 http_status = resp.status_code
 

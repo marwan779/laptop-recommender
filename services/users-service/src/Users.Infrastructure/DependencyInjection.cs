@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IEmailVerificationTokenRepository, EmailVerificationTokenRepository>();
         services.AddScoped<IWishlistRepository, WishlistRepository>();
         services.AddScoped<IInboxRepository, InboxRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
@@ -91,6 +92,24 @@ public static class DependencyInjection
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+
+        var googleSection = configuration.GetSection(GoogleAuthSettings.SectionName);
+        services.Configure<GoogleAuthSettings>(options =>
+        {
+            if (!string.IsNullOrWhiteSpace(googleSection["ClientId"]))
+                options.ClientId = googleSection["ClientId"]!;
+        });
+        services.AddSingleton<IGoogleTokenVerifier, GoogleIdTokenVerifier>();
+
+        var emailVerificationSection = configuration.GetSection(
+            Users.Application.Features.Auth.Services.EmailVerificationOptions.SectionName);
+        var emailVerificationOptions = new Users.Application.Features.Auth.Services.EmailVerificationOptions();
+        if (!string.IsNullOrWhiteSpace(emailVerificationSection["PublicBaseUrl"]))
+            emailVerificationOptions.PublicBaseUrl = emailVerificationSection["PublicBaseUrl"]!;
+        if (int.TryParse(emailVerificationSection["TokenExpiryMinutes"], out var tokenExpiryMinutes)
+            && tokenExpiryMinutes > 0)
+            emailVerificationOptions.TokenExpiryMinutes = tokenExpiryMinutes;
+        services.AddSingleton(emailVerificationOptions);
 
         var cacheSection = configuration.GetSection(CacheOptions.SectionName);
         var cacheOptions = new CacheOptions();

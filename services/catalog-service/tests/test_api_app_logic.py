@@ -454,14 +454,21 @@ async def test_root_and_health_endpoints_not_cached(api_client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_scraping_operational_endpoints_pointers_and_logs(api_client: AsyncClient):
-    """GET /api/v1/scraping/pointers and /logs return 200 OK lists and bypass cache."""
-    r_pointers = await api_client.get("/api/v1/scraping/pointers")
-    assert r_pointers.status_code == 200
-    assert isinstance(r_pointers.json(), list)
-    assert "X-Cache" not in r_pointers.headers
+    """GET /api/v1/scraping/pointers and /logs return 200 OK lists when authenticated as admin."""
+    from app.api.dependencies.admin_auth import require_admin
+    from app.main import app
 
-    r_logs = await api_client.get("/api/v1/scraping/logs?limit=5")
-    assert r_logs.status_code == 200
-    assert isinstance(r_logs.json(), list)
-    assert len(r_logs.json()) <= 5
-    assert "X-Cache" not in r_logs.headers
+    app.dependency_overrides[require_admin] = lambda: None
+    try:
+        r_pointers = await api_client.get("/api/v1/scraping/pointers")
+        assert r_pointers.status_code == 200
+        assert isinstance(r_pointers.json(), list)
+        assert "X-Cache" not in r_pointers.headers
+
+        r_logs = await api_client.get("/api/v1/scraping/logs?limit=5")
+        assert r_logs.status_code == 200
+        assert isinstance(r_logs.json(), list)
+        assert len(r_logs.json()) <= 5
+        assert "X-Cache" not in r_logs.headers
+    finally:
+        app.dependency_overrides.pop(require_admin, None)

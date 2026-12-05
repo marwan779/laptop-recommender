@@ -80,17 +80,5 @@ public sealed class CorrelationIdMiddleware(
     }
 
     private static string ResolveClientIp(HttpContext context)
-    {
-        var forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(forwardedFor))
-        {
-            var first = forwardedFor.Split(',', 2)[0].Trim();
-            if (!string.IsNullOrWhiteSpace(first))
-            {
-                return first;
-            }
-        }
-
-        return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-    }
+        => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 }

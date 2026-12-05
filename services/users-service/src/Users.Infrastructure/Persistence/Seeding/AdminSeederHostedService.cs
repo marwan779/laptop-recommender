@@ -43,6 +43,13 @@ public sealed class AdminSeederHostedService(
 
             await EnsureSeedRolesAsync(dbContext, cancellationToken);
 
+            if (string.IsNullOrWhiteSpace(_options.Password) || _options.Password.Length < 8)
+            {
+                logger.LogWarning(
+                    "AdminSeed:Password is not configured (min 8 chars); skipping Admin seeding/promotion.");
+                return;
+            }
+
             var existingUser = await dbContext.Users
                 .FirstOrDefaultAsync(u => u.Email == normalizedEmail, cancellationToken);
 
@@ -72,17 +79,9 @@ public sealed class AdminSeederHostedService(
                 if (updated)
                 {
                     await dbContext.SaveChangesAsync(cancellationToken);
-                    logger.LogInformation("Promoted seeded Admin account [email={Email}]", normalizedEmail);
+                    logger.LogInformation("Promoted seeded Admin account [userId={UserId}]", existingUser.Id);
                 }
 
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(_options.Password) || _options.Password.Length < 8)
-            {
-                logger.LogWarning(
-                    "AdminSeed:Password is not configured (min 8 chars); skipping initial Admin user creation for {Email}",
-                    normalizedEmail);
                 return;
             }
 

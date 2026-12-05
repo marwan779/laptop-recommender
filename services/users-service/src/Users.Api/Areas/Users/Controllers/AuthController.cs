@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Users.Application.Common.Models;
@@ -21,7 +22,8 @@ public sealed class AuthController(
 
     [HttpPost("register")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(typeof(RegisterResponse), StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Register(
@@ -36,12 +38,18 @@ public sealed class AuthController(
             return BadRequest(new { detail = "Invalid request." });
         }
 
-        var result = await authService.RegisterAsync(request, cancellationToken);
-        return ToAuthCookieActionResult(result);
+        var result = await authService.RegisterAsync(request, cancellationToken, ResolveRequestOrigin());
+        if (!result.IsSuccess || result.Value is null)
+        {
+            return ToActionResult(result);
+        }
+
+        return Accepted(result.Value);
     }
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -59,6 +67,97 @@ public sealed class AuthController(
 
         var result = await authService.LoginAsync(request, cancellationToken);
         return ToAuthCookieActionResult(result);
+    }
+
+    [HttpPost("google")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GoogleLogin(
+        [FromBody] GoogleAuthRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!IsSameOriginRequest())
+        {
+            logger.LogWarning(
+                "Google auth rejected: cross-origin request [origin={Origin}, host={Host}, clientIp={ClientIp}]",
+                Request.Headers.Origin.ToString(),
+                Request.Host.Value,
+                ResolveClientIp());
+            return Unauthorized();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.CompanyWebsite))
+        {
+            logger.LogWarning(
+                "Auth honeypot triggered [endpoint=google, clientIp={ClientIp}]",
+                ResolveClientIp());
+            return BadRequest(new { detail = "Invalid request." });
+        }
+
+        var result = await authService.LoginWithGoogleAsync(request, cancellationToken);
+        return ToAuthCookieActionResult(result);
+    }
+
+    [HttpPost("verify-email")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> VerifyEmail(
+        [FromBody] VerifyEmailRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!IsSameOriginRequest())
+        {
+            logger.LogWarning(
+                "Verify email rejected: cross-origin request [origin={Origin}, host={Host}, clientIp={ClientIp}]",
+                Request.Headers.Origin.ToString(),
+                Request.Host.Value,
+                ResolveClientIp());
+            return Unauthorized();
+        }
+
+        var result = await authService.VerifyEmailAsync(request, cancellationToken);
+        return ToAuthCookieActionResult(result);
+    }
+
+    [HttpPost("resend-verification")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResendVerification(
+        [FromBody] ResendVerificationRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!IsSameOriginRequest())
+        {
+            logger.LogWarning(
+                "Resend verification rejected: cross-origin request [origin={Origin}, host={Host}, clientIp={ClientIp}]",
+                Request.Headers.Origin.ToString(),
+                Request.Host.Value,
+                ResolveClientIp());
+            return Unauthorized();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.CompanyWebsite))
+        {
+            logger.LogWarning(
+                "Auth honeypot triggered [endpoint=resend-verification, clientIp={ClientIp}]",
+                ResolveClientIp());
+            return BadRequest(new { detail = "Invalid request." });
+        }
+
+        await authService.ResendVerificationEmailAsync(request, cancellationToken, ResolveRequestOrigin());
+        return Ok(new
+        {
+            message = "If an unverified account exists for that email, a new verification link has been sent.",
+        });
     }
 
     [HttpPost("refresh")]
@@ -207,35 +306,48 @@ public sealed class AuthController(
             return true;
         }
 
+        var hasRefreshCookie = !string.IsNullOrWhiteSpace(Request.Cookies[RefreshCookieName]);
+        var expectedScheme = Request.Scheme;
+        var expectedPort = Request.Host.Port ?? (string.Equals(expectedScheme, "https", StringComparison.OrdinalIgnoreCase) ? 443 : 80);
+
         var origin = Request.Headers.Origin.ToString();
         if (!string.IsNullOrWhiteSpace(origin))
         {
             return Uri.TryCreate(origin, UriKind.Absolute, out var originUri)
-                   && string.Equals(originUri.Host, host, StringComparison.OrdinalIgnoreCase);
+                   && string.Equals(originUri.Scheme, expectedScheme, StringComparison.OrdinalIgnoreCase)
+                   && string.Equals(originUri.Host, host, StringComparison.OrdinalIgnoreCase)
+                   && originUri.Port == expectedPort;
         }
 
         var referer = Request.Headers.Referer.ToString();
         if (!string.IsNullOrWhiteSpace(referer))
         {
             return Uri.TryCreate(referer, UriKind.Absolute, out var refererUri)
-                   && string.Equals(refererUri.Host, host, StringComparison.OrdinalIgnoreCase);
+                   && string.Equals(refererUri.Scheme, expectedScheme, StringComparison.OrdinalIgnoreCase)
+                   && string.Equals(refererUri.Host, host, StringComparison.OrdinalIgnoreCase)
+                   && refererUri.Port == expectedPort;
         }
 
-        return true;
+        // If relying on the HttpOnly cookie without Origin/Referer, reject to prevent CSRF.
+        return !hasRefreshCookie;
     }
 
     private string ResolveClientIp()
+        => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    private string? ResolveRequestOrigin()
     {
-        var forwardedFor = Request.Headers["X-Forwarded-For"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(forwardedFor))
+        var origin = Request.Headers.Origin.ToString();
+        if (!string.IsNullOrWhiteSpace(origin))
         {
-            var first = forwardedFor.Split(',', 2)[0].Trim();
-            if (!string.IsNullOrWhiteSpace(first))
-            {
-                return first;
-            }
+            return origin;
         }
 
-        return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        if (Request.Host.HasValue)
+        {
+            return $"{Request.Scheme}://{Request.Host.Value}";
+        }
+
+        return null;
     }
 }

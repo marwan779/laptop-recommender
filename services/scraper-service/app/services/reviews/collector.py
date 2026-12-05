@@ -19,6 +19,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -63,14 +64,26 @@ SERVICE_ROOT = Path(__file__).resolve().parents[3]
 LOCAL_REVIEWS_DIR = SERVICE_ROOT / "scraping results" / "reviews"
 
 
+_SAFE_JOB_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
+
+
+def _validate_job_id(job_id: str) -> str:
+    clean = (job_id or "").strip()
+    if not _SAFE_JOB_ID_RE.match(clean):
+        raise ValueError("Invalid job_id: must match ^[a-zA-Z0-9_-]{1,64}$.")
+    return clean
+
+
 def build_s3_key(job_id: str) -> str:
     """Return the canonical object key for a job's raw reviews artifact."""
-    return f"{REVIEWS_S3_PREFIX}/raw_chassis_reviews_{job_id}.json"
+    safe_id = _validate_job_id(job_id)
+    return f"{REVIEWS_S3_PREFIX}/raw_chassis_reviews_{safe_id}.json"
 
 
 def build_local_path(job_id: str, output_dir: Path) -> Path:
     """Return the local inspection path for a job's raw reviews artifact."""
-    return output_dir / f"raw_chassis_reviews_{job_id}.json"
+    safe_id = _validate_job_id(job_id)
+    return output_dir / f"raw_chassis_reviews_{safe_id}.json"
 
 
 class ReviewCollectorService:

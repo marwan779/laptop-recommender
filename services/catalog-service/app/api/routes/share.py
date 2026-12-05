@@ -2,21 +2,27 @@
 
 from __future__ import annotations
 
+import re
+
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.services.share_service import ShareService
 
 router = APIRouter(tags=["Social Share"])
 
+_SAFE_HOST_RE = re.compile(r"^[a-zA-Z0-9.-]+(?::\d{1,5})?$")
+
 
 def _resolve_base_url(request: Request) -> str:
-    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
-    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
-    if host.endswith((".ngrok-free.app", ".ngrok.app", ".trycloudflare.com")):
-        proto = "https"
+    if settings.public_base_url.strip():
+        return settings.public_base_url.strip().rstrip("/")
+    raw_host = (request.headers.get("host") or request.url.netloc or "localhost").strip()
+    host = raw_host if _SAFE_HOST_RE.match(raw_host) else "localhost"
+    proto = "https" if request.url.scheme == "https" or host.endswith((".ngrok-free.app", ".ngrok.app", ".trycloudflare.com")) else "http"
     return f"{proto}://{host}"
 
 
