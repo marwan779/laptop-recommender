@@ -74,21 +74,35 @@ jobs:
         if: inputs.service == 'catalog-service'
         run: alembic upgrade head
 
-      - name: Run Python tests
-        if: inputs.service != 'scraper-service'
-        run: python -m pytest tests/
+      - name: Install coverage tooling
+        run: pip install coverage==7.18.0
 
-      - name: Install scraper coverage tooling
-        if: inputs.service == 'scraper-service'
-        run: pip install pytest-cov
-
-      - name: Run scraper tests with coverage
-        if: inputs.service == 'scraper-service'
+      - name: Run unit and security regression tests with coverage
         id: unit_tests
         env:
-          COVERAGE_CORE: sysmon
+          # The saved-catalog fixtures also enforce extraction time limits.
+          COVERAGE_CORE: ${{ inputs.service == 'scraper-service' && 'sysmon' || 'ctrace' }}
+          SERVICE: ${{ inputs.service }}
         run: |
-          PYTHONPATH=. pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --cov-fail-under=50 tests/
+          test_args=(tests/)
+          if [[ "$SERVICE" == catalog-service ]]; then
+            test_args+=(-m 'not integration')
+          fi
+          python -m coverage run --source=app -m pytest "${test_args[@]}"
+          python -m coverage xml --fail-under=0
+          if [[ "$SERVICE" == scraper-service ]]; then
+            python -m coverage html --fail-under=0
+          fi
+
+      - name: Run catalog PostgreSQL integration tests
+        if: >-
+          !cancelled() && inputs.service == 'catalog-service' &&
+          (steps.unit_tests.outcome == 'success' || steps.unit_tests.outcome == 'failure')
+        run: python -m pytest tests/ -m integration
+
+      - name: Enforce unit test coverage above 75%
+        if: "!cancelled() && steps.unit_tests.outcome == 'success'"
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/check-coverage.py" cobertura coverage.xml
 
       - name: Upload Coverage
         if: always() && inputs.service == 'scraper-service'

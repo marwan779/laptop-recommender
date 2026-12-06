@@ -110,8 +110,12 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Check C# lint and code quality with .NET analyzers
         run: dotnet build services/users-service/UsersService.slnx --warnaserror
-      - name: Run users unit and security regression tests
-        run: dotnet test services/users-service/UsersService.slnx --no-build --verbosity minimal
+      - name: Run users unit and security regression tests with coverage
+        run: >-
+          dotnet test services/users-service/UsersService.slnx --no-build --verbosity minimal
+          --collect "XPlat Code Coverage" --results-directory "$RUNNER_TEMP/users-coverage"
+      - name: Enforce unit test coverage above 75%
+        run: python3 scripts/ci/check-coverage.py cobertura "$RUNNER_TEMP"/users-coverage/*/coverage.cobertura.xml
 
   frontend:
     runs-on: ubuntu-latest
@@ -131,10 +135,16 @@ jobs:
       - run: npm ci
       - name: Lint frontend source
         run: npm run lint
-      - name: Run frontend unit and security regression tests
-        run: npm test
+      - name: Run frontend unit and security regression tests with coverage
+        id: unit_tests
+        run: >-
+          npx --yes c8@10.1.3 --all --src src --include 'src/**/*.ts' --include 'src/**/*.tsx'
+          --extension .ts --extension .tsx --reporter json-summary npm test
       - name: Audit frontend dependencies
         run: npm audit --audit-level=high
+      - name: Enforce unit test coverage above 75%
+        if: "!cancelled() && steps.unit_tests.outcome == 'success'"
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/check-coverage.py" c8 coverage/coverage-summary.json
 
   notifications:
     runs-on: ubuntu-latest
@@ -158,12 +168,16 @@ jobs:
             exit 1
           fi
           go vet ./...
-      - name: Run notifications unit and security regression tests
-        run: go test -vet=off ./...
+      - name: Run notifications unit and security regression tests with coverage
+        id: unit_tests
+        run: go test -vet=off -coverpkg=./... -coverprofile="$RUNNER_TEMP/notifications.cover" ./...
       - name: Audit Go dependencies
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
           GOTOOLCHAIN=local "$(go env GOPATH)/bin/govulncheck" ./...
+      - name: Enforce unit test coverage above 75%
+        if: "!cancelled() && steps.unit_tests.outcome == 'success'"
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/check-coverage.py" go "$RUNNER_TEMP/notifications.cover"
 
   images:
     strategy:
