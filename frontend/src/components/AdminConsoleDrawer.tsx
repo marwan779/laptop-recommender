@@ -1,5 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { ExternalLink, Flag, MessageSquarePlus, Search, ShieldCheck, Users as UsersIcon, X } from 'lucide-react'
+import {
+  Database,
+  ExternalLink,
+  Flag,
+  MessageSquarePlus,
+  Search,
+  ShieldCheck,
+  Users as UsersIcon,
+  X,
+} from 'lucide-react'
+import { AdminBatchLogsTab } from './AdminBatchLogsTab'
 import { useUserSession } from '../context/UserSessionContext'
 import {
   changeAdminUserRole,
@@ -25,7 +35,7 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
   const { user, adminConsoleOpen, setAdminConsoleOpen } = useUserSession()
   const isAr = lang === 'ar'
 
-  const [tab, setTab] = useState<'feedback' | 'proscons' | 'users'>('feedback')
+  const [tab, setTab] = useState<'feedback' | 'proscons' | 'users' | 'batches'>('feedback')
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
   const [reports, setReports] = useState<FeedbackReport[]>([])
   const [notesDraft, setNotesDraft] = useState<Record<string, string>>({})
@@ -90,7 +100,7 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
       void loadReports()
     } else if (tab === 'proscons') {
       void loadSuggestions()
-    } else {
+    } else if (tab === 'users') {
       void loadUsers()
     }
   }, [adminConsoleOpen, user?.role, tab, loadReports, loadSuggestions, loadUsers])
@@ -209,7 +219,7 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-input)] px-5 py-2.5">
+        <div className="grid grid-cols-4 gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-input)] px-5 py-2.5">
           <button
             type="button"
             onClick={() => setTab('feedback')}
@@ -236,6 +246,18 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => setTab('batches')}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-[12px] font-semibold transition-colors ${
+              tab === 'batches'
+                ? 'bg-[var(--bg-raised)] text-[var(--gold-bright)] border border-[var(--gold)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Database className="w-3.5 h-3.5" />
+            <span>{isAr ? 'الدفعات' : 'Batches'}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('users')}
             className={`inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-[12px] font-semibold transition-colors ${
               tab === 'users'
@@ -255,7 +277,9 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
         )}
 
         <div className="flex-1 overflow-y-auto p-5 space-y-3">
-          {tab === 'feedback' ? (
+          {tab === 'batches' ? (
+            <AdminBatchLogsTab lang={lang} isActive={adminConsoleOpen && tab === 'batches'} />
+          ) : tab === 'feedback' ? (
             <>
               <div className="flex flex-wrap gap-1.5">
                 {(['ALL', 'OPEN', 'IN_REVIEW', 'RESOLVED', 'DISMISSED'] as const).map((s) => (
