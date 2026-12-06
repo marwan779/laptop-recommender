@@ -28,6 +28,9 @@ type Config struct {
 	SMTPPassword              string
 	EmailFrom                 string
 	EmailFromName             string
+	SlackEnabled              bool
+	SlackWebhookURL           string
+	SlackTimeoutSeconds       int
 }
 
 // Load reads service configuration from environment variables with safe defaults.
@@ -53,6 +56,9 @@ func Load() Config {
 		SMTPPassword:              os.Getenv("SMTP_PASSWORD"),
 		EmailFrom:                 getEnv("SMTP_FROM_EMAIL", ""),
 		EmailFromName:             getEnv("SMTP_FROM_NAME", "Lappick"),
+		SlackEnabled:              getEnvBool("SLACK_NOTIFICATIONS_ENABLED", false),
+		SlackWebhookURL:           strings.TrimSpace(os.Getenv("SLACK_WEBHOOK_URL")),
+		SlackTimeoutSeconds:       getEnvInt("SLACK_TIMEOUT_SECONDS", 10),
 	}
 }
 

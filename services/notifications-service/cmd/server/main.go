@@ -16,6 +16,7 @@ import (
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/email"
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/health"
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/messaging"
+	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/slack"
 )
 
 func main() {
@@ -62,9 +63,14 @@ func main() {
 		FromName:    cfg.EmailFromName,
 	}, logger)
 	emailRenderer := email.NewTemplateRenderer(cfg.PublicBaseURL)
+	slackNotifier := slack.NewWebhookNotifier(slack.WebhookConfig{
+		Enabled:    cfg.SlackEnabled,
+		WebhookURL: cfg.SlackWebhookURL,
+		Timeout:    time.Duration(cfg.SlackTimeoutSeconds) * time.Second,
+	}, logger, nil)
 
 	dispatcher := messaging.NewDispatcher(inbox, logger)
-	dispatcher.Register(messaging.RoutingKeySlackSend, &messaging.MockSlackHandler{Logger: logger})
+	dispatcher.Register(messaging.RoutingKeySlackSend, slack.NewHandler(slackNotifier, logger))
 	dispatcher.Register(messaging.RoutingKeyEmailSend, email.NewHandler(smtpSender, emailRenderer, logger))
 
 	var brokerConsumer messaging.Consumer
