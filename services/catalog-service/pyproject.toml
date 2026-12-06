@@ -9,6 +9,7 @@ requires-python = ">=3.12"
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
+markers = ["integration: requires PostgreSQL"]
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]

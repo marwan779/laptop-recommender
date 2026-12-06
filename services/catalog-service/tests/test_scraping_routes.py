@@ -152,11 +152,11 @@ async def test_get_scraping_logs_route(db_session: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_trigger_reviews_scraping_queues_outbox_command(db_session: AsyncSession):
+async def test_trigger_reviews_scraping_queues_outbox_command(seeded_db_session: AsyncSession):
     """Stage 2 trigger resolves chassis targets and writes a reviews.scrape.command outbox event."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[require_admin] = lambda: None
@@ -177,7 +177,7 @@ async def test_trigger_reviews_scraping_queues_outbox_command(db_session: AsyncS
     assert data["laptops_matched"] >= data["chassis_targets_queued"]
 
     stmt = select(OutboxMessage).where(OutboxMessage.correlation_id == data["job_id"])
-    message = (await db_session.execute(stmt)).scalar_one()
+    message = (await seeded_db_session.execute(stmt)).scalar_one()
     assert message.event_type == EventType.REVIEWS_SCRAPE_COMMAND
     assert message.routing_key == EventType.REVIEWS_SCRAPE_COMMAND
 
@@ -242,7 +242,7 @@ async def test_trigger_reviews_scraping_honors_limit_and_upload_to_s3_false(db_s
 
 @pytest.mark.asyncio
 async def test_ingest_reviews_updates_postgres(
-    db_session: AsyncSession,
+    seeded_db_session: AsyncSession,
     tmp_path,
     monkeypatch,
 ):
@@ -279,7 +279,7 @@ async def test_ingest_reviews_updates_postgres(
     reviews_file.write_text(json.dumps(reviews_payload, ensure_ascii=False), encoding="utf-8")
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[require_admin] = lambda: None
@@ -306,7 +306,7 @@ async def test_ingest_reviews_updates_postgres(
         .where(LaptopConfiguration.canonical_id == canonical_id)
         .options(selectinload(LaptopConfiguration.metrics))
     )
-    laptop = (await db_session.execute(stmt)).scalar_one()
+    laptop = (await seeded_db_session.execute(stmt)).scalar_one()
 
     assert laptop.has_reviews is True
     assert laptop.reviews_evidence_count == 11
