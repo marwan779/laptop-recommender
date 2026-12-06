@@ -6,11 +6,57 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/cache"
 )
+
+type slackTestPayload struct {
+	Title    string            `json:"title"`
+	Message  string            `json:"message"`
+	Severity string            `json:"severity,omitempty"`
+	Fields   map[string]string `json:"fields,omitempty"`
+}
+
+type emailTestPayload struct {
+	ToEmail       string `json:"to_email"`
+	ToName        string `json:"to_name,omitempty"`
+	Subject       string `json:"subject"`
+	HTMLBody      string `json:"html_body,omitempty"`
+	PlainTextBody string `json:"plain_text_body,omitempty"`
+}
+
+type mockSlackHandler struct {
+	Logger *slog.Logger
+}
+
+func (h *mockSlackHandler) Handle(_ context.Context, env EventEnvelope) error {
+	var payload slackTestPayload
+	if err := json.Unmarshal(env.Payload, &payload); err != nil {
+		return NewPermanentError(err)
+	}
+	if strings.TrimSpace(payload.Title) == "" && strings.TrimSpace(payload.Message) == "" {
+		return NewPermanentError(errors.New("slack payload requires title or message"))
+	}
+	return nil
+}
+
+type mockEmailHandler struct {
+	Logger *slog.Logger
+}
+
+func (h *mockEmailHandler) Handle(_ context.Context, env EventEnvelope) error {
+	var payload emailTestPayload
+	if err := json.Unmarshal(env.Payload, &payload); err != nil {
+		return NewPermanentError(err)
+	}
+	if !strings.Contains(payload.ToEmail, "@") || strings.TrimSpace(payload.Subject) == "" {
+		return NewPermanentError(errors.New("email payload requires valid to_email and subject"))
+	}
+	return nil
+}
 
 type brokenCache struct{}
 
@@ -37,12 +83,12 @@ func TestDispatcher_DeduplicatesCompletedMessagesAndRunsMockHandlers(t *testing.
 	dispatcher := NewDispatcher(inbox, discardLogger())
 
 	slackCalls := 0
-	mockSlack := &MockSlackHandler{Logger: discardLogger()}
+	mockSlack := &mockSlackHandler{Logger: discardLogger()}
 	dispatcher.Register(RoutingKeySlackSend, HandlerFunc(func(ctx context.Context, env EventEnvelope) error {
 		slackCalls++
 		return mockSlack.Handle(ctx, env)
 	}))
-	dispatcher.Register(RoutingKeyEmailSend, &MockEmailHandler{Logger: discardLogger()})
+	dispatcher.Register(RoutingKeyEmailSend, &mockEmailHandler{Logger: discardLogger()})
 
 	slackBody, _ := json.Marshal(EventEnvelope{
 		EventID:       "evt-slack-1",
@@ -130,7 +176,7 @@ func TestDispatcher_ReleasesClaimOnTransientErrorAndDeadLettersPermanent(t *test
 		t.Fatalf("expected ActionDeadLetter for malformed json, got %v", action)
 	}
 
-	dispatcher.Register(RoutingKeySlackSend, &MockSlackHandler{Logger: discardLogger()})
+	dispatcher.Register(RoutingKeySlackSend, &mockSlackHandler{Logger: discardLogger()})
 	badSlack, _ := json.Marshal(EventEnvelope{
 		EventID:   "evt-bad-slack",
 		EventType: RoutingKeySlackSend,
@@ -138,5 +184,31 @@ func TestDispatcher_ReleasesClaimOnTransientErrorAndDeadLettersPermanent(t *test
 	})
 	if action := dispatcher.Dispatch(context.Background(), RoutingKeySlackSend, badSlack); action != ActionDeadLetter {
 		t.Fatalf("expected ActionDeadLetter on permanent payload error, got %v", action)
+	}
+}
+
+func TestDispatcher_DeadLettersAfterMaxRetries(t *testing.T) {
+	mem := cache.NewMemoryProvider()
+	inbox := cache.NewInboxDeduplicator(mem, 5*time.Minute, 24*time.Hour)
+	dispatcher := NewDispatcherWithConfig(inbox, 3, discardLogger())
+
+	dispatcher.Register(RoutingKeyEmailSend, HandlerFunc(func(context.Context, EventEnvelope) error {
+		return errors.New("smtp transient timeout")
+	}))
+
+	body, _ := json.Marshal(EventEnvelope{
+		EventID:   "evt-poison-1",
+		EventType: RoutingKeyEmailSend,
+		Payload:   json.RawMessage(`{"to_email":"user@lappick.com","subject":"Test"}`),
+	})
+
+	if action := dispatcher.Dispatch(context.Background(), RoutingKeyEmailSend, body); action != ActionRetry {
+		t.Fatalf("expected ActionRetry on attempt 1, got %v", action)
+	}
+	if action := dispatcher.Dispatch(context.Background(), RoutingKeyEmailSend, body); action != ActionRetry {
+		t.Fatalf("expected ActionRetry on attempt 2, got %v", action)
+	}
+	if action := dispatcher.Dispatch(context.Background(), RoutingKeyEmailSend, body); action != ActionDeadLetter {
+		t.Fatalf("expected ActionDeadLetter on max attempt 3, got %v", action)
 	}
 }

@@ -24,9 +24,8 @@ from app.services.orchestrator import ScrapeOrchestrator
 def test_email_settings_parsed_recipients():
     """Verify comma-separated recipients are correctly split into clean list."""
     settings = EmailSettings(
+        _env_file=None,
         report_recipients="user1@example.com, user2@example.com ,user3@example.com",
-        smtp_user="sender@gmail.com",
-        smtp_password="app_password",
         email_notifications_enabled=True,
     )
     assert settings.parsed_recipients == [
@@ -34,28 +33,23 @@ def test_email_settings_parsed_recipients():
         "user2@example.com",
         "user3@example.com",
     ]
-    assert settings.is_configured is True
 
 
-def test_email_settings_unconfigured_when_no_credentials():
-    """Verify is_configured is False when credentials or recipients are missing."""
+def test_email_settings_empty_recipients():
+    """Verify parsed_recipients returns empty list when report_recipients is blank."""
+    settings = EmailSettings(_env_file=None, report_recipients="")
+    assert settings.parsed_recipients == []
+
+
+def test_email_settings_ignores_legacy_smtp_env_fields():
+    """Verify legacy SMTP keys do not break EmailSettings validation."""
     settings = EmailSettings(
-        smtp_user="",
-        smtp_password="",
-        report_recipients="user@example.com",
-    )
-    assert settings.is_configured is False
-
-
-def test_email_settings_unconfigured_when_preview_mode():
-    """Verify is_configured is False when email_preview_mode is True."""
-    settings = EmailSettings(
-        smtp_user="user@gmail.com",
-        smtp_password="password",
-        report_recipients="user@example.com",
+        _env_file=None,
+        smtp_host="smtp.gmail.com",
         email_preview_mode=True,
+        report_recipients="user@example.com",
     )
-    assert settings.is_configured is False
+    assert settings.parsed_recipients == ["user@example.com"]
 
 
 # ---------------------------------------------------------------------------

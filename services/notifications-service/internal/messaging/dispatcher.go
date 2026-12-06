@@ -10,6 +10,8 @@ import (
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/cache"
 )
 
+const defaultMaxRetries = 5
+
 // DeliveryAction tells the broker transport how to settle a delivery.
 type DeliveryAction int
 
@@ -22,21 +24,36 @@ const (
 // Dispatcher routes incoming broker messages through the fail-closed Inbox
 // deduplicator before invoking the registered Handler.
 type Dispatcher struct {
-	inbox    *cache.InboxDeduplicator
-	logger   *slog.Logger
+	inbox      *cache.InboxDeduplicator
+	maxRetries int
+	logger     *slog.Logger
+
 	mu       sync.RWMutex
 	handlers map[string]Handler
+
+	failMu   sync.Mutex
+	failures map[string]int
 }
 
-// NewDispatcher constructs an Inbox-backed message dispatcher.
+// NewDispatcher constructs an Inbox-backed message dispatcher with the default max retries.
 func NewDispatcher(inbox *cache.InboxDeduplicator, logger *slog.Logger) *Dispatcher {
+	return NewDispatcherWithConfig(inbox, defaultMaxRetries, logger)
+}
+
+// NewDispatcherWithConfig constructs an Inbox-backed message dispatcher with explicit retry bounds.
+func NewDispatcherWithConfig(inbox *cache.InboxDeduplicator, maxRetries int, logger *slog.Logger) *Dispatcher {
+	if maxRetries <= 0 {
+		maxRetries = defaultMaxRetries
+	}
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &Dispatcher{
-		inbox:    inbox,
-		logger:   logger,
-		handlers: make(map[string]Handler),
+		inbox:      inbox,
+		maxRetries: maxRetries,
+		logger:     logger,
+		handlers:   make(map[string]Handler),
+		failures:   make(map[string]int),
 	}
 }
 
@@ -85,6 +102,7 @@ func (d *Dispatcher) Dispatch(ctx context.Context, routingKey string, body []byt
 	switch claim {
 	case cache.ClaimDuplicateCompleted:
 		d.logger.Debug("dropping duplicate completed message", "eventId", env.EventID, "routingKey", key)
+		d.clearFailures(env.EventID)
 		return ActionAck
 	case cache.ClaimInFlightElsewhere:
 		d.logger.Debug("message currently in-flight elsewhere; requeueing", "eventId", env.EventID, "routingKey", key)
@@ -96,15 +114,52 @@ func (d *Dispatcher) Dispatch(ctx context.Context, routingKey string, body []byt
 			d.logger.Warn("failed to release inbox claim after handler error", "eventId", env.EventID, "error", relErr)
 		}
 		if IsPermanent(err) {
+			d.clearFailures(env.EventID)
 			d.logger.Error("permanent handler failure; dead-lettering", "eventId", env.EventID, "routingKey", key, "error", err)
 			return ActionDeadLetter
 		}
-		d.logger.Warn("transient handler failure; retrying", "eventId", env.EventID, "routingKey", key, "error", err)
+		attempts := d.recordFailure(env.EventID)
+		if attempts >= d.maxRetries {
+			d.clearFailures(env.EventID)
+			d.logger.Error(
+				"max retries exceeded; dead-lettering message",
+				"eventId", env.EventID,
+				"routingKey", key,
+				"attempts", attempts,
+				"error", err,
+			)
+			return ActionDeadLetter
+		}
+		d.logger.Warn(
+			"transient handler failure; retrying",
+			"eventId", env.EventID,
+			"routingKey", key,
+			"attempt", attempts,
+			"maxRetries", d.maxRetries,
+			"error", err,
+		)
 		return ActionRetry
 	}
 
+	d.clearFailures(env.EventID)
 	if err := d.inbox.MarkCompleted(ctx, env.EventID); err != nil {
 		d.logger.Warn("failed to mark inbox completed after delivery", "eventId", env.EventID, "error", err)
 	}
 	return ActionAck
+}
+
+func (d *Dispatcher) recordFailure(eventID string) int {
+	d.failMu.Lock()
+	defer d.failMu.Unlock()
+	if len(d.failures) > 10000 {
+		clear(d.failures)
+	}
+	d.failures[eventID]++
+	return d.failures[eventID]
+}
+
+func (d *Dispatcher) clearFailures(eventID string) {
+	d.failMu.Lock()
+	defer d.failMu.Unlock()
+	delete(d.failures, eventID)
 }

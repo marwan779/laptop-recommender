@@ -19,6 +19,8 @@ type Config struct {
 	RabbitMQExchange          string
 	RabbitMQDLX               string
 	RabbitMQPrefetch          int
+	RabbitMQMaxRetries        int
+	HandlerTimeoutSeconds     int
 	PublicBaseURL             string
 	EmailEnabled              bool
 	SMTPHost                  string
@@ -47,6 +49,8 @@ func Load() Config {
 		RabbitMQExchange:          getEnv("RABBITMQ_EXCHANGE_NAME", "laptop_events"),
 		RabbitMQDLX:               getEnv("RABBITMQ_DLX_EXCHANGE_NAME", "laptop_events.dlx"),
 		RabbitMQPrefetch:          getEnvInt("RABBITMQ_PREFETCH_COUNT", 10),
+		RabbitMQMaxRetries:        getEnvInt("RABBITMQ_MAX_RETRIES", 5),
+		HandlerTimeoutSeconds:     getEnvInt("NOTIFICATION_HANDLER_TIMEOUT_SECONDS", 30),
 		PublicBaseURL:             getEnv("PUBLIC_BASE_URL", "https://lappick.com"),
 		EmailEnabled:              getEnvBool("EMAIL_ENABLED", false),
 		SMTPHost:                  getEnv("SMTP_HOST", "smtp.gmail.com"),
@@ -55,7 +59,7 @@ func Load() Config {
 		SMTPUsername:              strings.TrimSpace(os.Getenv("SMTP_USER")),
 		SMTPPassword:              os.Getenv("SMTP_PASSWORD"),
 		EmailFrom:                 getEnv("SMTP_FROM_EMAIL", ""),
-		EmailFromName:             getEnv("SMTP_FROM_NAME", "Lappick"),
+		EmailFromName:             getEnv("SMTP_FROM_NAME", "Lapick"),
 		SlackEnabled:              getEnvBool("SLACK_NOTIFICATIONS_ENABLED", false),
 		SlackWebhookURL:           strings.TrimSpace(os.Getenv("SLACK_WEBHOOK_URL")),
 		SlackTimeoutSeconds:       getEnvInt("SLACK_TIMEOUT_SECONDS", 10),

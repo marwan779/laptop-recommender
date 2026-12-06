@@ -69,7 +69,7 @@ func main() {
 		Timeout:    time.Duration(cfg.SlackTimeoutSeconds) * time.Second,
 	}, logger, nil)
 
-	dispatcher := messaging.NewDispatcher(inbox, logger)
+	dispatcher := messaging.NewDispatcherWithConfig(inbox, cfg.RabbitMQMaxRetries, logger)
 	dispatcher.Register(messaging.RoutingKeySlackSend, slack.NewHandler(slackNotifier, logger))
 	dispatcher.Register(messaging.RoutingKeyEmailSend, email.NewHandler(smtpSender, emailRenderer, logger))
 
@@ -77,10 +77,11 @@ func main() {
 	checkers := []health.ReadinessChecker{cacheProvider}
 	if cfg.RabbitMQURL != "" {
 		consumer := messaging.NewRabbitMQConsumer(messaging.RabbitMQConfig{
-			URL:           cfg.RabbitMQURL,
-			ExchangeName:  cfg.RabbitMQExchange,
-			DLXName:       cfg.RabbitMQDLX,
-			PrefetchCount: cfg.RabbitMQPrefetch,
+			URL:            cfg.RabbitMQURL,
+			ExchangeName:   cfg.RabbitMQExchange,
+			DLXName:        cfg.RabbitMQDLX,
+			PrefetchCount:  cfg.RabbitMQPrefetch,
+			HandlerTimeout: time.Duration(cfg.HandlerTimeoutSeconds) * time.Second,
 		}, dispatcher, logger)
 		brokerConsumer = consumer
 		checkers = append(checkers, consumer)

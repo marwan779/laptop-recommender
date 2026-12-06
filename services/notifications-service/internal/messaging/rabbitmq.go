@@ -19,10 +19,11 @@ const (
 
 // RabbitMQConfig holds connection and topology settings for RabbitMQConsumer.
 type RabbitMQConfig struct {
-	URL           string
-	ExchangeName  string
-	DLXName       string
-	PrefetchCount int
+	URL            string
+	ExchangeName   string
+	DLXName        string
+	PrefetchCount  int
+	HandlerTimeout time.Duration
 }
 
 // RabbitMQConsumer implements Consumer backed by amqp091-go with automatic
@@ -46,6 +47,9 @@ func NewRabbitMQConsumer(cfg RabbitMQConfig, dispatcher *Dispatcher, logger *slo
 	}
 	if cfg.PrefetchCount <= 0 {
 		cfg.PrefetchCount = 10
+	}
+	if cfg.HandlerTimeout <= 0 {
+		cfg.HandlerTimeout = 30 * time.Second
 	}
 	if logger == nil {
 		logger = slog.Default()
@@ -142,6 +146,7 @@ func (c *RabbitMQConsumer) connectAndConsume(ctx context.Context) error {
 	)
 
 	connClosed := conn.NotifyClose(make(chan *amqp.Error, 1))
+	sem := make(chan struct{}, c.cfg.PrefetchCount)
 	var wg sync.WaitGroup
 
 	consumeLoop := func(queue string, deliveries <-chan amqp.Delivery) {
@@ -154,9 +159,15 @@ func (c *RabbitMQConsumer) connectAndConsume(ctx context.Context) error {
 				if !ok {
 					return
 				}
+				select {
+				case sem <- struct{}{}:
+				case <-ctx.Done():
+					return
+				}
 				wg.Add(1)
 				go func(delivery amqp.Delivery) {
 					defer wg.Done()
+					defer func() { <-sem }()
 					c.handleDelivery(ctx, delivery)
 				}(d)
 			}
@@ -220,7 +231,10 @@ func (c *RabbitMQConsumer) declareTopology(ch *amqp.Channel) error {
 }
 
 func (c *RabbitMQConsumer) handleDelivery(ctx context.Context, d amqp.Delivery) {
-	action := c.dispatcher.Dispatch(ctx, d.RoutingKey, d.Body)
+	deliveryCtx, cancel := context.WithTimeout(ctx, c.cfg.HandlerTimeout)
+	defer cancel()
+
+	action := c.dispatcher.Dispatch(deliveryCtx, d.RoutingKey, d.Body)
 	switch action {
 	case ActionAck:
 		if err := d.Ack(false); err != nil {

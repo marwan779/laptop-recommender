@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"net/textproto"
 	"testing"
 
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/messaging"
@@ -63,5 +64,17 @@ func TestHandler_DispatchesTemplateAndRawEmails(t *testing.T) {
 	err = handler.Handle(context.Background(), unknownTplEnv)
 	if !messaging.IsPermanent(err) {
 		t.Fatalf("expected PermanentError for unknown template, got %v", err)
+	}
+}
+
+func TestClassifySMTPError_Marks5xxAsPermanentAnd4xxAsTransient(t *testing.T) {
+	permErr := classifySMTPError("smtp auth", &textproto.Error{Code: 535, Msg: "Authentication failed"})
+	if !messaging.IsPermanent(permErr) {
+		t.Fatalf("expected 535 SMTP error to be permanent, got %v", permErr)
+	}
+
+	tempErr := classifySMTPError("smtp DATA", &textproto.Error{Code: 451, Msg: "Temporary local problem"})
+	if messaging.IsPermanent(tempErr) {
+		t.Fatalf("expected 451 SMTP error to remain transient, got %v", tempErr)
 	}
 }

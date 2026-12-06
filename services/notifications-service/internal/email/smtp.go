@@ -10,8 +10,11 @@ import (
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"strings"
 	"time"
+
+	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/messaging"
 )
 
 // SMTPConfig holds SMTP relay settings for SMTPSender.
@@ -54,12 +57,12 @@ func (s *SMTPSender) Send(ctx context.Context, msg Message) error {
 	}
 
 	if strings.TrimSpace(s.cfg.Host) == "" || strings.TrimSpace(s.cfg.FromEmail) == "" {
-		return errors.New("smtp host and from_email must be configured when email is enabled")
+		return messaging.NewPermanentError(errors.New("smtp host and from_email must be configured when email is enabled"))
 	}
 
 	toAddr, err := mail.ParseAddress(strings.TrimSpace(msg.ToEmail))
 	if err != nil {
-		return fmt.Errorf("invalid recipient email: %w", err)
+		return messaging.NewPermanentError(fmt.Errorf("invalid recipient email: %w", err))
 	}
 
 	fromHeader := formatAddress(s.cfg.FromName, s.cfg.FromEmail)
@@ -106,33 +109,46 @@ func (s *SMTPSender) Send(ctx context.Context, msg Message) error {
 	if strings.TrimSpace(s.cfg.Username) != "" {
 		auth := smtp.PlainAuth("", s.cfg.Username, s.cfg.Password, s.cfg.Host)
 		if err := client.Auth(auth); err != nil {
-			return fmt.Errorf("smtp auth: %w", err)
+			return classifySMTPError("smtp auth", err)
 		}
 	}
 
 	if err := client.Mail(s.cfg.FromEmail); err != nil {
-		return fmt.Errorf("smtp MAIL FROM: %w", err)
+		return classifySMTPError("smtp MAIL FROM", err)
 	}
 	if err := client.Rcpt(toAddr.Address); err != nil {
-		return fmt.Errorf("smtp RCPT TO: %w", err)
+		return classifySMTPError("smtp RCPT TO", err)
 	}
 
 	w, err := client.Data()
 	if err != nil {
-		return fmt.Errorf("smtp DATA: %w", err)
+		return classifySMTPError("smtp DATA", err)
 	}
 	if _, err := w.Write(rawMsg); err != nil {
 		_ = w.Close()
-		return fmt.Errorf("smtp write: %w", err)
+		return classifySMTPError("smtp write", err)
 	}
 	if err := w.Close(); err != nil {
-		return fmt.Errorf("smtp close data: %w", err)
+		return classifySMTPError("smtp close data", err)
 	}
 
 	if err := client.Quit(); err != nil {
 		s.logger.Debug("smtp quit warning", "error", err)
 	}
 	return nil
+}
+
+// classifySMTPError marks 5xx permanent SMTP rejections as non-retryable so they go straight to DLQ.
+func classifySMTPError(op string, err error) error {
+	if err == nil {
+		return nil
+	}
+	wrapped := fmt.Errorf("%s: %w", op, err)
+	var tpErr *textproto.Error
+	if errors.As(err, &tpErr) && tpErr.Code >= 500 && tpErr.Code < 600 {
+		return messaging.NewPermanentError(wrapped)
+	}
+	return wrapped
 }
 
 func formatAddress(name, address string) string {

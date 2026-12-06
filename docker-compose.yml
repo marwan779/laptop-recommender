@@ -194,10 +194,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       - laptop-network
 
   notifications-service:
+    <<: *app-security
+    logging: *logging
+    cpus: 0.5
+    mem_limit: 128m
+    read_only: true
     build:
       context: ./services/notifications-service
       dockerfile: Dockerfile
@@ -217,6 +226,8 @@ services:
       - RABBITMQ_EXCHANGE_NAME=laptop_events
       - RABBITMQ_DLX_EXCHANGE_NAME=laptop_events.dlx
       - RABBITMQ_PREFETCH_COUNT=10
+      - RABBITMQ_MAX_RETRIES=5
+      - NOTIFICATION_HANDLER_TIMEOUT_SECONDS=30
     depends_on:
       redis:
         condition: service_healthy
