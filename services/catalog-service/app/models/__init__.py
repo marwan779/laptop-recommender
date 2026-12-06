@@ -6,7 +6,7 @@ from app.models.metrics import LaptopMetrics
 from app.models.offer import LaptopOffer, OfferPriceHistory
 from app.models.outbox import OutboxMessage, OutboxStatus
 from app.models.review_source import LaptopReviewSource
-from app.models.scraping import ScrapingBatchLog, StoreScrapingPointer
+from app.models.scraping import ScrapingBatchLog, ScrapingBatchStatus, StoreScrapingPointer
 
 __all__ = [
     "Base",
@@ -23,4 +23,5 @@ __all__ = [
     "LaptopCommunityProCon",
     "StoreScrapingPointer",
     "ScrapingBatchLog",
+    "ScrapingBatchStatus",
 ]

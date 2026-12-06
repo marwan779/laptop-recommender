@@ -22,16 +22,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.cache import ICacheProvider
 from app.common.messaging.contract import IMessageBroker
+from app.common.storage import IObjectStorageService, get_storage_service
 from app.core.database import AsyncSessionLocal
 from app.models.base import utcnow
 from app.repositories.batch_log_repository import BatchLogRepository
 from app.repositories.community_pro_con_repository import CommunityProConRepository
 from app.repositories.inbox_repository import InboxRepository
+from app.repositories.outbox_repository import OutboxRepository
 from app.schemas.events import (
     CatalogReadyEvent,
     CatalogScrapeFailedEvent,
     CommunityProConApprovedEvent,
     EventType,
+    NotificationSlackEvent,
     PricesCheckedEvent,
     ReviewsEnrichedEvent,
     ReviewsEnrichFailedEvent,
@@ -55,6 +58,7 @@ class CatalogMessageConsumer:
         price_sync_service: PriceSyncService | None = None,
         review_intelligence_service: ReviewIntelligenceService | None = None,
         cache: ICacheProvider | None = None,
+        storage_service: IObjectStorageService | None = None,
     ) -> None:
         self.broker = broker
         self._session_factory = session_factory or AsyncSessionLocal
@@ -62,6 +66,7 @@ class CatalogMessageConsumer:
         self.price_sync_service = price_sync_service or PriceSyncService(cache=cache)
         self.review_intelligence_service = review_intelligence_service
         self.cache = cache
+        self.storage_service = storage_service
         self._is_listening: bool = False
 
     async def _invalidate_catalog_caches(self, *, include_price_history: bool = False) -> None:
@@ -220,8 +225,36 @@ class CatalogMessageConsumer:
             existing.error_message = error_message
             existing.completed_at = utcnow()
 
+    def _build_staged_file_url(self, s3_key: str) -> str:
+        """Generate a presigned S3 download URL for the staged catalog JSON, or empty string if unavailable."""
+        try:
+            storage = self.storage_service or get_storage_service()
+            return storage.generate_presigned_url(s3_key, expires_in=86400)
+        except Exception as exc:
+            logger.warning("Could not generate presigned URL for staged catalog '%s': %s", s3_key, exc)
+            return ""
+
+    async def _enqueue_slack_notification(
+        self,
+        session: AsyncSession,
+        *,
+        correlation_id: str,
+        payload: dict[str, Any],
+    ) -> None:
+        """Insert a transactional OutboxMessage targeting notifications-service Slack queue."""
+        envelope = NotificationSlackEvent(
+            correlation_id=correlation_id,
+            payload=payload,
+        )
+        await OutboxRepository(session).insert_outbox_event(
+            event_type=EventType.NOTIFICATION_SLACK_SEND,
+            routing_key=EventType.NOTIFICATION_SLACK_SEND,
+            payload=envelope,
+            correlation_id=correlation_id,
+        )
+
     async def handle_catalog_ready_event(self, raw_data: dict[str, Any]) -> None:
-        """Download catalog from S3, compute metrics, seed relational tables, and update batch log."""
+        """Stage scraped catalog batches for manual admin review or record NO_LAPTOPS/CHECKPOINT_OK."""
         event = CatalogReadyEvent.model_validate(raw_data)
         payload = event.payload
         logger.info(
@@ -232,9 +265,46 @@ class CatalogMessageConsumer:
         )
 
         batch_uuid = uuid.UUID(payload.batch_id)
+        flattened_pointers = [ptr for ptrs in (payload.pointers_found or {}).values() for ptr in ptrs]
+
+        if payload.total_laptops == 0:
+            async with self._session_factory() as session:
+                async with session.begin():
+                    if not await self._claim_inbox(session, event, "handle_catalog_ready_event"):
+                        return
+                    await BatchLogRepository(session).upsert_no_laptops(
+                        batch_uuid,
+                        store_key="catalog_ingestion",
+                        trigger_type="CATALOG_READY_EVENT",
+                        s3_key=payload.s3_key,
+                        s3_bucket=payload.s3_bucket,
+                        pointers_received=flattened_pointers,
+                        duration_seconds=payload.duration_seconds,
+                    )
+                    await self._enqueue_slack_notification(
+                        session,
+                        correlation_id=payload.batch_id,
+                        payload={
+                            "title": "Catalog Scrape Finished - No Laptops Found",
+                            "message": (
+                                f"Batch `{payload.batch_id}` completed with 0 laptops scraped. "
+                                "No admin review or action is required."
+                            ),
+                            "severity": "info",
+                            "fields": {
+                                "Batch ID": payload.batch_id,
+                                "Status": "NO_LAPTOPS",
+                                "Duration": f"{payload.duration_seconds:.1f}s",
+                            },
+                        },
+                    )
+            logger.info(
+                "CatalogReadyEvent [%s] completed with 0 laptops; recorded NO_LAPTOPS and queued Slack notice.",
+                payload.batch_id,
+            )
+            return
 
         if not payload.s3_key:
-            flattened_pointers = [ptr for ptrs in (payload.pointers_found or {}).values() for ptr in ptrs]
             async with self._session_factory() as session:
                 async with session.begin():
                     if not await self._claim_inbox(session, event, "handle_catalog_ready_event"):
@@ -257,35 +327,47 @@ class CatalogMessageConsumer:
             )
             return
 
+        file_url = self._build_staged_file_url(payload.s3_key)
         try:
             async with self._session_factory() as session:
                 async with session.begin():
                     if not await self._claim_inbox(session, event, "handle_catalog_ready_event"):
                         return
 
-                    result = await self.ingestion_service.ingest_from_s3(
-                        session=session,
-                        s3_key=payload.s3_key,
+                    await BatchLogRepository(session).upsert_awaiting_review(
+                        batch_uuid,
+                        store_key="catalog_ingestion",
                         trigger_type="CATALOG_READY_EVENT",
-                        batch_id=batch_uuid,
+                        s3_key=payload.s3_key,
+                        s3_bucket=payload.s3_bucket,
+                        items_scraped=payload.total_laptops,
+                        pointers_received=flattened_pointers,
+                        duration_seconds=payload.duration_seconds,
                     )
 
-                    if result.status != "SUCCESS":
-                        logger.error(
-                            "Catalog ingestion failed for batch [%s]: %s",
-                            payload.batch_id,
-                            result.error_message,
-                        )
-                        raise RuntimeError(f"Catalog ingestion failed: {result.error_message}")
-
+                    await self._enqueue_slack_notification(
+                        session,
+                        correlation_id=payload.batch_id,
+                        payload={
+                            "template_id": "catalog_awaiting_review",
+                            "template_data": {
+                                "batch_id": payload.batch_id,
+                                "s3_bucket": payload.s3_bucket or "",
+                                "s3_key": payload.s3_key,
+                                "file_url": file_url,
+                                "total_laptops": payload.total_laptops,
+                                "duration_seconds": payload.duration_seconds,
+                                "pointers_count": len(flattened_pointers),
+                            },
+                        },
+                    )
                     logger.info(
-                        "CatalogReadyEvent successfully processed for batch [%s]: %d laptops ingested in %.2fs",
+                        "CatalogReadyEvent [%s] staged as AWAITING_REVIEW (%d laptops, s3_key=%s).",
                         payload.batch_id,
-                        result.total_laptops,
-                        result.duration_seconds,
+                        payload.total_laptops,
+                        payload.s3_key,
                     )
         except Exception as exc:
-            # Persist failure audit log outside the rolled-back seeding transaction.
             await self._persist_failed_batch_log_safely(
                 batch_uuid,
                 str(exc),
@@ -293,8 +375,6 @@ class CatalogMessageConsumer:
                 trigger_type="CATALOG_READY_EVENT",
             )
             raise
-
-        await self._invalidate_catalog_caches(include_price_history=True)
 
     async def handle_catalog_scrape_failed(self, raw_data: dict[str, Any]) -> None:
         """Mark ScrapingBatchLog as FAILED when scraper encounters fatal error."""

@@ -115,10 +115,10 @@ def verify_admin_credentials(
     jwt_issuer: str,
     jwt_audience: str,
     now_epoch: int | None = None,
-) -> None:
-    """Authenticate an admin caller via X-API-Key or users-service Admin Bearer JWT."""
+) -> str:
+    """Authenticate an admin caller via X-API-Key or users-service Admin Bearer JWT and return actor id."""
     if not require_admin_auth:
-        return
+        return "DEV_BYPASS"
 
     clean_api_key = admin_api_key.strip()
     clean_jwt_secret = jwt_secret_key.strip()
@@ -131,7 +131,7 @@ def verify_admin_credentials(
             clean_api_key.encode("utf-8"),
         ):
             raise AdminAuthError(401, "Invalid X-API-Key.")
-        return
+        return "ADMIN_API_KEY"
 
     if authorization and authorization.strip():
         scheme, _, token = authorization.strip().partition(" ")
@@ -139,14 +139,14 @@ def verify_admin_credentials(
             raise AdminAuthError(401, "Invalid Authorization header.")
         if not clean_jwt_secret:
             raise AdminAuthError(503, "JWT verification is not configured.")
-        verify_hs256_admin_jwt(
+        payload = verify_hs256_admin_jwt(
             token,
             secret_key=clean_jwt_secret,
             expected_issuer=jwt_issuer,
             expected_audience=jwt_audience,
             now_epoch=now_epoch,
         )
-        return
+        return str(payload.get("email") or payload.get("sub") or "ADMIN_JWT")
 
     raise AdminAuthError(401, "Missing admin credentials (Bearer JWT or X-API-Key).")
 

@@ -1,6 +1,6 @@
 """Unit tests for CatalogMessageConsumer."""
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 import uuid
 import pytest
 
@@ -82,30 +82,29 @@ async def test_consumer_start_listening():
 
 
 @pytest.mark.asyncio
-async def test_handle_catalog_ready_event_success(mock_session_factory):
+async def test_handle_catalog_ready_event_stages_awaiting_review_and_queues_slack(
+    mock_session,
+    mock_session_factory,
+):
+    from app.models.outbox import OutboxMessage
+
     mock_broker = AsyncMock()
     mock_ingestion = AsyncMock()
+    mock_storage = MagicMock()
+    mock_storage.generate_presigned_url.return_value = "https://s3.example.com/catalogs/catalog_1.json?sig=abc"
 
     batch_id = uuid.uuid4()
-    mock_ingestion.ingest_from_s3.return_value = IngestionResult(
-        batch_id=batch_id,
-        status="SUCCESS",
-        source="s3://test-bucket/catalogs/catalog_1.json",
-        duration_seconds=12.5,
-        total_laptops=100,
-        new_laptops=10,
-        updated_laptops=90,
-        offers_created=10,
-        offers_updated=90,
-        metrics_created=10,
-        metrics_updated=90,
-        metrics_summary={},
-    )
+    claim_result = MagicMock()
+    claim_result.scalar_one_or_none.return_value = "claimed-event-id"
+    existing_result = MagicMock()
+    existing_result.scalar_one_or_none.return_value = None
+    mock_session.execute.side_effect = [claim_result, existing_result]
 
     consumer = CatalogMessageConsumer(
         broker=mock_broker,
         session_factory=mock_session_factory,
         ingestion_service=mock_ingestion,
+        storage_service=mock_storage,
     )
 
     event = CatalogReadyEvent(
@@ -114,38 +113,87 @@ async def test_handle_catalog_ready_event_success(mock_session_factory):
             s3_bucket="test-bucket",
             s3_key="catalogs/catalog_1.json",
             total_laptops=100,
+            pointers_found={"compumarts": ["ASUS TUF A16"]},
+            duration_seconds=12.5,
         )
     )
 
     await consumer.handle_catalog_ready_event(event.model_dump())
 
-    mock_ingestion.ingest_from_s3.assert_called_once()
-    call_kwargs = mock_ingestion.ingest_from_s3.call_args.kwargs
-    assert call_kwargs["s3_key"] == "catalogs/catalog_1.json"
-    assert call_kwargs["batch_id"] == batch_id
+    mock_ingestion.ingest_from_s3.assert_not_awaited()
+    mock_storage.generate_presigned_url.assert_called_once_with("catalogs/catalog_1.json", expires_in=86400)
+
+    added_logs = [c.args[0] for c in mock_session.add.call_args_list if isinstance(c.args[0], ScrapingBatchLog)]
+    assert len(added_logs) == 1
+    assert added_logs[0].status == "AWAITING_REVIEW"
+    assert added_logs[0].s3_key == "catalogs/catalog_1.json"
+    assert added_logs[0].s3_bucket == "test-bucket"
+    assert added_logs[0].items_scraped == 100
+
+    outbox_msgs = [c.args[0] for c in mock_session.add.call_args_list if isinstance(c.args[0], OutboxMessage)]
+    assert len(outbox_msgs) == 1
+    assert outbox_msgs[0].routing_key == "notification.slack.send"
+    assert '"catalog_awaiting_review"' in outbox_msgs[0].payload_json
+    assert "https://s3.example.com/catalogs/catalog_1.json?sig=abc" in outbox_msgs[0].payload_json
 
 
 @pytest.mark.asyncio
-async def test_handle_catalog_ready_event_failure_raises(mock_session_factory):
+async def test_handle_catalog_ready_event_zero_laptops_records_no_laptops_and_generic_slack(
+    mock_session,
+    mock_session_factory,
+):
+    from app.models.outbox import OutboxMessage
+
     mock_broker = AsyncMock()
     mock_ingestion = AsyncMock()
-
     batch_id = uuid.uuid4()
-    mock_ingestion.ingest_from_s3.return_value = IngestionResult(
-        batch_id=batch_id,
-        status="FAILED",
-        source="s3://test-bucket/catalogs/catalog_1.json",
-        duration_seconds=1.2,
-        total_laptops=0,
-        new_laptops=0,
-        updated_laptops=0,
-        offers_created=0,
-        offers_updated=0,
-        metrics_created=0,
-        metrics_updated=0,
-        metrics_summary={},
-        error_message="Corrupted JSON in S3",
+
+    claim_result = MagicMock()
+    claim_result.scalar_one_or_none.return_value = "claimed-zero-id"
+    existing_result = MagicMock()
+    existing_result.scalar_one_or_none.return_value = None
+    mock_session.execute.side_effect = [claim_result, existing_result]
+
+    consumer = CatalogMessageConsumer(
+        broker=mock_broker,
+        session_factory=mock_session_factory,
+        ingestion_service=mock_ingestion,
     )
+
+    event = CatalogReadyEvent(
+        payload=CatalogReadyPayload(
+            batch_id=str(batch_id),
+            s3_bucket="test-bucket",
+            s3_key="catalogs/empty.json",
+            total_laptops=0,
+            duration_seconds=3.0,
+        )
+    )
+
+    await consumer.handle_catalog_ready_event(event.model_dump())
+
+    mock_ingestion.ingest_from_s3.assert_not_awaited()
+    added_logs = [c.args[0] for c in mock_session.add.call_args_list if isinstance(c.args[0], ScrapingBatchLog)]
+    assert len(added_logs) == 1
+    assert added_logs[0].status == "NO_LAPTOPS"
+    assert added_logs[0].items_scraped == 0
+
+    outbox_msgs = [c.args[0] for c in mock_session.add.call_args_list if isinstance(c.args[0], OutboxMessage)]
+    assert len(outbox_msgs) == 1
+    assert outbox_msgs[0].routing_key == "notification.slack.send"
+    assert "template_id" not in outbox_msgs[0].payload_json
+    assert "No Laptops Found" in outbox_msgs[0].payload_json
+
+
+@pytest.mark.asyncio
+async def test_handle_catalog_ready_event_staging_failure_raises(mock_session, mock_session_factory):
+    mock_broker = AsyncMock()
+    mock_ingestion = AsyncMock()
+    batch_id = uuid.uuid4()
+
+    claim_result = MagicMock()
+    claim_result.scalar_one_or_none.return_value = "claimed-fail-id"
+    mock_session.execute.side_effect = [claim_result, RuntimeError("DB staging error"), MagicMock()]
 
     consumer = CatalogMessageConsumer(
         broker=mock_broker,
@@ -162,7 +210,7 @@ async def test_handle_catalog_ready_event_failure_raises(mock_session_factory):
         )
     )
 
-    with pytest.raises(RuntimeError, match="Corrupted JSON in S3"):
+    with pytest.raises(RuntimeError, match="DB staging error"):
         await consumer.handle_catalog_ready_event(event.model_dump())
 
 
@@ -412,54 +460,25 @@ async def test_handle_reviews_enriched_event_defers_commit_to_outer_transaction(
 
 
 @pytest.mark.asyncio
-async def test_handle_catalog_ready_event_invalidates_caches_after_commit(
+@pytest.mark.asyncio
+async def test_handle_catalog_ready_event_does_not_invalidate_caches_while_awaiting_review(
     mock_session,
     mock_session_factory,
 ):
-    execution_order: list[str] = []
-
-    class TrackingBeginCM:
-        async def __aenter__(self):
-            return mock_session
-
-        async def __aexit__(self, exc_type, exc_val, exc_tb):
-            execution_order.append("tx_exit")
-            return None
-
-    mock_session.begin.return_value = TrackingBeginCM()
-
-    cleared_prefixes: list[str] = []
     mock_cache = AsyncMock()
-
-    async def track_clear(prefix: str) -> int:
-        execution_order.append("cache_invalidate")
-        cleared_prefixes.append(prefix)
-        return 1
-
-    mock_cache.clear_prefix.side_effect = track_clear
-
     batch_id = uuid.uuid4()
-    mock_ingestion = AsyncMock()
-    mock_ingestion.ingest_from_s3.return_value = IngestionResult(
-        batch_id=batch_id,
-        status="SUCCESS",
-        source="s3://test-bucket/catalogs/catalog_1.json",
-        duration_seconds=5.0,
-        total_laptops=10,
-        new_laptops=5,
-        updated_laptops=5,
-        offers_created=5,
-        offers_updated=5,
-        metrics_created=5,
-        metrics_updated=5,
-        metrics_summary={},
-    )
+    claim_result = MagicMock()
+    claim_result.scalar_one_or_none.return_value = "claimed-cache-id"
+    existing_result = MagicMock()
+    existing_result.scalar_one_or_none.return_value = None
+    mock_session.execute.side_effect = [claim_result, existing_result]
 
     consumer = CatalogMessageConsumer(
         broker=AsyncMock(),
         session_factory=mock_session_factory,
-        ingestion_service=mock_ingestion,
+        ingestion_service=AsyncMock(),
         cache=mock_cache,
+        storage_service=MagicMock(generate_presigned_url=MagicMock(return_value="")),
     )
 
     event = CatalogReadyEvent(
@@ -473,13 +492,7 @@ async def test_handle_catalog_ready_event_invalidates_caches_after_commit(
 
     await consumer.handle_catalog_ready_event(event.model_dump())
 
-    assert execution_order[0] == "tx_exit"
-    assert set(cleared_prefixes) == {
-        "catalog:browse",
-        "catalog:laptop",
-        "catalog:recommendation",
-        "catalog:price_history",
-    }
+    mock_cache.clear_prefix.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -705,23 +718,12 @@ async def test_handle_catalog_ready_event_persists_failed_log_outside_rolled_bac
     mock_broker = AsyncMock()
     mock_ingestion = AsyncMock()
     batch_id = uuid.uuid4()
-    mock_ingestion.ingest_from_s3.return_value = IngestionResult(
-        batch_id=batch_id,
-        status="FAILED",
-        source="s3://test-bucket/catalogs/bad.json",
-        duration_seconds=0.5,
-        total_laptops=0,
-        new_laptops=0,
-        updated_laptops=0,
-        offers_created=0,
-        offers_updated=0,
-        metrics_created=0,
-        metrics_updated=0,
-        metrics_summary={},
-        error_message="NoSuchKey",
-    )
 
-    consumer = CatalogMessageConsumer(
+    class _FailingBatchConsumer(CatalogMessageConsumer):
+        def _build_staged_file_url(self, s3_key: str) -> str:
+            return ""
+
+    consumer = _FailingBatchConsumer(
         broker=mock_broker,
         session_factory=lambda: _FakeSessionCM(),
         ingestion_service=mock_ingestion,
@@ -735,8 +737,12 @@ async def test_handle_catalog_ready_event_persists_failed_log_outside_rolled_bac
         )
     )
 
-    with pytest.raises(RuntimeError, match="NoSuchKey"):
-        await consumer.handle_catalog_ready_event(event.model_dump())
+    with patch(
+        "app.services.messaging_consumer.BatchLogRepository.upsert_awaiting_review",
+        side_effect=RuntimeError("NoSuchKey"),
+    ):
+        with pytest.raises(RuntimeError, match="NoSuchKey"):
+            await consumer.handle_catalog_ready_event(event.model_dump())
 
     # First tx rolled back ingestion; second tx committed FAILED ScrapingBatchLog.
     assert tx_events == ["begin:1", "rollback:1", "begin:2", "commit:2"]

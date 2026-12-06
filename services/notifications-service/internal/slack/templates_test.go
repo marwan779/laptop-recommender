@@ -40,7 +40,7 @@ func TestBuildFromTemplate_RendersAllSixTemplatesAndEscapesMrkdwn(t *testing.T) 
 		},
 		{
 			id:         TemplateCatalogAwaitingReview,
-			data:       `{"batch_id":"batch-99","s3_bucket":"lappick-bucket","s3_key":"catalogs/batch-99.json","total_laptops":120,"duration_seconds":34.5,"pointers_count":4}`,
+			data:       `{"batch_id":"batch-99","s3_bucket":"lappick-bucket","s3_key":"catalogs/batch-99.json","file_url":"https://s3.example.com/catalogs/batch-99.json?sig=1","total_laptops":120,"duration_seconds":34.5,"pointers_count":4}`,
 			expectText: "s3_key=catalogs/batch-99.json",
 		},
 	}

@@ -105,3 +105,44 @@ class ReviewsIngestResponse(BaseModel):
     chroma_documents_upserted: int = 0
     sql_laptops_updated: int = 0
     duration_seconds: float = 0.0
+
+
+class ScrapingBatchLogResponse(BaseModel):
+    """Admin view of a scraping/ingestion batch ticket."""
+
+    id: str
+    store_key: str
+    trigger_type: str
+    status: str
+    started_at: str | None = None
+    completed_at: str | None = None
+    duration_seconds: float | None = None
+    items_scraped: int = 0
+    new_laptops_added: int = 0
+    offers_updated: int = 0
+    items_skipped: int = 0
+    s3_key: str | None = None
+    s3_bucket: str | None = None
+    file_url: str | None = None
+    reviewed_by: str | None = None
+    reviewed_at: str | None = None
+    review_notes: str | None = None
+    error_message: str | None = None
+    can_review: bool = False
+
+
+class BatchReviewRequest(BaseModel):
+    """Admin review decision for an AWAITING_REVIEW catalog batch (no S3 key input)."""
+
+    status: Literal["REVIEWED", "REJECTED"]
+    review_notes: str | None = Field(default=None, max_length=2000)
+
+
+class BatchReviewResponse(BaseModel):
+    """Response returned after submitting an admin review decision."""
+
+    batch_id: str
+    status: str
+    message: str
+    reviewed_by: str
+    reviewed_at: str | None = None

@@ -309,6 +309,7 @@ type CatalogAwaitingReviewData struct {
 	BatchID         string  `json:"batch_id"`
 	S3Bucket        string  `json:"s3_bucket"`
 	S3Key           string  `json:"s3_key"`
+	FileURL         string  `json:"file_url,omitempty"`
 	TotalLaptops    int     `json:"total_laptops"`
 	DurationSeconds float64 `json:"duration_seconds"`
 	PointersCount   int     `json:"pointers_count"`
@@ -340,6 +341,9 @@ func buildCatalogAwaitingReview(raw json.RawMessage) (Message, error) {
 			mrkdwnField(fmt.Sprintf("*Scrape Duration:*\n%.1fs", d.DurationSeconds)),
 		}),
 		sectionTextBlock(fmt.Sprintf("*S3 File Key:*\n`%s`", escapeMrkdwn(s3URI))),
+	}
+	if fileURL := strings.TrimSpace(d.FileURL); fileURL != "" {
+		blocks = append(blocks, sectionTextBlock(fmt.Sprintf("*File URL:*\n<%s|Download / Inspect Staged JSON>", escapeMrkdwn(fileURL))))
 	}
 	return Message{Text: fallback, Blocks: blocks}, nil
 }

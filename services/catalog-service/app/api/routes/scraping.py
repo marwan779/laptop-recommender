@@ -5,22 +5,31 @@ module contains no SQL statements or transaction management.
 """
 
 import logging
+import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies.admin_auth import require_admin
 from app.core.database import get_db
-from app.repositories.batch_log_repository import BatchLogRepository
+from app.models.scraping import ScrapingBatchStatus
 from app.repositories.pointer_repository import StoreScrapingPointerRepository
 from app.schemas.scraping import (
+    BatchReviewRequest,
+    BatchReviewResponse,
     ReviewsIngestRequest,
     ReviewsIngestResponse,
     ReviewsTriggerRequest,
     ReviewsTriggerResponse,
     ScrapeTriggerRequest,
     ScrapeTriggerResponse,
+    ScrapingBatchLogResponse,
     StorePointerResponse,
+)
+from app.services.catalog_review_service import (
+    BatchConflictError,
+    BatchNotFoundError,
+    CatalogReviewService,
 )
 from app.services.review_intelligence_service import ReviewIntelligenceService
 from app.services.scraper_client import ScraperClientService
@@ -82,31 +91,70 @@ async def get_store_pointers(
 
 @router.get(
     "/logs",
-    summary="List recent scraping batch audit logs",
-    description="Returns recent audit entries for scraping, ingestion, and price monitor runs.",
+    response_model=list[ScrapingBatchLogResponse],
+    summary="List scraping batch audit logs (newest first)",
+    description="Returns scraping, ingestion, and price monitor batch tickets ordered descending by started_at.",
 )
 async def get_scraping_logs(
-    limit: int = 20,
+    limit: int = Query(default=20, ge=1, le=200),
+    status_filter: str | None = Query(default=None, alias="status"),
     db: AsyncSession = Depends(get_db),
-):
-    """Retrieve recent scraping audit logs."""
-    logs = await BatchLogRepository(db).list_recent_logs(limit=limit)
-    return [
-        {
-            "id": str(log.id),
-            "store_key": log.store_key,
-            "trigger_type": log.trigger_type,
-            "status": log.status,
-            "started_at": log.started_at.isoformat() if log.started_at else None,
-            "completed_at": log.completed_at.isoformat() if log.completed_at else None,
-            "duration_seconds": float(log.duration_seconds) if log.duration_seconds else None,
-            "items_scraped": log.items_scraped,
-            "new_laptops_added": log.new_laptops_added,
-            "offers_updated": log.offers_updated,
-            "error_message": log.error_message,
-        }
-        for log in logs
-    ]
+) -> list[ScrapingBatchLogResponse]:
+    """Retrieve recent scraping audit logs in descending order (newest on top)."""
+    return await CatalogReviewService().list_logs(db, limit=limit, status_filter=status_filter)
+
+
+@router.get(
+    "/batches/awaiting-review",
+    response_model=list[ScrapingBatchLogResponse],
+    summary="List batches awaiting manual admin review (newest first)",
+    description="Returns all AWAITING_REVIEW batches with fresh presigned S3 URLs and FIFO can_review flags.",
+)
+async def get_awaiting_review_batches(
+    limit: int = Query(default=20, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+) -> list[ScrapingBatchLogResponse]:
+    """Retrieve AWAITING_REVIEW batch tickets in descending order."""
+    return await CatalogReviewService().list_logs(
+        db,
+        limit=limit,
+        status_filter=ScrapingBatchStatus.AWAITING_REVIEW,
+    )
+
+
+@router.post(
+    "/batches/{batch_id}/review",
+    response_model=BatchReviewResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Submit admin review decision (REVIEWED or REJECTED) for a staged batch",
+    description=(
+        "Transitions the oldest AWAITING_REVIEW batch to INGESTING (spawning a background worker) "
+        "when REVIEWED, or to REJECTED when discarded."
+    ),
+)
+async def review_staged_batch(
+    batch_id: uuid.UUID,
+    payload: BatchReviewRequest,
+    background_tasks: BackgroundTasks,
+    request: Request,
+    admin_actor: str = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> BatchReviewResponse:
+    """Submit admin approval or rejection for a staged catalog batch."""
+    service = CatalogReviewService(cache=getattr(request.app.state, "cache", None))
+    try:
+        return await service.submit_review(
+            db,
+            batch_id=batch_id,
+            decision=payload.status,
+            reviewed_by=admin_actor,
+            review_notes=payload.review_notes,
+            background_tasks=background_tasks,
+        )
+    except BatchNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except BatchConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
 @router.post(
