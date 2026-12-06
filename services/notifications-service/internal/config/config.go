@@ -15,6 +15,10 @@ type Config struct {
 	RedisURL                  string
 	InboxProcessingTTLSeconds int
 	InboxCompletedTTLSeconds  int
+	RabbitMQURL               string
+	RabbitMQExchange          string
+	RabbitMQDLX               string
+	RabbitMQPrefetch          int
 }
 
 // Load reads service configuration from environment variables with safe defaults.
@@ -27,6 +31,10 @@ func Load() Config {
 		RedisURL:                  strings.TrimSpace(os.Getenv("REDIS_URL")),
 		InboxProcessingTTLSeconds: getEnvInt("INBOX_PROCESSING_TTL_SECONDS", 300),
 		InboxCompletedTTLSeconds:  getEnvInt("INBOX_COMPLETED_TTL_SECONDS", 86400),
+		RabbitMQURL:               strings.TrimSpace(os.Getenv("RABBITMQ_URL")),
+		RabbitMQExchange:          getEnv("RABBITMQ_EXCHANGE_NAME", "laptop_events"),
+		RabbitMQDLX:               getEnv("RABBITMQ_DLX_EXCHANGE_NAME", "laptop_events.dlx"),
+		RabbitMQPrefetch:          getEnvInt("RABBITMQ_PREFETCH_COUNT", 10),
 	}
 }
 

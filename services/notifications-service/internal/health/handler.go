@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"time"
-
-	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/cache"
 )
+
+// ReadinessChecker is implemented by infrastructure dependencies (Redis, RabbitMQ).
+type ReadinessChecker interface {
+	Ping(ctx context.Context) error
+}
 
 type response struct {
 	Status  string `json:"status"`
@@ -15,8 +18,8 @@ type response struct {
 }
 
 // NewMux returns an HTTP handler with /health and /ready endpoints.
-// /ready checks cache connectivity when cacheProvider is non-nil.
-func NewMux(serviceName string, cacheProvider cache.Provider) http.Handler {
+// /ready verifies all non-nil ReadinessCheckers within a bounded timeout.
+func NewMux(serviceName string, checkers ...ReadinessChecker) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, response{
@@ -25,10 +28,13 @@ func NewMux(serviceName string, cacheProvider cache.Provider) http.Handler {
 		})
 	})
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, r *http.Request) {
-		if cacheProvider != nil {
-			pingCtx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-			defer cancel()
-			if err := cacheProvider.Ping(pingCtx); err != nil {
+		pingCtx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		for _, checker := range checkers {
+			if checker == nil {
+				continue
+			}
+			if err := checker.Ping(pingCtx); err != nil {
 				writeJSON(w, http.StatusServiceUnavailable, response{
 					Status:  "unready",
 					Service: serviceName,

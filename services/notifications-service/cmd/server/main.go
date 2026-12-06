@@ -7,12 +7,14 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/cache"
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/config"
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/health"
+	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/messaging"
 )
 
 func main() {
@@ -42,9 +44,34 @@ func main() {
 		}
 	}()
 
+	inbox := cache.NewInboxDeduplicator(
+		cacheProvider,
+		time.Duration(cfg.InboxProcessingTTLSeconds)*time.Second,
+		time.Duration(cfg.InboxCompletedTTLSeconds)*time.Second,
+	)
+
+	dispatcher := messaging.NewDispatcher(inbox, logger)
+	dispatcher.Register(messaging.RoutingKeySlackSend, &messaging.MockSlackHandler{Logger: logger})
+	dispatcher.Register(messaging.RoutingKeyEmailSend, &messaging.MockEmailHandler{Logger: logger})
+
+	var brokerConsumer messaging.Consumer
+	checkers := []health.ReadinessChecker{cacheProvider}
+	if cfg.RabbitMQURL != "" {
+		consumer := messaging.NewRabbitMQConsumer(messaging.RabbitMQConfig{
+			URL:           cfg.RabbitMQURL,
+			ExchangeName:  cfg.RabbitMQExchange,
+			DLXName:       cfg.RabbitMQDLX,
+			PrefetchCount: cfg.RabbitMQPrefetch,
+		}, dispatcher, logger)
+		brokerConsumer = consumer
+		checkers = append(checkers, consumer)
+	} else {
+		logger.Warn("RABBITMQ_URL not set; broker consumer disabled")
+	}
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           health.NewMux(cfg.ServiceName, cacheProvider),
+		Handler:           health.NewMux(cfg.ServiceName, checkers...),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -53,6 +80,17 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+
+	var wg sync.WaitGroup
+	if brokerConsumer != nil {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := brokerConsumer.Start(ctx); err != nil {
+				logger.Error("rabbitmq consumer stopped with error", "error", err)
+			}
+		}()
+	}
 
 	go func() {
 		logger.Info("starting notifications-service", "port", cfg.Port, "environment", cfg.Environment)
@@ -68,7 +106,14 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		logger.Error("graceful shutdown failed", "error", err)
+		logger.Error("graceful http shutdown failed", "error", err)
+	}
+
+	wg.Wait()
+	if brokerConsumer != nil {
+		if err := brokerConsumer.Close(); err != nil {
+			logger.Warn("error closing rabbitmq consumer", "error", err)
+		}
 	}
 }
 
