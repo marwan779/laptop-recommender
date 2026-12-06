@@ -197,6 +197,23 @@ services:
     networks:
       - laptop-network
 
+  notifications-service:
+    build:
+      context: ./services/notifications-service
+      dockerfile: Dockerfile
+    container_name: laptop-recommender-notifications
+    restart: unless-stopped
+    env_file:
+      - path: ./services/notifications-service/.env
+        required: false
+    environment:
+      - SERVICE_NAME=notifications-service
+      - ENVIRONMENT=${APP_ENV:-production}
+      - PORT=8080
+      - LOG_LEVEL=info
+    networks:
+      - laptop-network
+
   postgres:
     <<: *volume-security
     # The entrypoint also chmods existing database directories before dropping UID.
