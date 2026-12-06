@@ -1,6 +1,6 @@
 # Notifications Service
 
-Centralized Go notification consumer (`notifications-service`) responsible for rendering templates and delivering **Email (SMTP)** and **Slack (Block Kit Webhook)** notifications across the Lappick platform.
+Centralized Go notification consumer (`notifications-service`) responsible for rendering templates and delivering **Email (SMTP)** and **Slack (Block Kit Webhook)** notifications across the laPick platform.
 
 ## Architecture
 

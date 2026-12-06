@@ -12,8 +12,8 @@
     root.setAttribute('data-theme', theme);
     document.title =
       lang === 'ar'
-        ? 'Lappick — مقارنة الأسعار والمراجعات في مصر'
-        : 'Lappick — Live Prices & Real Reviews in Egypt';
+        ? 'laPick — مقارنة الأسعار والمراجعات في مصر'
+        : 'laPick — Live Prices & Real Reviews in Egypt';
     var metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', theme === 'dark' ? '#0a0e13' : '#f7f6f2');

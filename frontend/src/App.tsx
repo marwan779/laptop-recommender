@@ -142,8 +142,8 @@ export function App() {
     document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr')
     document.title =
       lang === 'ar'
-        ? 'Lappick — مقارنة الأسعار والمراجعات في مصر'
-        : 'Lappick — Live Prices & Real Reviews in Egypt'
+        ? 'laPick — مقارنة الأسعار والمراجعات في مصر'
+        : 'laPick — Live Prices & Real Reviews in Egypt'
     localStorage.setItem('lang', lang)
   }, [lang])
 

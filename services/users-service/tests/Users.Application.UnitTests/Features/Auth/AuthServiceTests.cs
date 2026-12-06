@@ -44,7 +44,7 @@ public sealed class AuthServiceTests
             backgroundJobScheduler: _jobs,
             emailVerificationOptions: new EmailVerificationOptions
             {
-                PublicBaseUrl = "https://lappick.com",
+                PublicBaseUrl = "https://lappick.site",
                 TokenExpiryMinutes = 30,
             });
     }
@@ -80,7 +80,7 @@ public sealed class AuthServiceTests
         Assert.Empty(_tokens.Items);
         Assert.Single(_verificationTokens.Items);
         Assert.Single(_jobs.SentVerificationEmails);
-        Assert.StartsWith("https://lappick.com/verify-email?token=", _jobs.SentVerificationEmails[0].VerificationUrl);
+        Assert.StartsWith("https://lappick.site/verify-email?token=", _jobs.SentVerificationEmails[0].VerificationUrl);
     }
 
     [Fact]
@@ -216,7 +216,7 @@ public sealed class AuthServiceTests
         await _sut.RegisterAsync(
             new RegisterRequest("evil@example.com", "Evil Test", "Secret1234", "en"),
             requestOrigin: "https://evil.com");
-        Assert.StartsWith("https://lappick.com/verify-email?token=", _jobs.SentVerificationEmails.Last().VerificationUrl);
+        Assert.StartsWith("https://lappick.site/verify-email?token=", _jobs.SentVerificationEmails.Last().VerificationUrl);
     }
 
     [Fact]

@@ -145,7 +145,7 @@ def build_share_metadata(data: ShareCardData, lang: str, base_url: str) -> dict[
             else ""
         )
         description = f"{specs_line}{savings_note}{review_note} — قارن الأسعار والمواصفات في مصر."
-        site_name = "دليل اللابتوب — مصر"
+        site_name = "laPick — مصر"
     else:
         title = f"{data.display_name} — {price_str} EGP at {data.cheapest_store}"
         savings_note = f" (Save {savings:,} EGP)" if savings >= 200 else ""
@@ -155,7 +155,7 @@ def build_share_metadata(data: ShareCardData, lang: str, base_url: str) -> dict[
             else ""
         )
         description = f"{specs_line}{savings_note}{review_note} — Compare live prices & verified specs in Egypt."
-        site_name = "Laptop Guide Egypt"
+        site_name = "laPick Egypt"
 
     share_url = f"{clean_base}/share/{data.canonical_id}?lang={'ar' if is_ar else 'en'}"
     image_url = f"{clean_base}/share/{data.canonical_id}/og-image.jpg"

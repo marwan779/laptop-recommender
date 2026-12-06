@@ -25,7 +25,7 @@ func TestBuildFromTemplate_RendersAllSixTemplatesAndEscapesMrkdwn(t *testing.T) 
 		},
 		{
 			id:         TemplateFeedbackAlert,
-			data:       `{"event_type":"CREATED","report_id":"rep-1","category":"BUG","status":"OPEN","title":"Wrong <script>","description":"Desc & details","reporter_email":"user@lappick.com","page_url":"https://lappick.com"}`,
+			data:       `{"event_type":"CREATED","report_id":"rep-1","category":"BUG","status":"OPEN","title":"Wrong <script>","description":"Desc & details","reporter_email":"user@lappick.site","page_url":"https://lappick.site"}`,
 			expectText: "New Feedback Report (BUG)",
 		},
 		{

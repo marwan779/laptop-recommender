@@ -83,7 +83,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
           <div className="min-w-0">
             <h1 className="nav-title">
-              <span>Lappick</span>
+              <span>la<span className="text-[var(--gold)] font-bold">P</span>ick</span>
             </h1>
             <p className="nav-sub">
               {isAr

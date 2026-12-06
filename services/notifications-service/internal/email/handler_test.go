@@ -22,12 +22,12 @@ func (s *spySender) Send(_ context.Context, msg Message) error {
 
 func TestHandler_DispatchesTemplateAndRawEmails(t *testing.T) {
 	spy := &spySender{}
-	handler := NewHandler(spy, NewTemplateRenderer("https://lappick.com"), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	handler := NewHandler(spy, NewTemplateRenderer("https://lappick.site"), slog.New(slog.NewTextHandler(io.Discard, nil)))
 
 	tplEnv := messaging.EventEnvelope{
 		EventID:   "evt-1",
 		EventType: messaging.RoutingKeyEmailSend,
-		Payload:   json.RawMessage(`{"to_email":"user@lappick.com","to_name":"User","template_id":"email_verification","template_data":{"recipient_name":"User","preferred_language":"en","verification_url":"https://lappick.com/verify-email?token=xyz","expires_in_minutes":30}}`),
+		Payload:   json.RawMessage(`{"to_email":"user@lappick.site","to_name":"User","template_id":"email_verification","template_data":{"recipient_name":"User","preferred_language":"en","verification_url":"https://lappick.site/verify-email?token=xyz","expires_in_minutes":30}}`),
 	}
 	if err := handler.Handle(context.Background(), tplEnv); err != nil {
 		t.Fatalf("expected template email to succeed, got %v", err)
@@ -36,7 +36,7 @@ func TestHandler_DispatchesTemplateAndRawEmails(t *testing.T) {
 	rawEnv := messaging.EventEnvelope{
 		EventID:   "evt-2",
 		EventType: messaging.RoutingKeyEmailSend,
-		Payload:   json.RawMessage(`{"to_email":"admin@lappick.com","subject":"Hello","plain_text_body":"Plain text"}`),
+		Payload:   json.RawMessage(`{"to_email":"admin@lappick.site","subject":"Hello","plain_text_body":"Plain text"}`),
 	}
 	if err := handler.Handle(context.Background(), rawEnv); err != nil {
 		t.Fatalf("expected raw email to succeed, got %v", err)

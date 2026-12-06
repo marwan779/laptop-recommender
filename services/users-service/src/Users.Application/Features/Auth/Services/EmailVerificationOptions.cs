@@ -4,12 +4,12 @@ public sealed class EmailVerificationOptions
 {
     public const string SectionName = "EmailVerification";
 
-    public string PublicBaseUrl { get; set; } = "https://lappick.com";
+    public string PublicBaseUrl { get; set; } = "https://lappick.site";
     public int TokenExpiryMinutes { get; set; } = 30;
     public List<string> AllowedBaseUrls { get; set; } =
     [
-        "https://lappick.com",
-        "https://www.lappick.com",
+        "https://lappick.site",
+        "https://www.lappick.site",
         "http://localhost",
         "http://localhost:3000",
         "http://127.0.0.1",
