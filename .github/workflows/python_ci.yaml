@@ -1,0 +1,112 @@
+name: Python tests
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  testing:
+    name: Test ${{ inputs.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: ${{ inputs.service == 'catalog-service' && 'postgres:18-alpine' || '' }}
+        env:
+          POSTGRES_DB: laptop_recommender_catalog
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d laptop_recommender_catalog"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    defaults:
+      run:
+        working-directory: services/${{ inputs.service }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/${{ inputs.service }}/requirements.txt
+
+      - name: Ruff lint and bug checks for catalog and AI
+        if: inputs.service != 'scraper-service'
+        run: |
+          pip install ruff==0.17.6
+          # Existing FastAPI dependency defaults and zip calls are outside this rule set.
+          ruff check --select E9,F63,F7,F82,B --ignore B008,B905 app tests
+
+      - name: Bandit source security scan
+        run: |
+          pip install "bandit[sarif]"
+          bandit -r app/ -ll -f sarif -o bandit.sarif
+
+      - name: Upload Bandit report
+        if: always() && hashFiles(format('services/{0}/bandit.sarif', inputs.service)) != ''
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ${{ inputs.service }}-bandit
+          path: services/${{ inputs.service }}/bandit.sarif
+
+      - name: Install CPU PyTorch for AI
+        if: inputs.service == 'ai-recommender-service'
+        run: pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.2.0,<2.7.0'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Migrate the catalog test database
+        if: inputs.service == 'catalog-service'
+        run: alembic upgrade head
+
+      - name: Run Python tests
+        if: inputs.service != 'scraper-service'
+        run: python -m pytest tests/
+
+      - name: Install scraper coverage tooling
+        if: inputs.service == 'scraper-service'
+        run: pip install pytest-cov
+
+      - name: Run scraper tests with coverage
+        if: inputs.service == 'scraper-service'
+        id: unit_tests
+        env:
+          COVERAGE_CORE: sysmon
+        run: |
+          PYTHONPATH=. pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --cov-fail-under=50 tests/
+
+      - name: Upload Coverage
+        if: always() && inputs.service == 'scraper-service'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: coverage-report
+          path: services/scraper-service/htmlcov/
+
+      - name: Mutation Testing with MutMut
+        if: "!cancelled() && inputs.service == 'scraper-service' && steps.unit_tests.outcome == 'success'"
+        run: |
+          pip install mutmut
+          mutmut run || true
+          mutmut results > mutmut-results.txt 2>&1 || true
+
+      - name: Upload MutMut Results
+        if: always() && inputs.service == 'scraper-service'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: mutmut-results
+          path: services/scraper-service/mutmut-results.txt

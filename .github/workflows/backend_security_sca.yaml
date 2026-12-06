@@ -3,8 +3,7 @@ name: Backend Security & Dependency Audit
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -15,13 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: '10.0.x'
       - name: Restore & audit NuGet packages
         working-directory: ./services/users-service
         run: |
+          set -o pipefail
           dotnet restore UsersService.slnx
           dotnet list UsersService.slnx package --vulnerable --include-transitive | tee nuget_vuln.txt
           if grep -qi "has the following vulnerable packages" nuget_vuln.txt; then
@@ -37,8 +39,10 @@ jobs:
       matrix:
         service: [catalog-service, ai-recommender-service]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
       - name: Run pip-audit

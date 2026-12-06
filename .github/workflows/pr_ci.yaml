@@ -1,0 +1,188 @@
+name: Pull Request CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  SERVICE_DIRECTORY: services/scraper-service
+
+jobs:
+  code_quality:
+    name: Scraper lint and formatting
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ./services/scraper-service
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ${{ env.SERVICE_DIRECTORY }}/requirements.txt
+
+      - name: Ruff lint
+        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
+        with:
+          args: "check -v --config services/scraper-service/ruff.toml --output-format sarif --output-file ruff-results.sarif"
+          src: ${{ env.SERVICE_DIRECTORY }}
+
+      - name: Upload Ruff report
+        if: always() && hashFiles('ruff-results.sarif') != ''
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: scraper-ruff
+          path: ruff-results.sarif
+
+      - name: Ruff format check
+        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
+        with:
+          args: "format --check --config services/scraper-service/ruff.toml"
+          src: ${{ env.SERVICE_DIRECTORY }}
+
+  security_governance:
+    name: Scraper dependency audit and Dockerfile policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ./services/scraper-service
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ${{ env.SERVICE_DIRECTORY }}/requirements.txt
+
+      - name: Dockerfile policy check (conftest)
+        run: |
+          docker run --rm --network none -v "$GITHUB_WORKSPACE:/project:ro" -w /project \
+            openpolicyagent/conftest@sha256:0e77cdf7c1fcde035f3c579e4aaa6664ee2a8be5777eaa9af9f520cdd02280c0 \
+            test services/scraper-service/Dockerfile --policy dockerfile_security.rego
+
+      - name: Dependency vulnerability audit
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
+
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [scraper-service, catalog-service, ai-recommender-service]
+    uses: ./.github/workflows/python_ci.yaml
+    with:
+      service: ${{ matrix.service }}
+
+  backend_audit:
+    uses: ./.github/workflows/backend_security_sca.yaml
+
+  users:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check C# lint and code quality with .NET analyzers
+        run: dotnet build services/users-service/UsersService.slnx --warnaserror
+      - name: Run users unit and security regression tests
+        run: dotnet test services/users-service/UsersService.slnx --no-build --verbosity minimal
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Lint frontend source
+        run: npm run lint
+      - name: Run frontend unit and security regression tests
+        run: npm test
+      - name: Audit frontend dependencies
+        run: npm audit --audit-level=high
+
+  notifications:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/notifications-service
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: services/notifications-service/go.mod
+          cache-dependency-path: services/notifications-service/go.sum
+      - name: Check Go formatting and code quality
+        run: |
+          unformatted=$(gofmt -l .)
+          if [[ -n "$unformatted" ]]; then
+            printf 'Run gofmt on these files\n%s\n' "$unformatted"
+            exit 1
+          fi
+          go vet ./...
+      - name: Run notifications unit and security regression tests
+        run: go test -vet=off ./...
+      - name: Audit Go dependencies
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          GOTOOLCHAIN=local "$(go env GOPATH)/bin/govulncheck" ./...
+
+  images:
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [scraper-service, catalog-service, ai-recommender-service, users-service, frontend, notifications-service]
+    uses: ./.github/workflows/container_ci.yaml
+    with:
+      service: ${{ matrix.service }}
+      directory: ${{ matrix.service == 'frontend' && 'frontend' || format('services/{0}', matrix.service) }}
+
+  pr_ci:
+    name: PR CI
+    if: always()
+    needs: [code_quality, security_governance, python, backend_audit, users, frontend, notifications, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check required jobs
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
