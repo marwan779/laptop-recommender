@@ -1,0 +1,324 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app-security: &app-security
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+# The official entrypoints initialize volume ownership, then switch UID/GID.
+x-volume-security: &volume-security
+  <<: *app-security
+  cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID]
+
+services:
+  nginx:
+    <<: *app-security
+    logging: *logging
+    cpus: 1.0
+    mem_limit: 192m
+    image: nginx:1.27-alpine
+    user: nginx
+    read_only: true
+    tmpfs:
+      - /tmp
+    container_name: laptop-recommender-nginx
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+      - "443:8443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      catalog-service:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+      users-service:
+        condition: service_healthy
+    networks:
+      - laptop-network
+
+  frontend:
+    <<: *app-security
+    logging: *logging
+    cpus: 0.5
+    mem_limit: 128m
+    read_only: true
+    tmpfs:
+      - /tmp
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+    container_name: laptop-recommender-frontend
+    restart: unless-stopped
+    depends_on:
+      - catalog-service
+    networks:
+      - laptop-network
+
+  catalog-service:
+    <<: *app-security
+    logging: *logging
+    cpus: 1.5
+    mem_limit: 768m
+    build:
+      context: ./services/catalog-service
+      dockerfile: Dockerfile
+    container_name: laptop-recommender-catalog
+    restart: unless-stopped
+    env_file:
+      - path: ./services/catalog-service/.env
+        required: false
+    environment:
+      - SERVICE_NAME=catalog-service
+      - ENVIRONMENT=${APP_ENV:-production}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/laptop_recommender_catalog
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}@rabbitmq:5672/
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
+      - SCRAPER_SERVICE_URL=http://scraper-service:8000
+      - AI_RECOMMENDER_URL=http://ai-recommender-service:8000
+      - STORAGE_PROVIDER=s3
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      scraper-service:
+        condition: service_started
+    networks:
+      - laptop-network
+
+  scraper-service:
+    <<: *app-security
+    logging: *logging
+    cpus: 2.0
+    mem_limit: 2g
+    group_add:
+      - "${SCRAPER_RESULTS_GID:-10001}"
+    build:
+      context: ./services/scraper-service
+      dockerfile: Dockerfile
+    container_name: laptop-recommender-scraper
+    restart: unless-stopped
+    env_file:
+      - path: ./services/scraper-service/.env
+        required: false
+    environment:
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}@rabbitmq:5672/
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
+      - STORAGE_PROVIDER=s3
+    volumes:
+      - "./services/scraper-service/scraping results:/app/scraping results"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - laptop-network
+
+  ai-recommender-service:
+    <<: *app-security
+    logging: *logging
+    build:
+      context: ./services/ai-recommender-service
+      dockerfile: Dockerfile
+    container_name: laptop-recommender-ai
+    profiles: ["batch"]
+    restart: "no"
+    command: ["python", "-m", "app.services.batch_worker"]
+    cpus: 1.0
+    mem_limit: 6g
+    healthcheck:
+      disable: true
+    env_file:
+      - path: ./services/ai-recommender-service/.env
+        required: false
+    environment:
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}@rabbitmq:5672/
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
+      - STORAGE_PROVIDER=s3
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+      - OMP_NUM_THREADS=1
+      - MKL_NUM_THREADS=1
+      - TORCH_NUM_THREADS=1
+      - TOKENIZERS_PARALLELISM=false
+      - JINA_ENCODE_BATCH_SIZE=8
+      - BATCH_IDLE_TIMEOUT_SECONDS=15
+    volumes:
+      - ai_chroma_data:/app/chroma_reviews_db
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - laptop-network
+
+  users-service:
+    <<: *app-security
+    logging: *logging
+    cpus: 1.0
+    mem_limit: 512m
+    build:
+      context: ./services/users-service
+      dockerfile: Dockerfile
+    container_name: laptop-recommender-users
+    restart: unless-stopped
+    env_file:
+      - path: ./services/users-service/.env
+        required: false
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${USERS_ASPNETCORE_ENVIRONMENT:-Production}
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=users-service-database;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      - Jwt__SecretKey=${USERS_JWT_SECRET:?USERS_JWT_SECRET must be set in .env (see .env.example)}
+      - GoogleAuth__ClientId=${GOOGLE_CLIENT_ID:-}
+      - EmailVerification__PublicBaseUrl=${PUBLIC_BASE_URL:-https://lappick.com}
+      - RabbitMq__HostName=rabbitmq
+      - RabbitMq__UserName=${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
+      - RabbitMq__Password=${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
+      - Cache__Enabled=true
+      - Cache__RedisConnectionString=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
+      - Cache__DefaultTtlSeconds=300
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - laptop-network
+
+  notifications-service:
+    <<: *app-security
+    logging: *logging
+    cpus: 0.5
+    mem_limit: 128m
+    read_only: true
+    build:
+      context: ./services/notifications-service
+      dockerfile: Dockerfile
+    container_name: laptop-recommender-notifications
+    restart: unless-stopped
+    env_file:
+      - path: ./services/notifications-service/.env
+        required: false
+    environment:
+      - SERVICE_NAME=notifications-service
+      - ENVIRONMENT=${APP_ENV:-production}
+      - PORT=8080
+      - LOG_LEVEL=info
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-https://lappick.com}
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}@rabbitmq:5672/
+      - RABBITMQ_EXCHANGE_NAME=laptop_events
+      - RABBITMQ_DLX_EXCHANGE_NAME=laptop_events.dlx
+      - RABBITMQ_PREFETCH_COUNT=10
+      - RABBITMQ_MAX_RETRIES=5
+      - NOTIFICATION_HANDLER_TIMEOUT_SECONDS=30
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - laptop-network
+
+  postgres:
+    <<: *volume-security
+    # The entrypoint also chmods existing database directories before dropping UID.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    logging: *logging
+    cpus: 1.5
+    mem_limit: 768m
+    image: postgres:18-alpine
+    container_name: laptop-recommender-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - laptop-network
+
+  rabbitmq:
+    <<: *volume-security
+    logging: *logging
+    cpus: 1.0
+    mem_limit: 768m
+    image: rabbitmq:3.13-management-alpine
+    container_name: laptop-recommender-rabbitmq
+    hostname: "${RABBITMQ_HOSTNAME:-}"
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - su-exec rabbitmq rabbitmq-diagnostics -q check_running &&
+          su-exec rabbitmq rabbitmq-diagnostics -q check_port_connectivity
+      interval: 10s
+      timeout: 12s
+      retries: 5
+      start_period: 15s
+    networks:
+      - laptop-network
+
+  redis:
+    <<: *volume-security
+    logging: *logging
+    cpus: 0.75
+    mem_limit: 512m
+    image: redis:7-alpine
+    container_name: laptop-recommender-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
+    volumes:
+      - redis_data:/data
+    command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    healthcheck:
+      test: ["CMD", "sh", "-c", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - laptop-network
+
+volumes:
+  postgres_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+  redis_data:
+    driver: local
+  ai_chroma_data:
+    driver: local
+
+networks:
+  laptop-network:
+    driver: bridge

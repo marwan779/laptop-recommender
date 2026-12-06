@@ -691,7 +691,8 @@ laptop-recommender/
 │   └── snippets/security-headers.conf     # Shared CSP & security headers
 │
 ├── docker/postgres/init.sql               # Creates laptop_recommender_catalog & users-service-database
-├── docker-compose.yml                     # Full-stack production orchestration
+├── docker-compose.yml                     # VM deployment using prebuilt GHCR images
+├── docker-compose-local.yml               # Local stack built from source
 ├── .env.example                           # Root Compose environment template
 └── README.md                              # Master Project Documentation (This File)
 ```
@@ -704,7 +705,24 @@ laptop-recommender/
 - **Docker & Docker Compose v2** (recommended full-stack deployment)
 - Or for standalone local dev: **Python 3.12+**, **.NET 10 SDK**, **Node.js 22+**, **PostgreSQL 18**, **RabbitMQ 3.13+**, and **Redis 7+**
 
-### 2. Full-Stack Deployment with Docker Compose
+### 2. Choose a Compose file
+
+- For the VM, use `docker-compose.yml`. In the root `.env`, set `GHCR_OWNER` to the lowercase GitHub owner and set each tag variable to a published tag for its service. Set `GHCR_IMAGE_PREFIX` if the publishing workflow uses an override for `lapick`. Authenticate Docker on the VM if the images are private.
+
+  | Service | Tag variable |
+  | --- | --- |
+  | Frontend | `FRONTEND_IMAGE_TAG` |
+  | Catalog | `CATALOG_IMAGE_TAG` |
+  | Scraper | `SCRAPER_IMAGE_TAG` |
+  | AI recommender (batch profile) | `AI_RECOMMENDER_IMAGE_TAG` |
+  | Users | `USERS_IMAGE_TAG` |
+  | Notifications | `NOTIFICATIONS_IMAGE_TAG` |
+
+  To enable Google sign-in, set `GOOGLE_CLIENT_ID` as a GitHub Actions repository variable before publishing the frontend image. Set the same ID in the VM's root `.env` for the users service.
+
+- For a local build, add `-f docker-compose-local.yml` to the database commands below. Start the full stack with `docker compose -f docker-compose-local.yml up -d --build`.
+
+### 3. Full-Stack Deployment with Docker Compose
 1. **Configure environment files**:
    - Copy `.env.example` to `.env` in the repository root and set `POSTGRES_PASSWORD`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `REDIS_PASSWORD`, `USERS_JWT_SECRET`, and `GOOGLE_CLIENT_ID`.
    - Ensure each service `.env` under `services/<service>/.env` has matching inter-service keys (`JWT_SECRET_KEY`, `SCRAPER_API_KEY`, `AI_RECOMMENDER_API_KEY`) and external credentials (S3, SMTP, LLM keys).
@@ -723,7 +741,7 @@ laptop-recommender/
 
 3. **Start the entire stack**:
    ```bash
-   docker compose up -d
+   docker compose up -d --no-build
    ```
    Nginx serves HTTPS on port `443` for `lappick.site` and `www.lappick.site`. Port `80` redirects to HTTPS.
 
