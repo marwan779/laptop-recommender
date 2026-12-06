@@ -43,7 +43,7 @@ import {
   getUpgradeabilityTierInfo,
   type TierInfo,
 } from '../utils/hardwareTiers'
-import { formatShortLaptopName } from '../utils/laptopSummary'
+import { formatShortLaptopName, sortOffersInStockFirst } from '../utils/laptopSummary'
 import { formatDateTime, formatEgp } from '../utils/formatters'
 import { useModalBehavior } from '../hooks/useModalBehavior'
 import { ProductThumbnail } from './ProductThumbnail'
@@ -636,53 +636,81 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                 </span>
                 <div className="space-y-2">
                   {detail?.offers && detail.offers.length > 0 ? (
-                    detail.offers.map((off, idx) => {
-                      const offerAvail = isOfferAvailable(off)
-                      const offerComingSoon = isPlaceholderPrice(off.price_egp)
-                      return (
-                        <div
-                          key={idx}
-                          className={`retail-row mt-0 ${
-                            !offerAvail ? 'opacity-70' : ''
-                          }`}
-                        >
-                          <span className="rname">{off.store_name}</span>
-                          {offerAvail && off.is_cheapest && (
-                            <span className="best-chip">{isAr ? 'الأرخص' : 'Best Price'}</span>
-                          )}
-                          {!offerAvail && (
+                    (() => {
+                      const sortedOffers = sortOffersInStockFirst(detail.offers)
+                      const minAvailPrice = Math.min(
+                        ...sortedOffers
+                          .filter((o) => isOfferAvailable(o))
+                          .map((o) => o.price_egp),
+                      )
+                      const hasCheaperOos = sortedOffers.some(
+                        (o) =>
+                          !isOfferAvailable(o) &&
+                          isValidDisplayPrice(o.price_egp) &&
+                          o.price_egp < minAvailPrice,
+                      )
+                      return sortedOffers.map((off, idx) => {
+                        const offerAvail = isOfferAvailable(off)
+                        const offerComingSoon = isPlaceholderPrice(off.price_egp)
+                        return (
+                          <div
+                            key={idx}
+                            className={`retail-row mt-0 ${
+                              !offerAvail ? 'opacity-70' : ''
+                            }`}
+                          >
+                            <span className="rname">{off.store_name}</span>
+                            {offerAvail && off.is_cheapest && (
+                              <span className="best-chip">
+                                {hasCheaperOos
+                                  ? isAr
+                                    ? 'الأرخص المتوفر'
+                                    : 'Best Available'
+                                  : isAr
+                                  ? 'الأرخص'
+                                  : 'Best Price'}
+                              </span>
+                            )}
+                            {!offerAvail && (
+                              <span
+                                className={`brand-chip ${
+                                  offerComingSoon
+                                    ? 'text-[var(--warning)] border-[var(--warning)]'
+                                    : 'text-[var(--danger)] border-[var(--danger)]'
+                                }`}
+                              >
+                                {offerComingSoon ? (isAr ? 'قريباً' : 'Coming soon') : isAr ? 'غير متوفر' : 'Out of stock'}
+                              </span>
+                            )}
                             <span
-                              className={`brand-chip ${
-                                offerComingSoon
-                                  ? 'text-[var(--warning)] border-[var(--warning)]'
-                                  : 'text-[var(--danger)] border-[var(--danger)]'
+                              className={`rprice num ${
+                                !offerAvail && isValidDisplayPrice(off.price_egp)
+                                  ? 'line-through !text-[var(--text-muted)]'
+                                  : ''
                               }`}
                             >
-                              {offerComingSoon ? (isAr ? 'قريباً' : 'Coming soon') : isAr ? 'غير متاح' : 'Out of stock'}
+                              {isValidDisplayPrice(off.price_egp)
+                                ? `${formatEgp(off.price_egp, lang)} `
+                                : isAr
+                                ? 'غير محدد'
+                                : 'N/A'}
+                              {isValidDisplayPrice(off.price_egp) && <small>{isAr ? 'ج.م' : 'EGP'}</small>}
                             </span>
-                          )}
-                          <span className="rprice num">
-                            {isValidDisplayPrice(off.price_egp)
-                              ? `${formatEgp(off.price_egp, lang)} `
-                              : isAr
-                              ? 'غير محدد'
-                              : 'N/A'}
-                            {isValidDisplayPrice(off.price_egp) && <small>{isAr ? 'ج.م' : 'EGP'}</small>}
-                          </span>
-                          {safeExternalUrl(off.product_url) && (
-                            <a
-                              href={safeExternalUrl(off.product_url)!}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={off.store_name}
-                              className="w-10 h-10 -my-1.5 inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--gold-bright)] hover:bg-[var(--bg-overlay)] transition-colors"
-                            >
-                              <ExternalLink className="w-4 h-4" strokeWidth={1.8} />
-                            </a>
-                          )}
-                        </div>
-                      )
-                    })
+                            {safeExternalUrl(off.product_url) && (
+                              <a
+                                href={safeExternalUrl(off.product_url)!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={off.store_name}
+                                className="w-10 h-10 -my-1.5 inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--gold-bright)] hover:bg-[var(--bg-overlay)] transition-colors"
+                              >
+                                <ExternalLink className="w-4 h-4" strokeWidth={1.8} />
+                              </a>
+                            )}
+                          </div>
+                        )
+                      })
+                    })()
                   ) : loading ? (
                     <div className="text-[12.5px] text-[var(--text-muted)] py-2 flex items-center gap-2">
                       <div className="spinner spinner-sm" />

@@ -1,5 +1,106 @@
-import type { RankedLaptop } from '../types/api'
-import { isValidDisplayPrice } from './availability'
+import type { RankedLaptop, StoreOffer } from '../types/api'
+import { isOfferAvailable, isPlaceholderPrice, isValidDisplayPrice } from './availability'
+
+export interface DisplayStoreOffer {
+  storeKey: string
+  storeName: string
+  priceEgp: number
+  isAvailable: boolean
+  isComingSoon: boolean
+  isCheapest: boolean
+  productUrl?: string | null
+}
+
+/**
+ * Sort store offers with available (in-stock + valid price) listings first
+ * ascending by price, followed by out-of-stock/placeholder listings.
+ */
+export function sortOffersInStockFirst<T extends Pick<StoreOffer, 'in_stock' | 'price_egp'>>(
+  offers: T[],
+): T[] {
+  return [...offers].sort((a, b) => {
+    const aAvail = isOfferAvailable(a) ? 0 : isValidDisplayPrice(a.price_egp) ? 1 : 2
+    const bAvail = isOfferAvailable(b) ? 0 : isValidDisplayPrice(b.price_egp) ? 1 : 2
+    if (aAvail !== bAvail) return aAvail - bAvail
+    return a.price_egp - b.price_egp
+  })
+}
+
+/**
+ * Derive ordered card store offers from `laptop.offers` (or fallback `prices_by_store`),
+ * partitioning in-stock offers before out-of-stock offers and detecting when an
+ * out-of-stock store lists a lower historical price than the cheapest available store.
+ */
+export function buildCardStoreOffers(
+  laptop: Pick<
+    RankedLaptop,
+    'offers' | 'prices_by_store' | 'urls_by_store' | 'cheapest_store' | 'effective_price_egp'
+  >,
+): { offers: DisplayStoreOffer[]; hasCheaperOutOfStock: boolean } {
+  const rawOffers = Array.isArray(laptop.offers) ? laptop.offers : []
+  const cheapestName = (laptop.cheapest_store || '').trim().toLowerCase()
+
+  const normalized: DisplayStoreOffer[] =
+    rawOffers.length > 0
+      ? rawOffers
+          .filter((o) => typeof o.price_egp === 'number' && o.price_egp > 0)
+          .map((o) => {
+            const avail = isOfferAvailable(o)
+            const keyLower = (o.store_key || '').toLowerCase()
+            const nameLower = (o.store_name || '').toLowerCase()
+            return {
+              storeKey: o.store_key,
+              storeName: o.store_name || o.store_key,
+              priceEgp: o.price_egp,
+              isAvailable: avail,
+              isComingSoon: isPlaceholderPrice(o.price_egp),
+              isCheapest: avail && (o.is_cheapest || keyLower === cheapestName || nameLower === cheapestName),
+              productUrl: o.product_url,
+            }
+          })
+      : Object.entries(laptop.prices_by_store || {})
+          .filter(([, p]) => typeof p === 'number' && p > 0)
+          .map(([store, price]) => {
+            const valid = isValidDisplayPrice(price)
+            const storeLower = store.toLowerCase()
+            const matchesCheapest = storeLower === cheapestName
+            // Without explicit offer metadata, assume prices strictly below effective in-stock floor are out-of-stock.
+            const inferredAvail =
+              valid &&
+              (!isValidDisplayPrice(laptop.effective_price_egp) ||
+                price >= laptop.effective_price_egp)
+            return {
+              storeKey: store,
+              storeName: store,
+              priceEgp: price,
+              isAvailable: inferredAvail,
+              isComingSoon: isPlaceholderPrice(price),
+              isCheapest: inferredAvail && matchesCheapest,
+              productUrl: laptop.urls_by_store?.[store] ?? null,
+            }
+          })
+
+  normalized.sort((a, b) => {
+    const aTier = a.isAvailable ? 0 : isValidDisplayPrice(a.priceEgp) ? 1 : 2
+    const bTier = b.isAvailable ? 0 : isValidDisplayPrice(b.priceEgp) ? 1 : 2
+    if (aTier !== bTier) return aTier - bTier
+    return a.priceEgp - b.priceEgp
+  })
+
+  const availablePrices = normalized.filter((o) => o.isAvailable).map((o) => o.priceEgp)
+  const cheapestAvailPrice =
+    availablePrices.length > 0
+      ? Math.min(...availablePrices)
+      : isValidDisplayPrice(laptop.effective_price_egp)
+      ? laptop.effective_price_egp
+      : Infinity
+
+  const hasCheaperOutOfStock = normalized.some(
+    (o) => !o.isAvailable && isValidDisplayPrice(o.priceEgp) && o.priceEgp < cheapestAvailPrice,
+  )
+
+  return { offers: normalized, hasCheaperOutOfStock }
+}
 
 export type SortOption = 'best' | 'cheapest' | 'battery' | 'thermals' | 'display'
 

@@ -21,6 +21,7 @@ import {
   getUpgradeabilityTierInfo,
 } from '../utils/hardwareTiers'
 import { isOfferAvailable, isPlaceholderPrice, isValidDisplayPrice } from '../utils/availability'
+import { sortOffersInStockFirst } from '../utils/laptopSummary'
 import { useModalBehavior } from '../hooks/useModalBehavior'
 import { ProductThumbnail } from './ProductThumbnail'
 import { safeExternalUrl } from '../utils/url'
@@ -269,39 +270,48 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
               .map((offer) => `${offer.store_key}:${offer.price_egp}:${offer.in_stock}`)
               .join('|'),
           value: (detail) => {
-            const offers = (detail.offers || [])
-              .filter(
+            const offers = sortOffersInStockFirst(
+              (detail.offers || []).filter(
                 (offer) =>
                   (offer as { is_valid_price?: boolean }).is_valid_price !== false &&
                   isValidDisplayPrice(offer.price_egp),
-              )
-              .sort((a, b) => a.price_egp - b.price_egp)
-              .slice(0, 4)
+              ),
+            ).slice(0, 4)
             if (!offers.length) return '—'
             return (
               <ul className="space-y-1 text-[12px]">
                 {offers.map((offer) => {
                   const avail = isOfferAvailable(offer)
                   return (
-                    <li key={offer.store_key} className="flex items-center justify-between gap-2">
+                    <li
+                      key={offer.store_key}
+                      className={`flex items-center justify-between gap-2 ${
+                        !avail ? 'opacity-70' : ''
+                      }`}
+                    >
                       <span dir="auto" className="truncate text-[var(--text-secondary)]">
                         {offer.store_name}
                       </span>
-                      <span className={`whitespace-nowrap tabular-nums ${avail ? 'text-[var(--gold)]' : 'text-[var(--text-muted)]'}`}>
+                      <span
+                        className={`whitespace-nowrap tabular-nums ${
+                          avail
+                            ? 'text-[var(--gold)]'
+                            : 'text-[var(--text-muted)] line-through'
+                        }`}
+                      >
                         {isValidDisplayPrice(offer.price_egp) ? `${egp(offer.price_egp)} ${isAr ? 'ج.م' : 'EGP'}` : '—'}
-                        {!avail && (
-                          <span className="text-[var(--danger)]">
-                            {' '}
-                            {isPlaceholderPrice(offer.price_egp)
-                              ? isAr
-                                ? '(قريباً)'
-                                : '(Soon)'
-                              : isAr
-                              ? '(غير متوفر)'
-                              : '(OOS)'}
-                          </span>
-                        )}
                       </span>
+                      {!avail && (
+                        <span className="text-[11px] text-[var(--danger)] whitespace-nowrap">
+                          {isPlaceholderPrice(offer.price_egp)
+                            ? isAr
+                              ? '(قريباً)'
+                              : '(Soon)'
+                            : isAr
+                            ? '(غير متوفر)'
+                            : '(OOS)'}
+                        </span>
+                      )}
                     </li>
                   )
                 })}
