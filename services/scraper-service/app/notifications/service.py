@@ -1,62 +1,59 @@
-"""Scraper Notification Service dispatching status alerts to Slack Incoming Webhooks.
-
-Normal SMTP email sending is disabled in favor of Slack webhook notifications.
-"""
+"""Scraper Notification Service publishing alert DTOs to notifications-service."""
 
 from __future__ import annotations
 
-from concurrent.futures import Future
+from concurrent.futures import Future, ThreadPoolExecutor
 
-from app.common.email.service import EmailService
 from app.common.logger import get_logger
-from app.core.email_config import EmailSettings
-from app.core.slack_config import SlackSettings, get_slack_settings
-from app.notifications.slack import (
-    ISlackNotifier,
-    SlackWebhookNotifier,
-    build_batch_finished_slack,
-    build_single_finished_slack,
-)
+from app.core.email_config import EmailSettings, get_email_settings
+from app.notifications.publisher import INotificationPublisher, RabbitMQNotificationPublisher
 from app.schemas.email import BatchScrapeReport, ScraperFinishedReport
 
 logger = get_logger("scraper.notifications")
 
 
-class ScraperNotificationService(EmailService):
-    """Service responsible for formatting scraper metrics and dispatching Slack webhook alerts."""
+class ScraperNotificationService:
+    """Publishes scraper completion and batch summary DTOs to RabbitMQ."""
 
     def __init__(
         self,
         settings: EmailSettings | None = None,
-        slack_settings: SlackSettings | None = None,
-        slack_notifier: ISlackNotifier | None = None,
-        preview_filename: str = "latest_scraper_report.html",
+        publisher: INotificationPublisher | None = None,
         max_workers: int = 2,
     ) -> None:
-        super().__init__(
-            settings=settings,
-            preview_filename=preview_filename,
-            max_workers=max_workers,
-        )
-        self.slack_settings = slack_settings or get_slack_settings()
-        self.slack_notifier = slack_notifier or SlackWebhookNotifier(self.slack_settings)
+        self.settings = settings or get_email_settings()
+        self.publisher = publisher or RabbitMQNotificationPublisher()
+        self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="scraper_notif")
 
     def send_scraper_finished_report(self, report: ScraperFinishedReport) -> bool:
-        """Render and deliver a single scraper finished alert to Slack."""
-        payload = build_single_finished_slack(report)
-        return self.slack_notifier.send(payload)
+        """Publish a single scraper finished report to Slack (and Email if enabled)."""
+        data = report.model_dump(mode="json")
+        slack_ok = self.publisher.publish_slack(
+            template_id="scraper_finished",
+            template_data=data,
+        )
+        email_ok = True
+        if self.settings.email_notifications_enabled and self.settings.parsed_recipients:
+            for recipient in self.settings.parsed_recipients:
+                sent = self.publisher.publish_email(
+                    to_email=recipient,
+                    to_name="",
+                    template_id="scraper_finished",
+                    template_data=data,
+                )
+                email_ok = email_ok and sent
+        return slack_ok and email_ok
 
     def send_scraper_finished_background(self, report: ScraperFinishedReport) -> Future[bool]:
-        """Dispatch a single scraper finished Slack alert to the background thread pool."""
+        """Dispatch a single scraper finished notification to the background thread pool."""
         logger.info(
-            "Background Slack alert dispatched for '%s' [%s]...",
+            "Background notification dispatched for '%s' [%s]...",
             report.target_name,
             report.status,
         )
         return self._executor.submit(self._safe_background_send, report)
 
     def _safe_background_send(self, report: ScraperFinishedReport) -> bool:
-        """Internal worker function wrapped in try/except to prevent worker thread crashes."""
         try:
             return self.send_scraper_finished_report(report)
         except Exception as exc:
@@ -73,7 +70,28 @@ class ScraperNotificationService(EmailService):
         report: BatchScrapeReport,
         recipients: list[str] | None = None,
     ) -> bool:
-        """Generate and dispatch a consolidated batch report alert to Slack."""
-        del recipients  # SMTP email recipients unused; notifications route to Slack webhook
-        payload = build_batch_finished_slack(report)
-        return self.slack_notifier.send(payload)
+        """Publish a consolidated batch report to Slack (and Email if enabled)."""
+        data = report.model_dump(mode="json")
+        slack_ok = self.publisher.publish_slack(
+            template_id="scraper_batch",
+            template_data=data,
+        )
+        target_recipients = (
+            recipients
+            if recipients is not None
+            else (self.settings.parsed_recipients if self.settings.email_notifications_enabled else [])
+        )
+        email_ok = True
+        for recipient in target_recipients:
+            sent = self.publisher.publish_email(
+                to_email=recipient,
+                to_name="",
+                template_id="scraper_batch",
+                template_data=data,
+            )
+            email_ok = email_ok and sent
+        return slack_ok and email_ok
+
+    def shutdown(self, wait: bool = True) -> None:
+        """Shut down the background notification thread pool."""
+        self._executor.shutdown(wait=wait)

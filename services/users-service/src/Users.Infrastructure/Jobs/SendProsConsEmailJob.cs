@@ -1,13 +1,13 @@
 using Hangfire;
 using Microsoft.Extensions.Logging;
-using Users.Application.Common.Interfaces.Email;
 using Users.Application.Common.Interfaces.Jobs;
-using Users.Application.Features.Notifications.Email;
+using Users.Application.Common.Interfaces.Messaging;
+using Users.Application.Features.Notifications;
 
 namespace Users.Infrastructure.Jobs;
 
 public sealed class SendProsConsEmailJob(
-    IEmailSender emailSender,
+    INotificationEventPublisher notificationPublisher,
     ILogger<SendProsConsEmailJob> logger)
 {
     [AutomaticRetry(Attempts = 5)]
@@ -15,15 +15,11 @@ public sealed class SendProsConsEmailJob(
         ProsConsReviewedEmailPayload payload,
         CancellationToken cancellationToken = default)
     {
-        var subject = EmailBodyBuilder.BuildProsConsReviewedSubject(payload);
-        var htmlBody = EmailBodyBuilder.BuildProsConsReviewedHtml(payload);
-
-        await emailSender.SendAsync(
-            new EmailMessage(payload.ToEmail, payload.RecipientName, subject, htmlBody, payload.AdminNotes),
-            cancellationToken);
+        var command = NotificationCommandMapper.ToEmailCommand(payload);
+        await notificationPublisher.PublishEmailAsync(command, cancellationToken);
 
         logger.LogInformation(
-            "Sent pros/cons reviewed email [to={ToEmail}, suggestionId={SuggestionId}, status={Status}]",
+            "Published pros/cons reviewed email notification [to={ToEmail}, suggestionId={SuggestionId}, status={Status}]",
             payload.ToEmail,
             payload.SuggestionId,
             payload.Status);

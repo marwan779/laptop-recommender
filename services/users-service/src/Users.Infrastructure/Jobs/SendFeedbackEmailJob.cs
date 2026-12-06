@@ -1,13 +1,13 @@
 using Hangfire;
 using Microsoft.Extensions.Logging;
-using Users.Application.Common.Interfaces.Email;
 using Users.Application.Common.Interfaces.Jobs;
-using Users.Application.Features.Notifications.Email;
+using Users.Application.Common.Interfaces.Messaging;
+using Users.Application.Features.Notifications;
 
 namespace Users.Infrastructure.Jobs;
 
 public sealed class SendFeedbackEmailJob(
-    IEmailSender emailSender,
+    INotificationEventPublisher notificationPublisher,
     ILogger<SendFeedbackEmailJob> logger)
 {
     [AutomaticRetry(Attempts = 5)]
@@ -15,15 +15,11 @@ public sealed class SendFeedbackEmailJob(
         FeedbackAdminAlertEmailPayload payload,
         CancellationToken cancellationToken = default)
     {
-        var subject = EmailBodyBuilder.BuildFeedbackAdminAlertSubject(payload);
-        var htmlBody = EmailBodyBuilder.BuildFeedbackAdminAlertHtml(payload);
-
-        await emailSender.SendAsync(
-            new EmailMessage(payload.ToEmail, payload.AdminName, subject, htmlBody, payload.Description),
-            cancellationToken);
+        var command = NotificationCommandMapper.ToEmailCommand(payload);
+        await notificationPublisher.PublishEmailAsync(command, cancellationToken);
 
         logger.LogInformation(
-            "Sent feedback admin alert email [reportId={ReportId}]",
+            "Published feedback admin alert email notification [reportId={ReportId}]",
             payload.ReportId);
     }
 
@@ -32,15 +28,11 @@ public sealed class SendFeedbackEmailJob(
         FeedbackReviewedEmailPayload payload,
         CancellationToken cancellationToken = default)
     {
-        var subject = EmailBodyBuilder.BuildFeedbackReviewedSubject(payload);
-        var htmlBody = EmailBodyBuilder.BuildFeedbackReviewedHtml(payload);
-
-        await emailSender.SendAsync(
-            new EmailMessage(payload.ToEmail, payload.RecipientName, subject, htmlBody, payload.AdminNotes),
-            cancellationToken);
+        var command = NotificationCommandMapper.ToEmailCommand(payload);
+        await notificationPublisher.PublishEmailAsync(command, cancellationToken);
 
         logger.LogInformation(
-            "Sent feedback reviewed email [reportId={ReportId}, status={Status}]",
+            "Published feedback reviewed email notification [reportId={ReportId}, status={Status}]",
             payload.ReportId,
             payload.Status);
     }

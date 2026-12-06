@@ -1,13 +1,13 @@
 using Hangfire;
 using Microsoft.Extensions.Logging;
 using Users.Application.Common.Interfaces.Jobs;
-using Users.Application.Common.Interfaces.Slack;
-using Users.Application.Features.Notifications.Slack;
+using Users.Application.Common.Interfaces.Messaging;
+using Users.Application.Features.Notifications;
 
 namespace Users.Infrastructure.Jobs;
 
 public sealed class SendProsConsSlackAlertJob(
-    ISlackNotifier slackNotifier,
+    INotificationEventPublisher notificationPublisher,
     ILogger<SendProsConsSlackAlertJob> logger)
 {
     [AutomaticRetry(Attempts = 3)]
@@ -15,11 +15,11 @@ public sealed class SendProsConsSlackAlertJob(
         ProsConsSlackAlertPayload payload,
         CancellationToken cancellationToken = default)
     {
-        var message = SlackMessageBuilder.BuildProsConsAlert(payload);
-        await slackNotifier.SendAsync(message, cancellationToken);
+        var command = NotificationCommandMapper.ToSlackCommand(payload);
+        await notificationPublisher.PublishSlackAsync(command, cancellationToken);
 
         logger.LogInformation(
-            "Sent pros/cons suggestion Slack alert [suggestionId={SuggestionId}, canonicalId={CanonicalId}]",
+            "Published pros/cons suggestion Slack alert notification [suggestionId={SuggestionId}, canonicalId={CanonicalId}]",
             payload.SuggestionId,
             payload.CanonicalId);
     }
