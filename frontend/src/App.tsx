@@ -29,7 +29,7 @@ import type { CompareEntry } from './types/compare'
 import { EMPTY_METRIC_FILTERS, METRIC_FILTER_DEFS, toMetricQuery } from './config/metricFilters'
 import { PERSONA_LABELS, getPersonaFilterDefaults, resolvePersonaKey } from './config/personas'
 import { fetchRecommendations } from './services/api'
-import { getSortComparator, formatCardTitle, type SortOption } from './utils/laptopSummary'
+import { getSortComparator, formatShortLaptopName, type SortOption } from './utils/laptopSummary'
 import { AlertCircle, ChevronDown, Pencil, ShieldCheck } from 'lucide-react'
 
 const SORT_OPTIONS: Array<{ key: SortOption; ar: string; en: string }> = [
@@ -142,15 +142,25 @@ export function App() {
     document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr')
     document.title =
       lang === 'ar'
-        ? 'دليل اللابتوب — مقارنة الأسعار والمراجعات في مصر'
-        : 'Laptop Guide EG — Live Prices & Real Reviews'
+        ? 'Lappick — مقارنة الأسعار والمراجعات في مصر'
+        : 'Lappick — Live Prices & Real Reviews in Egypt'
     localStorage.setItem('lang', lang)
   }, [lang])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     localStorage.setItem('theme', theme)
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0a0e13' : '#f7f6f2')
+    }
   }, [theme])
+
+  useEffect(() => {
+    if (!compareNotice) return
+    const timer = window.setTimeout(() => setCompareNotice(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [compareNotice])
 
   const handleSelectPersona = (persona: PersonaType) => {
     setSelectedPersona(persona)
@@ -453,7 +463,7 @@ export function App() {
         onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
       />
 
-      <main className={`page-wrap flex-1 w-full space-y-5 ${compareEntries.length > 0 ? 'pb-24' : ''}`}>
+      <main className={`page-wrap flex-1 w-full space-y-5 ${compareEntries.length > 0 ? 'pb-28 sm:pb-24' : ''}`}>
         {tab === 'recommend' ? (
           <>
             {error && (
@@ -497,12 +507,12 @@ export function App() {
                   lang={lang}
                 />
 
-                <p className="text-center text-[12px] text-[var(--text-muted)]">
+                <p className="text-center text-[12.5px] text-[var(--text-muted)]">
                   {isAr ? 'مش عارف تبدأ منين؟' : 'Not sure where to start?'}{' '}
                   <button
                     type="button"
                     onClick={() => setTab('catalog')}
-                    className="text-[var(--gold)] underline underline-offset-2 hover:text-[var(--gold-bright)]"
+                    className="inline-flex items-center min-h-[40px] px-1.5 text-[var(--gold)] underline underline-offset-4 hover:text-[var(--gold-bright)]"
                   >
                     {isAr ? 'تصفح كل اللابتوبات' : 'Browse all laptops'}
                   </button>
@@ -545,7 +555,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => setFinderOpen(!finderOpen)}
-                      className="btn btn-secondary btn-sm !h-9 shrink-0"
+                      className="btn btn-secondary btn-sm min-h-[40px] shrink-0"
                       aria-expanded={finderOpen}
                     >
                       <Pencil className="w-3.5 h-3.5" strokeWidth={1.8} />
@@ -583,25 +593,23 @@ export function App() {
 
                 <StatusBanner response={recommendations} lang={lang} />
 
-                {/* Sort strip */}
-                <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
-                  <div className="flex items-center gap-2 min-w-max pb-1">
-                    {SORT_OPTIONS.map((option) => (
-                      <button
-                        key={option.key}
-                        type="button"
-                        aria-pressed={sortKey === option.key}
-                        onClick={() => setSortKey(option.key)}
-                        className={`rounded-full border px-3.5 py-2 text-[12px] whitespace-nowrap transition-colors min-h-[38px] ${
-                          sortKey === option.key
-                            ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)] font-semibold'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {isAr ? option.ar : option.en}
-                      </button>
-                    ))}
-                  </div>
+                {/* Sort strip — wraps cleanly across mobile viewports */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {SORT_OPTIONS.map((option) => (
+                    <button
+                      key={option.key}
+                      type="button"
+                      aria-pressed={sortKey === option.key}
+                      onClick={() => setSortKey(option.key)}
+                      className={`rounded-full border px-3.5 py-2 text-[12px] whitespace-nowrap transition-colors min-h-[40px] ${
+                        sortKey === option.key
+                          ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)] font-semibold'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {isAr ? option.ar : option.en}
+                    </button>
+                  ))}
                 </div>
 
                 <div className="section-head">
@@ -625,7 +633,7 @@ export function App() {
                       onToggleCompare={(lap) =>
                         toggleCompare({
                           id: lap.canonical_id,
-                          title: `${lap.brand} ${formatCardTitle(lap.brand, lap.laptop_family, lap.laptop_model)}`,
+                          title: formatShortLaptopName(lap.title, lap.brand, lap.laptop_family, lap.laptop_model),
                           brand: lap.brand,
                           thumbnail_url: lap.thumbnail_url,
                           price: lap.effective_price_egp,
@@ -650,14 +658,6 @@ export function App() {
                 </div>
               </div>
             )}
-
-            {compareNotice && (
-              <div className="fixed bottom-24 inset-x-0 z-40 px-4 pointer-events-none">
-                <p className="mx-auto max-w-md rounded-[10px] border border-[var(--warning)] bg-[var(--warning-dim)] px-3.5 py-2.5 text-center text-[12px] text-[var(--warning)] shadow-[var(--shadow-1)]">
-                  {compareNotice}
-                </p>
-              </div>
-            )}
           </>
         ) : (
           <CatalogBrowser
@@ -667,6 +667,17 @@ export function App() {
             compareDisabled={compareEntries.length >= 3}
             onToggleCompare={toggleCompare}
           />
+        )}
+
+        {compareNotice && (
+          <div className="fixed bottom-28 sm:bottom-24 inset-x-0 z-[var(--z-toast)] px-4 pointer-events-none">
+            <p
+              role="status"
+              className="mx-auto max-w-md rounded-[10px] border border-[var(--warning)] bg-[var(--bg-overlay)] px-4 py-2.5 text-center text-[12.5px] font-medium text-[var(--warning)] shadow-[var(--shadow-2)]"
+            >
+              {compareNotice}
+            </p>
+          </div>
         )}
       </main>
 
@@ -702,7 +713,7 @@ export function App() {
           openLaptopByCanonicalId(n.canonicalId, n.title, n.newPriceEgp, n.cheapestStore)
         }
       />
-      <WishlistToast lang={lang} />
+      <WishlistToast lang={lang} liftForCompareBar={compareEntries.length > 0} />
       <FeedbackModal lang={lang} />
       <ProsConsSuggestionModal
         lang={lang}
@@ -725,11 +736,11 @@ export function App() {
               ? 'مستقل 100% بدون عمولات متاجر · الأسعار محدثة من متاجر مصر الموثوقة'
               : '100% independent, no store commissions · Prices refreshed from trusted Egyptian stores'}
           </span>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center flex-wrap gap-3">
             <button
               type="button"
               onClick={() => openFeedbackModal(null)}
-              className="text-[11.5px] font-medium text-[var(--cyan)] hover:underline"
+              className="inline-flex items-center min-h-[40px] px-2 text-[12px] font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--gold-bright)]"
             >
               {isAr ? 'إرسال ملاحظة / إبلاغ عن خطأ' : 'Report issue / Feedback'}
             </button>

@@ -19,8 +19,10 @@ import {
   formatShortLaptopName,
 } from '../utils/laptopSummary'
 import { isPlaceholderPrice, isValidDisplayPrice } from '../utils/availability'
+import { formatEgp, formatNumber } from '../utils/formatters'
 import { safeExternalUrl } from '../utils/url'
 import { useUserSession } from '../context/UserSessionContext'
+import { ProductThumbnail } from './ProductThumbnail'
 import { CommunityPointText } from './CommunityPointText'
 import { ShareButton } from './ShareButton'
 import { WishlistButton } from './WishlistButton'
@@ -101,24 +103,23 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
       {/* Hero row */}
       <div className="rc-media">
         <div className="studio-well">
-          <img
+          <ProductThumbnail
             src={laptop.thumbnail_url}
             alt={laptop.title}
-            loading="lazy"
-            onError={(e) => {
-              ;(e.target as HTMLElement).style.display = 'none'
-            }}
+            brand={laptop.brand}
+            className="w-full h-full object-contain"
           />
         </div>
 
         <div className="min-w-0 space-y-2.5">
           {quickSpecs.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 min-w-0">
               {quickSpecs.map((chip) => (
                 <span
                   key={chip}
                   dir="ltr"
-                  className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1 text-[12px] font-mono tabular-nums text-[var(--text-secondary)]"
+                  title={chip}
+                  className="inline-flex items-center max-w-full truncate rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1 text-[11.5px] font-mono tabular-nums text-[var(--text-secondary)]"
                 >
                   {chip}
                 </span>
@@ -153,8 +154,8 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
             </div>
             {hasValidPrice ? (
               <div className="flex items-baseline gap-1.5">
-                <span className="font-display text-[24px] font-bold tabular-nums text-[var(--text-primary)]">
-                  {egp(laptop.effective_price_egp)}
+                <span className="font-display text-[24px] font-bold tabular-nums text-[var(--gold-bright)]">
+                  {formatEgp(laptop.effective_price_egp, lang)}
                 </span>
                 <span className="text-[12px] text-[var(--text-muted)]">{isAr ? 'ج.م' : 'EGP'}</span>
               </div>
@@ -266,7 +267,7 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
                 'submit',
               )
             }
-            className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] inline-flex items-center gap-1 shrink-0"
+              className="btn btn-secondary btn-sm min-h-[40px] px-3 text-[12px] inline-flex items-center gap-1 shrink-0"
           >
             <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />
             <span>{isAr ? 'أضف ميزة أو عيب' : 'Add Pros / Cons'}</span>
@@ -283,7 +284,7 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
             {(pros || []).map((pro, i) => (
               <li key={i}>
                 <span className="mk">✓</span>
-                <CommunityPointText text={pro} />
+                <CommunityPointText text={pro} lang={lang} />
               </li>
             ))}
             {(pros || []).length === 0 && (
@@ -306,7 +307,7 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
             {(cons || []).map((con, i) => (
               <li key={i}>
                 <span className="mk">!</span>
-                <CommunityPointText text={con} />
+                <CommunityPointText text={con} lang={lang} />
               </li>
             ))}
             {(cons || []).length === 0 && (
@@ -327,8 +328,8 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
       <p className="text-[12px] text-[var(--text-muted)]">
         {laptop.reviews_evidence_count > 0
           ? isAr
-            ? `مبني على ${laptop.reviews_evidence_count.toLocaleString('en-US')} مراجعة حقيقية`
-            : `Based on ${laptop.reviews_evidence_count.toLocaleString('en-US')} real reviews`
+            ? `مبني على ${formatNumber(laptop.reviews_evidence_count, lang)} مراجعة حقيقية`
+            : `Based on ${formatNumber(laptop.reviews_evidence_count, lang)} real reviews`
           : isAr
           ? 'بيانات مواصفات المتاجر فقط — بدون مراجعات مجتمع بعد'
           : 'Store spec data only — no community reviews yet'}

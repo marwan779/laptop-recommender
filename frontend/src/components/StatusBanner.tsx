@@ -84,7 +84,10 @@ export const StatusBanner: React.FC<StatusBannerProps> = ({ response, lang }) =>
               {isAr ? 'نطاق البحث:' : 'Price range:'}
             </span>
             <strong className="win num">
-              {minPrice.toLocaleString('en-US')} – {maxPrice.toLocaleString('en-US')} {isAr ? 'ج.م' : 'EGP'}
+              <bdi dir="ltr">
+                {minPrice.toLocaleString('en-US')} – {maxPrice.toLocaleString('en-US')}
+              </bdi>{' '}
+              {isAr ? 'ج.م' : 'EGP'}
             </strong>
           </>
         )}

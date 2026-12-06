@@ -82,7 +82,7 @@ export const MetricSlider: React.FC<MetricSliderProps> = ({
         <div className="flex items-center gap-1 shrink-0">
           {current > 0 ? (
             <span className={`font-mono text-[12px] font-semibold num ${scoreTone}`}>
-              {current}+
+              <bdi dir="ltr">{current}+</bdi>
             </span>
           ) : (
             <span className="any-chip">{isAr ? 'الكل' : 'Any'}</span>
@@ -93,9 +93,9 @@ export const MetricSlider: React.FC<MetricSliderProps> = ({
               onClick={() => onChange(null)}
               aria-label={isAr ? `إعادة ضبط ${label}` : `Reset ${label}`}
               title={isAr ? 'إعادة ضبط' : 'Reset'}
-              className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors"
+              className="w-8 h-8 -my-1.5 inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--bg-raised)] transition-colors"
             >
-              <X className="w-3 h-3" strokeWidth={2} />
+              <X className="w-3.5 h-3.5" strokeWidth={2} />
             </button>
           )}
         </div>

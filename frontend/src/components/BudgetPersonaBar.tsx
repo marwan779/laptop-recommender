@@ -73,14 +73,11 @@ export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
   onCancel,
 }) => {
   const isAr = lang === 'ar'
-  const [showAdvanced, setShowAdvanced] = useState(true)
+  const [showAdvanced, setShowAdvanced] = useState(false)
 
   const activeMetricDefs = METRIC_FILTER_DEFS.filter((def) => metricFilters[def.key] != null)
 
-  const activeFiltersCount =
-    selectedBrands.length +
-    activeMetricDefs.length +
-    (topK !== 8 ? 1 : 0)
+  const activeFiltersCount = selectedBrands.length + activeMetricDefs.length
 
   const handleBudgetInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = Number(e.target.value)
@@ -115,13 +112,13 @@ export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
           </div>
 
           <div className="budget-input">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)] whitespace-nowrap">
+            <span className="micro whitespace-nowrap">
               {isAr ? 'الميزانية' : 'Budget'}
             </span>
             <input
               type="number"
-              min={10000}
-              max={250000}
+              min={12000}
+              max={150000}
               step={1000}
               inputMode="numeric"
               value={budget || ''}
@@ -145,16 +142,16 @@ export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
           style={{ ['--fill' as string]: budgetFill }}
         />
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-5 sm:flex sm:flex-wrap gap-1.5 sm:gap-2">
           {BUDGET_PRESETS.map((preset) => (
             <button
               key={preset}
               type="button"
               onClick={() => onBudgetChange(preset)}
               aria-pressed={budget === preset}
-              className={`rounded-full border px-3.5 py-2 text-[12px] font-mono tabular-nums transition-colors ${
+              className={`min-h-[40px] rounded-full border px-2 sm:px-3.5 py-2 text-[12px] font-mono tabular-nums transition-colors ${
                 budget === preset
-                  ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
+                  ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)] font-semibold'
                   : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -187,7 +184,7 @@ export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => onSelectPersona(cat.defaultPersona)}
-                      className={`relative text-start rounded-[10px] border p-3 min-h-[100px] transition-colors ${
+                      className={`relative last:col-span-2 sm:last:col-span-3 lg:last:col-span-1 text-start rounded-[10px] border p-3 min-h-[100px] transition-colors ${
                         isSelected
                           ? 'border-[var(--gold)] bg-[var(--gold-dim)]'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] hover:border-[var(--border-strong)]'
@@ -310,7 +307,7 @@ export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
                   <button
                     type="button"
                     onClick={onResetAdvancedFilters}
-                    className="btn-ghost inline-flex items-center gap-1 !h-auto !py-1"
+                    className="btn-ghost inline-flex items-center gap-1 min-h-[40px]"
                   >
                     <RotateCcw className="w-3 h-3" strokeWidth={1.8} />
                     <span>{isAr ? 'إعادة ضبط الفلاتر' : 'Reset filters'}</span>
@@ -326,10 +323,10 @@ export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
                       type="button"
                       aria-pressed={isChecked}
                       onClick={() => onToggleBrand(b)}
-                      className={`brand-chip transition-colors ${
+                      className={`brand-chip min-h-[40px] px-3 transition-colors ${
                         isChecked
-                          ? '!text-[var(--gold-bright)] !border-[var(--gold)] !bg-[var(--gold-dim)]'
-                          : 'hover:!border-[var(--border-strong)] hover:!text-[var(--text-primary)]'
+                          ? 'text-[var(--gold-bright)] border-[var(--gold)] bg-[var(--gold-dim)]'
+                          : 'hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       {b}

@@ -1,4 +1,5 @@
 import type { RankedLaptop } from '../types/api'
+import { isValidDisplayPrice } from './availability'
 
 export type SortOption = 'best' | 'cheapest' | 'battery' | 'thermals' | 'display'
 
@@ -10,12 +11,9 @@ export interface StoreSavings {
   sortedOffers: RankedLaptop['offers']
 }
 
-const isPositivePrice = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0
-
 /**
  * Derive the honest multi-store price spread for a recommendation card.
- * Prefers in-stock offers, then all offers, then the raw prices map.
+ * Filters out placeholder/sub-threshold prices (< 5,000 EGP) to prevent fake savings.
  */
 export function computeStoreSavings(
   laptop: Pick<
@@ -24,14 +22,15 @@ export function computeStoreSavings(
   >,
 ): StoreSavings {
   const offers = Array.isArray(laptop.offers) ? laptop.offers : []
-  const inStock = offers.filter((offer) => offer.in_stock && isPositivePrice(offer.price_egp))
-  const priced = inStock.length > 0 ? inStock : offers.filter((offer) => isPositivePrice(offer.price_egp))
+  const inStock = offers.filter((offer) => offer.in_stock && isValidDisplayPrice(offer.price_egp))
+  const priced =
+    inStock.length > 0 ? inStock : offers.filter((offer) => isValidDisplayPrice(offer.price_egp))
 
   let sortedOffers = [...priced].sort((a, b) => a.price_egp - b.price_egp)
   let prices = sortedOffers.map((offer) => offer.price_egp)
 
   if (prices.length === 0) {
-    const mapPrices = Object.values(laptop.prices_by_store || {}).filter(isPositivePrice)
+    const mapPrices = Object.values(laptop.prices_by_store || {}).filter(isValidDisplayPrice)
     prices = mapPrices.sort((a, b) => a - b)
     sortedOffers = []
   }
@@ -39,9 +38,13 @@ export function computeStoreSavings(
   const storeCount =
     sortedOffers.length > 0
       ? new Set(sortedOffers.map((offer) => offer.store_key)).size
-      : new Set(Object.keys(laptop.prices_by_store || {})).size
+      : new Set(
+          Object.entries(laptop.prices_by_store || {})
+            .filter(([, p]) => isValidDisplayPrice(p))
+            .map(([k]) => k),
+        ).size
 
-  const fallbackPrice = isPositivePrice(laptop.effective_price_egp)
+  const fallbackPrice = isValidDisplayPrice(laptop.effective_price_egp)
     ? laptop.effective_price_egp
     : null
 
@@ -74,7 +77,9 @@ const DISPLAY_PATTERNS: RegExp[] = [
 ]
 
 const STORAGE_PATTERN = /\b(256|512)\s?GB\b|\b(1|2|4)\s?TB\b/i
-const RAM_PATTERN = /\b(8|12|16|24|32|48|64)\s?GB\b/i
+const EXPLICIT_RAM_PATTERN =
+  /\b(8|12|16|24|32|48|64)\s?GB(?:\s+(?:DDR[45]|LPDDR[45]X?|RAM|Unified))+\b/i
+const BARE_RAM_PATTERN = /\b(8|12|16|24|32|48|64)\s?GB\b/i
 const DDR_PATTERN = /\b(?:DDR[45]|LPDDR[45]X?)\b/i
 
 function matchFirst(patterns: RegExp[], text: string): string | null {
@@ -87,7 +92,7 @@ function matchFirst(patterns: RegExp[], text: string): string | null {
 
 /**
  * Conservatively pull only tokens that are literally printed in the store
- * title. Never fabricates a spec that the retailer did not publish.
+ * title. Avoids confusing GPU VRAM (e.g. "RTX 4060 8GB") with system RAM.
  */
 export function extractQuickSpecs(title: string): string[] {
   const text = (title || '').trim()
@@ -107,10 +112,19 @@ export function extractQuickSpecs(title: string): string[] {
   const storage = text.match(STORAGE_PATTERN)
   if (storage) chips.push(storage[0].toUpperCase().replace(/\s+/g, ''))
 
-  const ram = text.match(RAM_PATTERN)
-  if (ram) {
-    const ddr = text.match(DDR_PATTERN)
-    chips.push(ddr ? `${ram[0].toUpperCase().replace(/\s+/g, '')} ${ddr[0].toUpperCase()}` : ram[0].toUpperCase())
+  const textWithoutGpuVram = text.replace(
+    /\b(?:RTX|GTX|RX)\s?\d{4}(?:\s?Ti)?(?:\s*[-/]?\s*\d{1,2}\s?GB)?/gi,
+    ' ',
+  )
+  const explicitRam = textWithoutGpuVram.match(EXPLICIT_RAM_PATTERN)
+  if (explicitRam) {
+    chips.push(`${explicitRam[1]}GB ${explicitRam[0].match(DDR_PATTERN)?.[0]?.toUpperCase() || 'RAM'}`.trim())
+  } else {
+    const bareRam = textWithoutGpuVram.match(BARE_RAM_PATTERN)
+    if (bareRam) {
+      const ddr = textWithoutGpuVram.match(DDR_PATTERN)
+      chips.push(ddr ? `${bareRam[1]}GB ${ddr[0].toUpperCase()}` : `${bareRam[1]}GB RAM`)
+    }
   }
 
   return Array.from(new Set(chips)).slice(0, 5)
@@ -151,14 +165,20 @@ export function formatCardTitle(
   let f = (family || '').trim()
   let m = (model || '').trim()
 
-  if (b && m.toLowerCase().startsWith(b.toLowerCase())) {
-    m = m.slice(b.length).replace(/^[\s\-_:/]+/, '')
+  const stripLeadingBrand = (value: string) => {
+    let out = value
+    while (b && out.toLowerCase().startsWith(b.toLowerCase())) {
+      const stripped = out.slice(b.length).replace(/^[\s\-_:/]+/, '')
+      if (!stripped || stripped === out) break
+      out = stripped
+    }
+    return out
   }
 
+  f = stripLeadingBrand(f)
+  m = stripLeadingBrand(m)
+
   if (!m) {
-    if (b && f.toLowerCase().startsWith(b.toLowerCase())) {
-      f = f.slice(b.length).replace(/^[\s\-_:/]+/, '')
-    }
     return f || b
   }
 
@@ -167,8 +187,13 @@ export function formatCardTitle(
   const fClean = f.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
   const mClean = m.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
 
-  if (fClean && mClean && (mClean.includes(fClean) || fClean.includes(mClean))) {
+  // Only treat model as containing family when model is substantial and matches family prefix/full string,
+  // never when model is a short token like "3" inside "IdeaPad Gaming 3".
+  if (fClean && mClean && mClean.includes(fClean)) {
     return m
+  }
+  if (fClean && mClean && mClean.length >= 4 && fClean.endsWith(mClean)) {
+    return f
   }
 
   return `${f} ${m}`
@@ -176,7 +201,7 @@ export function formatCardTitle(
 
 /**
  * Compact display name for suggestions, alerts, and console links.
- * Uses structured brand/family/model when available, or strips trailing spec segments.
+ * Deduplicates leading brand prefixes and trims spec noise.
  */
 export function formatShortLaptopName(
   rawTitle?: string | null,
@@ -195,6 +220,10 @@ export function formatShortLaptopName(
 
   const raw = (rawTitle || '').trim()
   if (!raw) return ''
-  const firstPart = raw.split(/\s+-\s+/)[0]?.trim() || raw
+  const b = (brand || '').trim()
+  const deduped = b
+    ? raw.replace(new RegExp(`^(${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\s+\\1\\b`, 'i'), '$1')
+    : raw
+  const firstPart = deduped.split(/\s+-\s+/)[0]?.trim() || deduped
   return firstPart.length > 70 ? `${firstPart.slice(0, 67)}...` : firstPart
 }
