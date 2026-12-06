@@ -76,8 +76,10 @@ class ScraperNotificationService:
             template_id="scraper_batch",
             template_data=data,
         )
-        target_recipients = recipients if recipients is not None else (
-            self.settings.parsed_recipients if self.settings.email_notifications_enabled else []
+        target_recipients = (
+            recipients
+            if recipients is not None
+            else (self.settings.parsed_recipients if self.settings.email_notifications_enabled else [])
         )
         email_ok = True
         for recipient in target_recipients:
