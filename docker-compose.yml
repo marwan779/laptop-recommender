@@ -211,6 +211,7 @@ services:
       - ENVIRONMENT=${APP_ENV:-production}
       - PORT=8080
       - LOG_LEVEL=info
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-https://lappick.com}
       - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
       - RABBITMQ_URL=amqp://${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}@rabbitmq:5672/
       - RABBITMQ_EXCHANGE_NAME=laptop_events

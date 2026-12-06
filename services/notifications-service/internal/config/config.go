@@ -19,6 +19,15 @@ type Config struct {
 	RabbitMQExchange          string
 	RabbitMQDLX               string
 	RabbitMQPrefetch          int
+	PublicBaseURL             string
+	EmailEnabled              bool
+	SMTPHost                  string
+	SMTPPort                  int
+	SMTPUseSTARTTLS           bool
+	SMTPUsername              string
+	SMTPPassword              string
+	EmailFrom                 string
+	EmailFromName             string
 }
 
 // Load reads service configuration from environment variables with safe defaults.
@@ -35,6 +44,15 @@ func Load() Config {
 		RabbitMQExchange:          getEnv("RABBITMQ_EXCHANGE_NAME", "laptop_events"),
 		RabbitMQDLX:               getEnv("RABBITMQ_DLX_EXCHANGE_NAME", "laptop_events.dlx"),
 		RabbitMQPrefetch:          getEnvInt("RABBITMQ_PREFETCH_COUNT", 10),
+		PublicBaseURL:             getEnv("PUBLIC_BASE_URL", "https://lappick.com"),
+		EmailEnabled:              getEnvBool("EMAIL_ENABLED", false),
+		SMTPHost:                  getEnv("SMTP_HOST", "smtp.gmail.com"),
+		SMTPPort:                  getEnvInt("SMTP_PORT", 587),
+		SMTPUseSTARTTLS:           getEnvBool("SMTP_USE_STARTTLS", true),
+		SMTPUsername:              strings.TrimSpace(os.Getenv("SMTP_USER")),
+		SMTPPassword:              os.Getenv("SMTP_PASSWORD"),
+		EmailFrom:                 getEnv("SMTP_FROM_EMAIL", ""),
+		EmailFromName:             getEnv("SMTP_FROM_NAME", "Lappick"),
 	}
 }
 
@@ -55,4 +73,16 @@ func getEnvInt(key string, fallback int) int {
 		return fallback
 	}
 	return parsed
+}
+
+func getEnvBool(key string, fallback bool) bool {
+	raw := strings.TrimSpace(strings.ToLower(os.Getenv(key)))
+	switch raw {
+	case "true", "1", "yes":
+		return true
+	case "false", "0", "no":
+		return false
+	default:
+		return fallback
+	}
 }

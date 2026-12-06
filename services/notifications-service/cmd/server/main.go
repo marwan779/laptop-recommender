@@ -13,6 +13,7 @@ import (
 
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/cache"
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/config"
+	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/email"
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/health"
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/messaging"
 )
@@ -50,9 +51,21 @@ func main() {
 		time.Duration(cfg.InboxCompletedTTLSeconds)*time.Second,
 	)
 
+	smtpSender := email.NewSMTPSender(email.SMTPConfig{
+		Enabled:     cfg.EmailEnabled,
+		Host:        cfg.SMTPHost,
+		Port:        cfg.SMTPPort,
+		UseSTARTTLS: cfg.SMTPUseSTARTTLS,
+		Username:    cfg.SMTPUsername,
+		Password:    cfg.SMTPPassword,
+		FromEmail:   cfg.EmailFrom,
+		FromName:    cfg.EmailFromName,
+	}, logger)
+	emailRenderer := email.NewTemplateRenderer(cfg.PublicBaseURL)
+
 	dispatcher := messaging.NewDispatcher(inbox, logger)
 	dispatcher.Register(messaging.RoutingKeySlackSend, &messaging.MockSlackHandler{Logger: logger})
-	dispatcher.Register(messaging.RoutingKeyEmailSend, &messaging.MockEmailHandler{Logger: logger})
+	dispatcher.Register(messaging.RoutingKeyEmailSend, email.NewHandler(smtpSender, emailRenderer, logger))
 
 	var brokerConsumer messaging.Consumer
 	checkers := []health.ReadinessChecker{cacheProvider}
