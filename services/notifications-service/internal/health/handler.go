@@ -1,8 +1,12 @@
 package health
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
+	"time"
+
+	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/cache"
 )
 
 type response struct {
@@ -11,7 +15,8 @@ type response struct {
 }
 
 // NewMux returns an HTTP handler with /health and /ready endpoints.
-func NewMux(serviceName string) http.Handler {
+// /ready checks cache connectivity when cacheProvider is non-nil.
+func NewMux(serviceName string, cacheProvider cache.Provider) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, response{
@@ -19,7 +24,18 @@ func NewMux(serviceName string) http.Handler {
 			Service: serviceName,
 		})
 	})
-	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, r *http.Request) {
+		if cacheProvider != nil {
+			pingCtx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+			defer cancel()
+			if err := cacheProvider.Ping(pingCtx); err != nil {
+				writeJSON(w, http.StatusServiceUnavailable, response{
+					Status:  "unready",
+					Service: serviceName,
+				})
+				return
+			}
+		}
 		writeJSON(w, http.StatusOK, response{
 			Status:  "ready",
 			Service: serviceName,

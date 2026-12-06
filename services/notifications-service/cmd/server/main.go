@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/cache"
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/config"
 	"github.com/marwan779/laptop-recommender/services/notifications-service/internal/health"
 )
@@ -22,9 +23,28 @@ func main() {
 	}))
 	slog.SetDefault(logger)
 
+	var cacheProvider cache.Provider
+	if cfg.RedisURL != "" {
+		redisProvider, err := cache.NewRedisProvider(cfg.RedisURL)
+		if err != nil {
+			logger.Error("failed to initialize redis cache provider", "error", err)
+			os.Exit(1)
+		}
+		cacheProvider = redisProvider
+		logger.Info("initialized redis cache provider")
+	} else {
+		cacheProvider = cache.NewMemoryProvider()
+		logger.Warn("REDIS_URL not set; using in-memory cache provider (not shared across replicas)")
+	}
+	defer func() {
+		if err := cacheProvider.Close(); err != nil {
+			logger.Warn("error closing cache provider", "error", err)
+		}
+	}()
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           health.NewMux(cfg.ServiceName),
+		Handler:           health.NewMux(cfg.ServiceName, cacheProvider),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
