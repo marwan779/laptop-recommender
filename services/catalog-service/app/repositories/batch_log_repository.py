@@ -244,6 +244,21 @@ class BatchLogRepository(BaseRepository[ScrapingBatchLog]):
         existing.error_message = error_message
         return existing
 
+    async def revert_to_awaiting_review(
+        self,
+        batch_id: uuid.UUID,
+        *,
+        error_message: str,
+    ) -> ScrapingBatchLog | None:
+        """Revert an INGESTING batch back to AWAITING_REVIEW after an ingestion error."""
+        existing = await self.get_by_id(batch_id)
+        if existing is None:
+            return None
+        existing.status = ScrapingBatchStatus.AWAITING_REVIEW
+        existing.completed_at = None
+        existing.error_message = error_message
+        return existing
+
     async def mark_rejected(
         self,
         batch_id: uuid.UUID,
@@ -302,8 +317,15 @@ class BatchLogRepository(BaseRepository[ScrapingBatchLog]):
         result = await self.session.execute(stmt)
         return result.scalars().all()
 
-    async def list_recent_logs(self, limit: int = 20) -> Sequence[ScrapingBatchLog]:
-        """Fetch the most recent scraping audit logs, newest first."""
-        stmt = select(ScrapingBatchLog).order_by(desc(ScrapingBatchLog.started_at)).limit(limit)
+    async def list_recent_logs(
+        self,
+        limit: int = 20,
+        status: str | None = None,
+    ) -> Sequence[ScrapingBatchLog]:
+        """Fetch scraping audit logs in descending chronological order (newest first)."""
+        stmt = select(ScrapingBatchLog)
+        if status:
+            stmt = stmt.where(ScrapingBatchLog.status == status)
+        stmt = stmt.order_by(desc(ScrapingBatchLog.started_at), desc(ScrapingBatchLog.id)).limit(limit)
         result = await self.session.execute(stmt)
         return result.scalars().all()

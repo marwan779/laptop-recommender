@@ -15,10 +15,10 @@ async def require_admin(
     request: Request,
     authorization: str | None = Header(default=None, alias="Authorization"),
     x_api_key: str | None = Header(default=None, alias="X-API-Key"),
-) -> None:
-    """Reject unauthenticated or non-Admin callers on administrative routes."""
+) -> str:
+    """Reject unauthenticated or non-Admin callers and return the authenticated actor id."""
     try:
-        verify_admin_credentials(
+        actor = verify_admin_credentials(
             authorization=authorization,
             x_api_key=x_api_key,
             require_admin_auth=settings.require_admin_auth,
@@ -27,6 +27,8 @@ async def require_admin(
             jwt_issuer=settings.jwt_issuer,
             jwt_audience=settings.jwt_audience,
         )
+        request.state.admin_actor = actor
+        return actor
     except AdminAuthError as exc:
         logger.warning(
             "Admin auth rejected on %s (status=%d): %s",
