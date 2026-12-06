@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Loader2, X, XCircle } from 'lucide-react'
 import { verifyEmail } from '../services/usersApi'
 import { useUserSession } from '../context/UserSessionContext'
+import { useModalBehavior } from '../hooks/useModalBehavior'
 
 interface VerifyEmailModalProps {
   token: string | null
@@ -12,14 +13,21 @@ interface VerifyEmailModalProps {
 export const VerifyEmailModal: React.FC<VerifyEmailModalProps> = ({ token, lang, onClose }) => {
   const { handleAuthSuccess, setAuthModalOpen } = useUserSession()
   const isAr = lang === 'ar'
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const verifiedTokenRef = useRef<string | null>(null)
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading')
-  const [errorMessage, setErrorMessage] = useState<string>('')
+  const [serverError, setServerError] = useState<string | null>(null)
+
+  useModalBehavior({
+    isOpen: Boolean(token),
+    onClose,
+    containerRef: dialogRef,
+  })
 
   useEffect(() => {
-    if (!token) return
+    if (!token || verifiedTokenRef.current === token) return
+    verifiedTokenRef.current = token
     let cancelled = false
-    setStatus('loading')
-    setErrorMessage('')
 
     verifyEmail({ token })
       .then(async (auth) => {
@@ -30,39 +38,41 @@ export const VerifyEmailModal: React.FC<VerifyEmailModalProps> = ({ token, lang,
       .catch((err) => {
         if (cancelled) return
         setStatus('error')
-        setErrorMessage(
-          err instanceof Error
-            ? err.message
-            : isAr
-            ? 'رابط التفعيل غير صالح أو منتهي الصلاحية.'
-            : 'This verification link is invalid or has expired.',
-        )
+        setServerError(err instanceof Error ? err.message : null)
       })
 
     return () => {
       cancelled = true
     }
-  }, [token, handleAuthSuccess, isAr])
+  }, [token, handleAuthSuccess])
 
   if (!token) return null
 
+  const errorMessage =
+    serverError ||
+    (isAr
+      ? 'رابط التفعيل غير صالح أو منتهي الصلاحية.'
+      : 'This verification link is invalid or has expired.')
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--overlay-scrim)] p-3 sm:p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={isAr ? 'تأكيد البريد الإلكتروني' : 'Email Verification'}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl text-center space-y-4"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-2xl text-center space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-[var(--border-subtle)] p-1.5 text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            className="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             aria-label={isAr ? 'إغلاق' : 'Close'}
           >
             <X className="w-4 h-4" />
@@ -71,7 +81,7 @@ export const VerifyEmailModal: React.FC<VerifyEmailModalProps> = ({ token, lang,
 
         {status === 'loading' && (
           <>
-            <Loader2 className="w-10 h-10 mx-auto animate-spin text-[var(--cyan)]" />
+            <Loader2 className="w-10 h-10 mx-auto animate-spin text-[var(--gold)]" />
             <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
               {isAr ? 'جاري تفعيل بريدك الإلكتروني...' : 'Verifying your email...'}
             </h2>
@@ -80,7 +90,7 @@ export const VerifyEmailModal: React.FC<VerifyEmailModalProps> = ({ token, lang,
 
         {status === 'success' && (
           <>
-            <CheckCircle2 className="w-11 h-11 mx-auto text-[var(--emerald)]" />
+            <CheckCircle2 className="w-11 h-11 mx-auto text-[var(--success)]" />
             <h2 className="font-display text-[18px] font-bold text-[var(--text-primary)]">
               {isAr ? 'تم تفعيل حسابك بنجاح!' : 'Email verified!'}
             </h2>

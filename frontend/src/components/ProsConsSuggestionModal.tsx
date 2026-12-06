@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CheckCircle, ExternalLink, MessageSquarePlus, Send, X, XCircle } from 'lucide-react'
 import { useUserSession } from '../context/UserSessionContext'
+import { useModalBehavior } from '../hooks/useModalBehavior'
 import { fetchMyProsConsSuggestions, submitProsConsSuggestion } from '../services/usersApi'
 import { formatShortLaptopName } from '../utils/laptopSummary'
 import type { ProsConsPointType, ProsConsSuggestion } from '../types/users'
@@ -9,6 +10,18 @@ import type { ProsConsPointType, ProsConsSuggestion } from '../types/users'
 interface ProsConsSuggestionModalProps {
   lang: 'ar' | 'en'
   onSelectLaptop?: (canonicalId: string, title: string) => void
+}
+
+function getSuggestionStatusLabel(status: string, isAr: boolean): string {
+  if (!isAr) return status
+  switch (status) {
+    case 'ACCEPTED':
+      return 'مقبول'
+    case 'REJECTED':
+      return 'مرفوض'
+    default:
+      return 'قيد المراجعة'
+  }
 }
 
 export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = ({
@@ -22,6 +35,7 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
     prosConsContext,
     closeProsConsModal,
   } = useUserSession()
+  const frameRef = useRef<HTMLDivElement | null>(null)
 
   const canSubmit = Boolean(prosConsContext?.canonicalId)
   const [tab, setTab] = useState<'submit' | 'mine'>(canSubmit ? prosConsInitialTab : 'mine')
@@ -34,6 +48,12 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
 
   const [myItems, setMyItems] = useState<ProsConsSuggestion[]>([])
   const [loadingMine, setLoadingMine] = useState(false)
+
+  useModalBehavior({
+    isOpen: prosConsModalOpen,
+    onClose: closeProsConsModal,
+    containerRef: frameRef,
+  })
 
   const loadMine = useCallback(async () => {
     setLoadingMine(true)
@@ -62,15 +82,6 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
     if (!prosConsModalOpen || tab !== 'mine') return
     void loadMine()
   }, [prosConsModalOpen, tab, loadMine])
-
-  useEffect(() => {
-    if (!prosConsModalOpen) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeProsConsModal()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [prosConsModalOpen, closeProsConsModal])
 
   if (!prosConsModalOpen) return null
 
@@ -116,7 +127,7 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-[var(--z-nested-modal)] flex items-center justify-center p-3 sm:p-4 bg-[var(--overlay-scrim)] backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={isAr ? 'مساهمات المجتمع' : 'Community Contributions'}
@@ -126,18 +137,20 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
       }}
     >
       <div
+        ref={frameRef}
+        tabIndex={-1}
         dir={isAr ? 'rtl' : 'ltr'}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[520px] rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden"
+        className="w-full max-w-[520px] max-h-[92dvh] flex flex-col rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden"
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-raised)]">
-          <div className="flex items-center gap-2">
-            <MessageSquarePlus className="w-4 h-4 text-[var(--gold)]" strokeWidth={1.9} />
-            <h3 className="font-display text-[15px] font-bold text-[var(--text-primary)]">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-raised)] shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <MessageSquarePlus className="w-4 h-4 text-[var(--gold)] shrink-0" strokeWidth={1.9} />
+            <h3 className="font-display text-[15px] font-bold text-[var(--text-primary)] line-clamp-2">
               {canSubmit
                 ? isAr
-                  ? 'شارك تجربتك: إضافة ميزة أو عيب'
-                  : 'Share Owner Insight: Add Pro / Con'
+                  ? 'إضافة ميزة أو عيب'
+                  : 'Share Owner Insight'
                 : isAr
                   ? 'مساهماتي في المزايا والعيوب'
                   : 'My Community Contributions'}
@@ -146,19 +159,19 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
           <button
             type="button"
             onClick={closeProsConsModal}
-            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] transition-colors"
-            aria-label="Close"
+            className="w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors"
+            aria-label={isAr ? 'إغلاق' : 'Close'}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {canSubmit && (
-          <div className="flex border-b border-[var(--border-subtle)] bg-[var(--bg-app)] px-5 pt-2 gap-4">
+          <div className="flex border-b border-[var(--border-subtle)] bg-[var(--bg-app)] px-4 sm:px-5 pt-2 gap-4 shrink-0">
             <button
               type="button"
               onClick={() => setTab('submit')}
-              className={`pb-2 text-[12.5px] font-semibold border-b-2 transition-colors ${
+              className={`min-h-[40px] pb-2 text-[12.5px] font-semibold border-b-2 transition-colors ${
                 tab === 'submit'
                   ? 'border-[var(--gold)] text-[var(--gold-bright)]'
                   : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -169,7 +182,7 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
             <button
               type="button"
               onClick={() => setTab('mine')}
-              className={`pb-2 text-[12.5px] font-semibold border-b-2 transition-colors ${
+              className={`min-h-[40px] pb-2 text-[12.5px] font-semibold border-b-2 transition-colors ${
                 tab === 'mine'
                   ? 'border-[var(--gold)] text-[var(--gold-bright)]'
                   : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -180,11 +193,11 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
           </div>
         )}
 
-        <div className="p-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           {tab === 'submit' && canSubmit ? (
             submitted ? (
-              <div className="rounded-[10px] border border-[rgba(52,211,153,0.3)] bg-[rgba(52,211,153,0.08)] p-4 text-center space-y-2">
-                <p className="text-[13.5px] font-semibold text-[var(--emerald)]">
+              <div className="rounded-[10px] border border-[var(--success)] bg-[var(--success-dim)] p-4 text-center space-y-2">
+                <p className="text-[13.5px] font-semibold text-[var(--success)]">
                   {isAr
                     ? 'شكراً لمساهمتك! تم استلام اقتراحك.'
                     : 'Thank you for contributing! Your suggestion has been received.'}
@@ -194,18 +207,18 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
                     ? 'سيقوم فريقنا بمراجعته وتنسيقه، وسنرسل لك بريداً إلكترونياً بالنتيجة.'
                     : 'Our team will review and polish it, and we will email you once a decision is made.'}
                 </p>
-                <div className="pt-2 flex justify-center gap-2">
+                <div className="pt-2 flex justify-center gap-2 flex-wrap">
                   <button
                     type="button"
                     onClick={() => setSubmitted(false)}
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-secondary btn-sm min-h-[40px]"
                   >
                     {isAr ? 'إضافة نقطة أخرى' : 'Add another'}
                   </button>
                   <button
                     type="button"
                     onClick={closeProsConsModal}
-                    className="btn btn-primary btn-sm"
+                    className="btn btn-primary btn-sm min-h-[40px]"
                   >
                     {isAr ? 'إغلاق' : 'Done'}
                   </button>
@@ -218,14 +231,14 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
                     <span className="text-[var(--text-muted)]">
                       {isAr ? 'الجهاز: ' : 'Laptop: '}
                     </span>
-                    <strong className="text-[var(--text-primary)]">
+                    <strong dir="auto" className="text-[var(--text-primary)]">
                       {prosConsContext?.laptopTitle}
                     </strong>
                   </div>
                   <p className="text-[11.5px] text-[var(--text-muted)]">
                     {isAr
-                      ? 'سيتم مراجعة وتنسيق مساهمتك ونشرها بشارة [Community]، وسنبلغك بالبريد الإلكتروني.'
-                      : 'Reviewed & polished by our team, then published with [Community] — we’ll email you once evaluated.'}
+                      ? 'سيتم مراجعة وتنسيق مساهمتك ونشرها بشارة المستخدمين، وسنبلغك بالبريد الإلكتروني.'
+                      : 'Reviewed & polished by our team, then published as a Community insight.'}
                   </p>
                 </div>
 
@@ -237,9 +250,9 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
                     <button
                       type="button"
                       onClick={() => setPointType('PRO')}
-                      className={`flex items-center justify-center gap-1.5 rounded-[8px] border py-2 text-[12.5px] font-semibold transition-colors ${
+                      className={`min-h-[42px] flex items-center justify-center gap-1.5 rounded-[8px] border py-2 text-[12.5px] font-semibold transition-colors ${
                         pointType === 'PRO'
-                          ? 'border-[var(--emerald)] bg-[rgba(52,211,153,0.12)] text-[var(--emerald)]'
+                          ? 'border-[var(--success)] bg-[var(--success-dim)] text-[var(--success)]'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-secondary)]'
                       }`}
                     >
@@ -249,9 +262,9 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
                     <button
                       type="button"
                       onClick={() => setPointType('CON')}
-                      className={`flex items-center justify-center gap-1.5 rounded-[8px] border py-2 text-[12.5px] font-semibold transition-colors ${
+                      className={`min-h-[42px] flex items-center justify-center gap-1.5 rounded-[8px] border py-2 text-[12.5px] font-semibold transition-colors ${
                         pointType === 'CON'
-                          ? 'border-[var(--rose)] bg-[rgba(248,113,113,0.12)] text-[var(--rose)]'
+                          ? 'border-[var(--danger)] bg-[var(--danger-dim)] text-[var(--danger)]'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-secondary)]'
                       }`}
                     >
@@ -273,22 +286,21 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
                   <textarea
                     rows={3}
                     maxLength={500}
-                    autoFocus
                     required
                     value={originalText}
                     onChange={(e) => setOriginalText(e.target.value)}
                     placeholder={
                       isAr
-                        ? 'مثال: المفصلة ثابتة جداً بعد 6 أشهر من الاستخدام اليومي'
-                        : 'e.g., Solid hinge stability after 6 months of daily use'
+                        ? 'مثال: المفصلة ثابتة بعد 6 أشهر من الاستخدام'
+                        : 'e.g., Solid hinge stability after 6 months'
                     }
-                    className="w-full rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-[13px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                    className="w-full rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-[16px] sm:text-[13.5px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label className="block text-[12px] font-semibold text-[var(--text-secondary)] mb-1">
-                    {isAr ? 'ملاحظة للمراجع (اختياري)' : 'Context / ownership note (optional)'}
+                    {isAr ? 'ملاحظة للمراجع (اختياري)' : 'Ownership context (optional)'}
                   </label>
                   <input
                     type="text"
@@ -297,15 +309,15 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
                     onChange={(e) => setOwnershipNote(e.target.value)}
                     placeholder={
                       isAr
-                        ? 'مثال: أمتلك الجهاز منذ 6 أشهر، يظهر هذا مع الألعاب الثقيلة'
-                        : 'e.g., Owned for 6 months; noticed during heavy workloads'
+                        ? 'مثال: أمتلكه منذ 6 أشهر'
+                        : 'e.g., Owned 6 months; heavy tasks'
                     }
-                    className="w-full rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-[12.5px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                    className="w-full min-h-[42px] rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-[16px] sm:text-[13px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
                   />
                 </div>
 
                 {error && (
-                  <div className="rounded-[8px] border border-[rgba(248,113,113,0.3)] bg-[rgba(248,113,113,0.08)] px-3 py-2 text-[12px] text-[var(--rose)]">
+                  <div className="rounded-[8px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12px] text-[var(--danger)]">
                     {error}
                   </div>
                 )}
@@ -314,14 +326,14 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
                   <button
                     type="button"
                     onClick={closeProsConsModal}
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-secondary btn-sm min-h-[42px]"
                   >
                     {isAr ? 'إلغاء' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="btn btn-primary btn-sm flex items-center gap-1.5"
+                    className="btn btn-primary btn-sm min-h-[42px] flex items-center gap-1.5"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>
@@ -355,50 +367,59 @@ export const ProsConsSuggestionModal: React.FC<ProsConsSuggestionModalProps> = (
               </p>
             </div>
           ) : (
-            <div className="max-h-[340px] overflow-y-auto space-y-2.5">
+            <div className="space-y-2.5">
               {myItems.map((item) => {
                 const shortName = formatShortLaptopName(item.laptopTitleSnapshot) || item.canonicalId
                 return (
-                <div
-                  key={item.id}
-                  className="rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-3 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeProsConsModal()
-                        onSelectLaptop?.(item.canonicalId, shortName)
-                      }}
-                      className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[var(--cyan)] hover:underline text-start"
-                    >
-                      <span>{item.pointType} · {shortName}</span>
-                      <ExternalLink className="w-3 h-3 shrink-0" />
-                    </button>
-                    <span
-                      className={`rounded border px-1.5 py-0.5 text-[10px] font-mono font-semibold ${
-                        item.status === 'ACCEPTED'
-                          ? 'border-[rgba(52,211,153,0.4)] text-[var(--emerald)]'
-                          : item.status === 'REJECTED'
-                            ? 'border-[rgba(248,113,113,0.4)] text-[var(--rose)]'
-                            : 'border-[var(--gold)] text-[var(--gold-bright)]'
-                      }`}
-                    >
-                      {item.status}
-                    </span>
-                  </div>
-                  <p dir="auto" className="text-[12.5px] text-[var(--text-primary)]">
-                    {item.status === 'ACCEPTED'
-                      ? (isAr ? item.approvedTextAr : item.approvedTextEn) || item.originalText
-                      : item.originalText}
-                  </p>
-                  {item.adminNotes && (
-                    <p dir="auto" className="text-[11.5px] text-[var(--text-muted)]">
-                      {isAr ? 'ملاحظة: ' : 'Note: '}
-                      {item.adminNotes}
+                  <div
+                    key={item.id}
+                    className="rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-3 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeProsConsModal()
+                          onSelectLaptop?.(item.canonicalId, shortName)
+                        }}
+                        className="inline-flex items-center gap-1 min-h-[32px] text-[12px] font-semibold text-[var(--gold-bright)] hover:underline text-start"
+                      >
+                        <span>
+                          {item.pointType === 'PRO'
+                            ? isAr
+                              ? 'ميزة'
+                              : 'PRO'
+                            : isAr
+                            ? 'عيب'
+                            : 'CON'}{' '}
+                          · {shortName}
+                        </span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </button>
+                      <span
+                        className={`rounded border px-1.5 py-0.5 text-[10.5px] font-semibold ${
+                          item.status === 'ACCEPTED'
+                            ? 'border-[var(--success)] bg-[var(--success-dim)] text-[var(--success)]'
+                            : item.status === 'REJECTED'
+                            ? 'border-[var(--danger)] bg-[var(--danger-dim)] text-[var(--danger)]'
+                            : 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
+                        }`}
+                      >
+                        {getSuggestionStatusLabel(item.status, isAr)}
+                      </span>
+                    </div>
+                    <p dir="auto" className="text-[12.5px] text-[var(--text-primary)]">
+                      {item.status === 'ACCEPTED'
+                        ? (isAr ? item.approvedTextAr : item.approvedTextEn) || item.originalText
+                        : item.originalText}
                     </p>
-                  )}
-                </div>
+                    {item.adminNotes && (
+                      <p dir="auto" className="text-[11.5px] text-[var(--text-muted)]">
+                        {isAr ? 'ملاحظة: ' : 'Note: '}
+                        {item.adminNotes}
+                      </p>
+                    )}
+                  </div>
                 )
               })}
             </div>

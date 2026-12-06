@@ -1,11 +1,24 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Bell, CheckCheck, ExternalLink, Trash2, X } from 'lucide-react'
 import { useUserSession } from '../context/UserSessionContext'
+import { useModalBehavior } from '../hooks/useModalBehavior'
+import { formatEgp, formatShortDate } from '../utils/formatters'
 import type { NotificationItem } from '../types/users'
 
 interface NotificationsDrawerProps {
   lang: 'ar' | 'en'
   onSelectNotification?: (notification: NotificationItem) => void
+}
+
+function getChangeTypeLabel(changeType: string, isAr: boolean): string {
+  switch (changeType) {
+    case 'PRICE_DROP':
+      return isAr ? 'انخفاض السعر' : 'Price Drop'
+    case 'RESTOCK':
+      return isAr ? 'عودة التوفر' : 'Restock'
+    default:
+      return isAr ? 'تحديث السعر' : 'Price Update'
+  }
 }
 
 export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
@@ -24,22 +37,30 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
     clearAllNotifications,
   } = useUserSession()
   const [clearing, setClearing] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [clearError, setClearError] = useState<string | null>(null)
+  const drawerRef = useRef<HTMLElement | null>(null)
   const isAr = lang === 'ar'
+
+  useModalBehavior({
+    isOpen: notificationsOpen,
+    onClose: () => setNotificationsOpen(false),
+    containerRef: drawerRef,
+  })
 
   useEffect(() => {
     if (notificationsOpen) {
+      setConfirmClear(false)
+      setClearError(null)
       void refreshNotifications()
     }
   }, [notificationsOpen, refreshNotifications])
 
   useEffect(() => {
-    if (!notificationsOpen) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setNotificationsOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [notificationsOpen, setNotificationsOpen])
+    if (!confirmClear) return
+    const t = window.setTimeout(() => setConfirmClear(false), 4000)
+    return () => window.clearTimeout(t)
+  }, [confirmClear])
 
   if (!notificationsOpen) return null
 
@@ -52,10 +73,18 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
   }
 
   const handleClearAll = async () => {
+    if (!confirmClear) {
+      setConfirmClear(true)
+      return
+    }
     if (clearing) return
     setClearing(true)
+    setClearError(null)
     try {
       await clearAllNotifications()
+      setConfirmClear(false)
+    } catch (err) {
+      setClearError(err instanceof Error ? err.message : isAr ? 'تعذر حذف التنبيهات' : 'Failed to clear alerts')
     } finally {
       setClearing(false)
     }
@@ -63,17 +92,19 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-[var(--z-drawer)] flex justify-end bg-[var(--overlay-scrim)] backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={isAr ? 'التنبيهات' : 'Notifications'}
       onClick={() => setNotificationsOpen(false)}
     >
       <aside
+        ref={drawerRef}
+        tabIndex={-1}
         className="flex h-full w-full max-w-md flex-col border-s border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-raised)] px-5 py-4">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-raised)] px-4 sm:px-5 py-3.5 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Bell className="w-4 h-4 text-[var(--gold)] shrink-0" />
             <h2 className="font-display text-[16px] font-bold text-[var(--text-primary)] truncate">
@@ -86,16 +117,26 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setNotificationsOpen(false)}
+            className="w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            aria-label={isAr ? 'إغلاق' : 'Close'}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {(unreadCount > 0 || notifications.length > 0) && (
+          <div className="flex flex-wrap items-center justify-end gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-input)] px-4 sm:px-5 py-2 shrink-0">
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={() => void markAllAsRead()}
-                className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--border-subtle)] px-2 py-1 text-[11.5px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                title={isAr ? 'تحديد الكل كمقروء' : 'Mark all read'}
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
-                <CheckCheck className="w-3.5 h-3.5 text-[var(--emerald)]" />
-                <span>{isAr ? 'قراءة الكل' : 'Mark read'}</span>
+                <CheckCheck className="w-3.5 h-3.5 text-[var(--success)]" />
+                <span>{isAr ? 'تحديد الكل كمقروء' : 'Mark all read'}</span>
               </button>
             )}
             {notifications.length > 0 && (
@@ -103,25 +144,38 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                 type="button"
                 disabled={clearing}
                 onClick={() => void handleClearAll()}
-                className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--border-subtle)] px-2 py-1 text-[11.5px] font-medium text-[var(--text-secondary)] hover:border-[var(--danger)] hover:text-[var(--danger)]"
-                title={isAr ? 'حذف جميع التنبيهات' : 'Clear all notifications'}
+                className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-[7px] border px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                  confirmClear
+                    ? 'border-[var(--danger)] bg-[var(--danger-dim)] text-[var(--danger)] font-semibold'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--danger)] hover:text-[var(--danger)]'
+                }`}
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>{isAr ? 'حذف الكل' : 'Clear all'}</span>
+                <span>
+                  {clearing
+                    ? isAr
+                      ? 'جاري الحذف...'
+                      : 'Clearing...'
+                    : confirmClear
+                    ? isAr
+                      ? 'تأكيد حذف الكل؟'
+                      : 'Confirm clear all?'
+                    : isAr
+                    ? 'حذف الكل'
+                    : 'Clear all'}
+                </span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setNotificationsOpen(false)}
-              className="rounded-lg border border-[var(--border-subtle)] p-1.5 text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-              aria-label={isAr ? 'إغلاق' : 'Close'}
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
-        </div>
+        )}
 
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+          {clearError && (
+            <div className="rounded-[8px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12px] text-[var(--danger)]">
+              {clearError}
+            </div>
+          )}
+
           {notificationsLoading ? (
             <div className="py-12 text-center text-[13px] text-[var(--text-muted)]">
               {isAr ? 'جاري تحميل التنبيهات...' : 'Loading alerts...'}
@@ -144,7 +198,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                 n.changeType === 'PRICE_DROP'
                   ? 'border-[var(--success)] text-[var(--success)] bg-[var(--success-dim)]'
                   : n.changeType === 'RESTOCK'
-                  ? 'border-[var(--cyan)] text-[var(--cyan)] bg-[var(--cyan-dim)]'
+                  ? 'border-[var(--gold)] text-[var(--gold-bright)] bg-[var(--gold-dim)]'
                   : 'border-[var(--border-strong)] text-[var(--text-secondary)] bg-[var(--bg-input)]'
 
               return (
@@ -152,22 +206,19 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                   key={n.id}
                   type="button"
                   onClick={() => handleNotificationClick(n)}
-                  className={`group w-full text-start rounded-[10px] border p-3.5 transition-colors hover:border-[var(--cyan)] ${
+                  className={`group w-full text-start rounded-[10px] border p-3.5 transition-colors hover:border-[var(--gold)] ${
                     n.isRead
                       ? 'border-[var(--border-subtle)] bg-[var(--bg-raised)] opacity-85 hover:opacity-100'
                       : 'border-[var(--gold)] bg-[var(--bg-raised)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-mono font-semibold ${badgeColor}`}>
-                      {n.changeType}
+                    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-semibold ${badgeColor}`}>
+                      {getChangeTypeLabel(n.changeType, isAr)}
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)] num">
-                      {new Date(n.createdAtUtc).toLocaleDateString(isAr ? 'ar-EG' : 'en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                      <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 text-[var(--cyan)] transition-opacity" />
+                      {formatShortDate(n.createdAtUtc, lang)}
+                      <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 text-[var(--gold-bright)] transition-opacity" />
                     </span>
                   </div>
 
@@ -185,13 +236,13 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
                   </p>
 
                   {n.newPriceEgp != null && (
-                    <div className="mt-2 flex items-center gap-2 text-[12px] font-mono num">
-                      <span className="font-bold text-[var(--gold)]">
-                        {n.newPriceEgp.toLocaleString('en-US')} EGP
+                    <div className="mt-2 flex items-center flex-wrap gap-2 text-[12px] font-mono num">
+                      <span className="font-bold text-[var(--gold-bright)]">
+                        {formatEgp(n.newPriceEgp, lang)} {isAr ? 'ج.م' : 'EGP'}
                       </span>
                       {n.oldPriceEgp != null && n.oldPriceEgp !== n.newPriceEgp && (
                         <span className="text-[var(--text-muted)] line-through">
-                          {n.oldPriceEgp.toLocaleString('en-US')} EGP
+                          {formatEgp(n.oldPriceEgp, lang)} {isAr ? 'ج.م' : 'EGP'}
                         </span>
                       )}
                       {n.cheapestStore && (
