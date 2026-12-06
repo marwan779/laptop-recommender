@@ -172,6 +172,7 @@
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
+    overflow-x: clip;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
@@ -1551,10 +1552,21 @@
   .modal-body {
     padding: 20px 22px;
     overflow-y: auto;
+    overflow-x: hidden;
     display: flex;
     flex-direction: column;
     gap: 22px;
     min-height: 0;
+    min-width: 0;
+    width: 100%;
+  }
+  .tile-block,
+  .spec-grid,
+  .spec-cell,
+  .spec-fields > div,
+  .tier-grid,
+  .tier {
+    min-width: 0;
   }
   .modal-footer {
     padding: 12px 22px;
@@ -2033,6 +2045,8 @@
       align-items: flex-end;
     }
     .modal-frame {
+      width: 100vw;
+      max-width: 100vw;
       max-height: 100dvh;
       height: 100dvh;
       border-radius: 0;
@@ -2071,16 +2085,23 @@
     .result-card .studio-well {
       max-width: none;
     }
+    .nav-inner {
+      padding: 8px 10px;
+      gap: 6px;
+    }
     .nav-logo {
       width: 32px;
       height: 32px;
       border-radius: 8px;
     }
     .nav-brand {
-      gap: 7px;
+      gap: 6px;
     }
     .nav-title {
       font-size: 13.5px;
+    }
+    .lang-btn {
+      gap: 4px;
     }
   }
 
