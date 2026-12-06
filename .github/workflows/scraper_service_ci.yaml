@@ -25,6 +25,9 @@ jobs:
       !contains(github.event.head_commit.message, 'release-please--') &&
       !startsWith(github.event.head_commit.message, 'chore(main): release') &&
       !startsWith(github.event.head_commit.message, 'chore: release')
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/container_ci.yaml
     with:
       service: scraper-service

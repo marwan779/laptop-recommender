@@ -1,4 +1,4 @@
-"""Select PR services from the merge commit and its base parent."""
+"""Select services from a PR merge or a main branch push."""
 
 import json
 import os
@@ -34,8 +34,18 @@ def select_services(paths):
 
 
 def changed_paths():
+    base = os.environ.get("PUSH_BASE_SHA", "HEAD^1")
+    if base != "HEAD^1":
+        # New branches or force pushes may lack the previous commit locally.
+        previous = subprocess.run(
+            ["git", "cat-file", "-e", f"{base}^{{commit}}"],
+            check=False,
+            stderr=subprocess.DEVNULL,
+        )
+        if previous.returncode != 0:
+            return []
     changes = subprocess.check_output(
-        ["git", "diff", "--no-renames", "--name-only", "-z", "HEAD^1", "HEAD", "--"]
+        ["git", "diff", "--no-renames", "--name-only", "-z", base, "HEAD", "--"]
     )
     return [os.fsdecode(path) for path in changes.split(b"\0") if path]
 
@@ -45,6 +55,9 @@ def main():
     print("Selected services:", ", ".join(services))
     matrices = {
         "services": services,
+        "non_scraper": [
+            service for service in services if service != "scraper-service"
+        ],
         "python": [service for service in services if service in PYTHON_SERVICES],
         "backend_audit": [
             service for service in services if service in BACKEND_AUDIT_SERVICES
