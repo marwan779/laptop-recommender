@@ -1,4 +1,4 @@
-// Pre-paint theme/lang restore: prevents any light/dark or RTL flash.
+// Pre-paint theme/lang restore: prevents any light/dark, title, or RTL flash.
 (function () {
   try {
     var params = new URLSearchParams(window.location.search);
@@ -10,6 +10,14 @@
     root.setAttribute('lang', lang);
     root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
     root.setAttribute('data-theme', theme);
+    document.title =
+      lang === 'ar'
+        ? 'Lappick — مقارنة الأسعار والمراجعات في مصر'
+        : 'Lappick — Live Prices & Real Reviews in Egypt';
+    var metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0a0e13' : '#f7f6f2');
+    }
   } catch {
     /* keep the static defaults */
   }
