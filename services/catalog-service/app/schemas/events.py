@@ -42,6 +42,9 @@ class EventType(StrEnum):
     # Flow 4: Community-Contributed Pros & Cons
     COMMUNITY_PRO_CON_APPROVED_EVENT = "catalog.community_pro_con.approved"
 
+    # Notifications Service
+    NOTIFICATION_SLACK_SEND = "notification.slack.send"
+
 
 # ─── Standard Message Envelope ──────────────────────────────────────────────
 
@@ -413,3 +416,10 @@ class CommunityProConApprovedEvent(BaseEvent):
 
     event_type: str = EventType.COMMUNITY_PRO_CON_APPROVED_EVENT
     payload: CommunityProConApprovedPayload
+
+
+class NotificationSlackEvent(BaseEvent):
+    """Standard EventEnvelope emitted to notifications-service for Slack alerts."""
+
+    event_type: str = EventType.NOTIFICATION_SLACK_SEND
+    payload: dict[str, Any]

@@ -20,6 +20,7 @@ class ScrapingBatchStatus(StrEnum):
     PARTIAL = "PARTIAL"
     FAILED = "FAILED"
     REJECTED = "REJECTED"
+    NO_LAPTOPS = "NO_LAPTOPS"
 
 
 class StoreScrapingPointer(Base):

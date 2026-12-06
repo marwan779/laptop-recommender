@@ -1,5 +1,6 @@
 """Unit tests for ScrapingBatchLog status lifecycle and BatchLogRepository."""
 
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 import uuid
 
@@ -106,3 +107,40 @@ async def test_mark_ingestion_completed_updates_counts_and_timestamp():
     assert existing.offers_updated == 30
     assert existing.items_skipped == 2
     assert existing.completed_at is not None
+
+
+@pytest.mark.asyncio
+async def test_upsert_no_laptops_records_terminal_status():
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = None
+    session = MagicMock()
+    session.execute = AsyncMock(return_value=result)
+    session.add = MagicMock()
+    repo = BatchLogRepository(session)
+    batch_id = uuid.uuid4()
+
+    log = await repo.upsert_no_laptops(
+        batch_id,
+        store_key="catalog_ingestion",
+        trigger_type="CATALOG_READY_EVENT",
+        s3_key="catalog/empty.json",
+        s3_bucket="lappick-bucket",
+        duration_seconds=3.2,
+    )
+
+    assert log.status == ScrapingBatchStatus.NO_LAPTOPS
+    assert log.items_scraped == 0
+    assert log.completed_at is not None
+    session.add.assert_called_once_with(log)
+
+
+@pytest.mark.asyncio
+async def test_has_older_awaiting_review_returns_bool():
+    result = MagicMock()
+    result.scalar.return_value = True
+    session = MagicMock()
+    session.execute = AsyncMock(return_value=result)
+    repo = BatchLogRepository(session)
+
+    assert await repo.has_older_awaiting_review(uuid.uuid4(), datetime.now(UTC)) is True
+    session.execute.assert_awaited_once()

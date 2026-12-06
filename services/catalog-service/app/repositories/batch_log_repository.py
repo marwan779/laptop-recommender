@@ -1,8 +1,10 @@
 from collections.abc import Sequence
+from datetime import datetime
 import uuid
 
-from sqlalchemy import desc, select, update
+from sqlalchemy import and_, desc, exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.models.base import utcnow
 from app.models.scraping import ScrapingBatchLog, ScrapingBatchStatus
@@ -114,6 +116,76 @@ class BatchLogRepository(BaseRepository[ScrapingBatchLog]):
         existing.error_message = None
         return existing
 
+    async def upsert_no_laptops(
+        self,
+        batch_id: uuid.UUID,
+        *,
+        store_key: str,
+        trigger_type: str,
+        s3_key: str | None = None,
+        s3_bucket: str | None = None,
+        pointers_received: list[str] | None = None,
+        duration_seconds: float | None = None,
+    ) -> ScrapingBatchLog:
+        """Record a completed scrape batch that found zero laptops (no admin review required)."""
+        existing = await self.get_by_id(batch_id)
+        now = utcnow()
+        pointers = list(pointers_received or [])
+        if existing is None:
+            log = ScrapingBatchLog(
+                id=batch_id,
+                store_key=store_key,
+                trigger_type=trigger_type,
+                status=ScrapingBatchStatus.NO_LAPTOPS,
+                completed_at=now,
+                duration_seconds=duration_seconds,
+                items_scraped=0,
+                pointers_received=pointers,
+                s3_key=s3_key,
+                s3_bucket=s3_bucket,
+            )
+            self.session.add(log)
+            return log
+
+        existing.status = ScrapingBatchStatus.NO_LAPTOPS
+        existing.completed_at = now
+        existing.duration_seconds = duration_seconds
+        existing.items_scraped = 0
+        existing.pointers_received = pointers
+        existing.s3_key = s3_key
+        existing.s3_bucket = s3_bucket
+        existing.error_message = None
+        return existing
+
+    async def has_older_awaiting_review(
+        self,
+        batch_id: uuid.UUID,
+        started_at: datetime,
+    ) -> bool:
+        """Return True if any older batch is still in AWAITING_REVIEW status."""
+        stmt = select(
+            exists().where(
+                and_(
+                    ScrapingBatchLog.status == ScrapingBatchStatus.AWAITING_REVIEW,
+                    ScrapingBatchLog.id != batch_id,
+                    ScrapingBatchLog.started_at < started_at,
+                )
+            )
+        )
+        result = await self.session.execute(stmt)
+        return bool(result.scalar())
+
+    async def get_oldest_awaiting_review(self) -> ScrapingBatchLog | None:
+        """Return the oldest batch currently in AWAITING_REVIEW status, if any."""
+        stmt = (
+            select(ScrapingBatchLog)
+            .where(ScrapingBatchLog.status == ScrapingBatchStatus.AWAITING_REVIEW)
+            .order_by(ScrapingBatchLog.started_at.asc(), ScrapingBatchLog.id.asc())
+            .limit(1)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def claim_for_ingestion(
         self,
         batch_id: uuid.UUID,
@@ -121,12 +193,23 @@ class BatchLogRepository(BaseRepository[ScrapingBatchLog]):
         reviewed_by: str,
         review_notes: str | None = None,
     ) -> ScrapingBatchLog | None:
-        """Atomically transition an AWAITING_REVIEW batch to INGESTING."""
+        """Atomically transition an AWAITING_REVIEW batch to INGESTING if no older batch awaits review."""
+        older = aliased(ScrapingBatchLog)
+        older_exists = exists(
+            select(1).where(
+                and_(
+                    older.status == ScrapingBatchStatus.AWAITING_REVIEW,
+                    older.id != ScrapingBatchLog.id,
+                    older.started_at < ScrapingBatchLog.started_at,
+                )
+            )
+        )
         stmt = (
             update(ScrapingBatchLog)
             .where(
                 ScrapingBatchLog.id == batch_id,
                 ScrapingBatchLog.status == ScrapingBatchStatus.AWAITING_REVIEW,
+                ~older_exists,
             )
             .values(
                 status=ScrapingBatchStatus.INGESTING,
@@ -168,13 +251,24 @@ class BatchLogRepository(BaseRepository[ScrapingBatchLog]):
         reviewed_by: str,
         review_notes: str | None = None,
     ) -> ScrapingBatchLog | None:
-        """Atomically reject an AWAITING_REVIEW batch without modifying live catalog data."""
+        """Atomically reject an AWAITING_REVIEW batch if no older batch awaits review."""
         now = utcnow()
+        older = aliased(ScrapingBatchLog)
+        older_exists = exists(
+            select(1).where(
+                and_(
+                    older.status == ScrapingBatchStatus.AWAITING_REVIEW,
+                    older.id != ScrapingBatchLog.id,
+                    older.started_at < ScrapingBatchLog.started_at,
+                )
+            )
+        )
         stmt = (
             update(ScrapingBatchLog)
             .where(
                 ScrapingBatchLog.id == batch_id,
                 ScrapingBatchLog.status == ScrapingBatchStatus.AWAITING_REVIEW,
+                ~older_exists,
             )
             .values(
                 status=ScrapingBatchStatus.REJECTED,

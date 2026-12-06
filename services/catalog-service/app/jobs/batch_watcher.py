@@ -19,7 +19,9 @@ from app.repositories.batch_log_repository import BatchLogRepository
 from app.repositories.outbox_repository import OutboxRepository
 from app.repositories.price_history_repository import PriceHistoryRepository
 
-_TERMINAL_CATALOG_STATUSES = frozenset({"SUCCESS", "CHECKPOINT_OK", "PARTIAL", "FAILED"})
+_TERMINAL_CATALOG_STATUSES = frozenset(
+    {"SUCCESS", "CHECKPOINT_OK", "AWAITING_REVIEW", "NO_LAPTOPS", "REJECTED", "PARTIAL", "FAILED"}
+)
 _TERMINAL_PRICE_STATUSES = frozenset({"SUCCESS", "PARTIAL", "FAILED"})
 
 
