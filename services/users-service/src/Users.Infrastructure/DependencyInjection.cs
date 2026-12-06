@@ -9,15 +9,12 @@ using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 using Users.Application.Common.Interfaces;
 using Users.Application.Common.Interfaces.Caching;
-using Users.Application.Common.Interfaces.Email;
 using Users.Application.Common.Interfaces.Jobs;
 using Users.Application.Common.Interfaces.Logging;
 using Users.Application.Common.Interfaces.Messaging;
 using Users.Application.Common.Interfaces.Repositories;
 using Users.Application.Common.Interfaces.Security;
-using Users.Application.Common.Interfaces.Slack;
 using Users.Infrastructure.Caching;
-using Users.Infrastructure.Email;
 using Users.Infrastructure.Jobs;
 using Users.Infrastructure.Logging;
 using Users.Infrastructure.Messaging;
@@ -25,7 +22,6 @@ using Users.Infrastructure.Persistence;
 using Users.Infrastructure.Persistence.Repositories;
 using Users.Infrastructure.Persistence.Seeding;
 using Users.Infrastructure.Security;
-using Users.Infrastructure.Slack;
 using Users.Infrastructure.Time;
 
 namespace Users.Infrastructure;
@@ -187,30 +183,9 @@ public static class DependencyInjection
 
         services.AddSingleton<LaptopPriceChangedConsumerProcessor>();
         services.AddSingleton<ICommunityProConEventPublisher, RabbitMqCommunityProConPublisher>();
+        services.AddSingleton<INotificationEventPublisher, RabbitMqNotificationPublisher>();
         services.AddHostedService<RabbitMqConsumerBackgroundService>();
 
-        var emailSection = configuration.GetSection(EmailOptions.SectionName);
-        services.Configure<EmailOptions>(options =>
-        {
-            if (bool.TryParse(emailSection["Enabled"], out var emailEnabled))
-                options.Enabled = emailEnabled;
-            if (!string.IsNullOrWhiteSpace(emailSection["SmtpHost"]))
-                options.SmtpHost = emailSection["SmtpHost"]!;
-            if (int.TryParse(emailSection["SmtpPort"], out var smtpPort))
-                options.SmtpPort = smtpPort;
-            if (bool.TryParse(emailSection["UseStartTls"], out var useStartTls))
-                options.UseStartTls = useStartTls;
-            if (!string.IsNullOrWhiteSpace(emailSection["UserName"]))
-                options.UserName = emailSection["UserName"]!;
-            if (!string.IsNullOrWhiteSpace(emailSection["Password"]))
-                options.Password = emailSection["Password"]!;
-            if (!string.IsNullOrWhiteSpace(emailSection["FromEmail"]))
-                options.FromEmail = emailSection["FromEmail"]!;
-            if (!string.IsNullOrWhiteSpace(emailSection["FromName"]))
-                options.FromName = emailSection["FromName"]!;
-        });
-
-        services.AddTransient<IEmailSender, SmtpEmailSender>();
         services.AddTransient<SendPriceAlertEmailJob>();
         services.AddTransient<SendPriceAlertSlackJob>();
         services.AddTransient<SendFeedbackEmailJob>();
@@ -219,18 +194,6 @@ public static class DependencyInjection
         services.AddTransient<SendProsConsEmailJob>();
         services.AddTransient<PublishCommunityProConApprovedJob>();
         services.AddScoped<IBackgroundJobScheduler, HangfireJobScheduler>();
-
-        var slackSection = configuration.GetSection(SlackOptions.SectionName);
-        services.Configure<SlackOptions>(options =>
-        {
-            if (bool.TryParse(slackSection["Enabled"], out var slackEnabled))
-                options.Enabled = slackEnabled;
-            if (!string.IsNullOrWhiteSpace(slackSection["WebhookUrl"]))
-                options.WebhookUrl = slackSection["WebhookUrl"]!;
-            if (int.TryParse(slackSection["TimeoutSeconds"], out var timeoutSec))
-                options.TimeoutSeconds = timeoutSec;
-        });
-        services.AddHttpClient<ISlackNotifier, SlackWebhookNotifier>();
 
         var hangfireEnabled = !bool.TryParse(configuration["Hangfire:Enabled"], out var hfEnabled) || hfEnabled;
         if (hangfireEnabled)

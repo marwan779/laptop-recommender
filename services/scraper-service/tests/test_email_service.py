@@ -7,10 +7,7 @@ from unittest.mock import MagicMock, patch
 
 
 from app.core.email_config import EmailSettings
-from app.core.slack_config import SlackSettings
-from app.notifications.templates import build_single_finished_email
 from app.schemas.email import (
-    EmailSendRequest,
     ScraperFinishedReport,
 )
 from app.schemas.laptop import BrandCatalogResult, LaptopSummary
@@ -128,82 +125,21 @@ def test_scraper_finished_report_from_failed_target():
 
 
 # ---------------------------------------------------------------------------
-# 3. HTML/Text Template Builder Tests
+# 3. ScraperNotificationService & Background Job Tests
 # ---------------------------------------------------------------------------
 
 
-def test_build_single_finished_email_success():
-    """Verify subject, HTML body, and plaintext content for a success report."""
-    report = ScraperFinishedReport(
-        target_type="brand",
-        target_key="asus",
-        target_name="ASUS",
-        status="SUCCESS",
-        mode="Level 1",
-        scraped_count=100,
-        skipped_count=5,
-        latest_pointers=["Zenbook 14", "ROG Zephyrus G14", "Vivobook 16"],
-        duration_seconds=15.8,
-    )
-
-    subject, html_body, text_body = build_single_finished_email(report)
-
-    # Subject line check
-    assert "[SUCCESS] ASUS Scrape Report" in subject
-    assert "100 Scraped, 5 Skipped" in subject
-    assert "15.8s" in subject
-
-    # HTML body check
-    assert "Total Scraped" in html_body
-    assert "100" in html_body
-    assert "Total Skipped" in html_body
-    assert "5" in html_body
-    assert "Zenbook 14" in html_body
-    assert "ROG Zephyrus G14" in html_body
-    assert "SUCCESS" in html_body
-
-    # Plain text check
-    assert "=== ASUS Scraping Summary ===" in text_body
-    assert "Total Scraped: 100" in text_body
-    assert "Total Skipped: 5" in text_body
-
-
-def test_build_single_finished_email_failed():
-    """Verify error notice rendering for failed scrape reports."""
-    report = ScraperFinishedReport(
-        target_type="store",
-        target_key="sigma",
-        target_name="Sigma Computer",
-        status="FAILED",
-        mode="Level 2",
-        scraped_count=0,
-        skipped_count=0,
-        duration_seconds=2.1,
-        error_message="HTTP 504 Gateway Timeout",
-    )
-
-    subject, html_body, text_body = build_single_finished_email(report)
-
-    assert "[FAILED] Sigma Computer Scrape Failed" in subject
-    assert "HTTP 504 Gateway Timeout" in html_body
-    assert "EXECUTION ERROR" in html_body.upper()
-    assert "HTTP 504 Gateway Timeout" in text_body
-
-
-# ---------------------------------------------------------------------------
-# 4. EmailService & Background Job Tests
-# ---------------------------------------------------------------------------
-
-
-def test_email_service_preview_fallback():
-    """When Slack is unconfigured, send_scraper_finished_report returns False without sending email."""
+def test_notification_service_publishes_slack_and_email_when_enabled():
+    """When email is enabled and recipients configured, both Slack and Email DTOs are published."""
     settings = EmailSettings(
-        smtp_user="",
-        smtp_password="",
-        report_recipients="test@example.com",
+        _env_file=None,
+        report_recipients="test@example.com, ops@example.com",
+        email_notifications_enabled=True,
     )
-    slack_settings = SlackSettings(_env_file=None, slack_notifications_enabled=False)
-    service = EmailService(settings=settings, slack_settings=slack_settings)
+    mock_publisher = MagicMock()
+    mock_publisher.publish_slack.return_value = True
+    mock_publisher.publish_email.return_value = True
+    service = EmailService(settings=settings, publisher=mock_publisher)
 
     report = ScraperFinishedReport(
         target_type="brand",
@@ -217,9 +153,10 @@ def test_email_service_preview_fallback():
         duration_seconds=8.2,
     )
 
-    with patch("app.notifications.slack.httpx.post", return_value=MagicMock(status_code=200, text="ok")):
-        success = service.send_scraper_finished_report(report)
-    assert success is False
+    success = service.send_scraper_finished_report(report)
+    assert success is True
+    mock_publisher.publish_slack.assert_called_once()
+    assert mock_publisher.publish_email.call_count == 2
 
     service.shutdown(wait=False)
 
@@ -227,11 +164,10 @@ def test_email_service_preview_fallback():
 def test_email_service_background_dispatch_is_non_blocking():
     """Verify send_scraper_finished_background returns a Future and runs asynchronously."""
     settings = EmailSettings(
-        smtp_user="",
-        smtp_password="",
+        _env_file=None,
         report_recipients="test@example.com",
     )
-    service = EmailService(settings=settings)
+    service = EmailService(settings=settings, publisher=MagicMock())
 
     report = ScraperFinishedReport(
         target_type="brand",
@@ -265,29 +201,30 @@ def test_email_service_background_dispatch_is_non_blocking():
     service.shutdown(wait=False)
 
 
-def test_email_service_smtp_failure_is_fail_safe():
-    """Verify that SMTP connection errors do not raise uncaught exceptions."""
+def test_email_service_publisher_failure_returns_false():
+    """Verify that publisher failure returns False without raising."""
     settings = EmailSettings(
-        smtp_host="invalid.smtp.host.test",
-        smtp_user="realuser@gmail.com",
-        smtp_password="app_password",
+        _env_file=None,
         report_recipients="recipient@gmail.com",
-        email_preview_mode=False,
         email_notifications_enabled=True,
     )
-    service = EmailService(settings=settings)
+    mock_publisher = MagicMock()
+    mock_publisher.publish_slack.return_value = False
+    mock_publisher.publish_email.return_value = True
+    service = EmailService(settings=settings, publisher=mock_publisher)
 
-    req = EmailSendRequest(
-        recipients=["recipient@gmail.com"],
-        subject="Test Failure",
-        html_body="<p>Test</p>",
+    report = ScraperFinishedReport(
+        target_type="brand",
+        target_key="asus",
+        target_name="ASUS",
+        status="SUCCESS",
+        mode="Level 1",
+        scraped_count=1,
+        skipped_count=0,
+        duration_seconds=1.0,
     )
 
-    with patch("smtplib.SMTP", side_effect=OSError("Network unreachable")):
-        # Must return False gracefully without raising
-        result = service.send_email(req)
-        assert result is False
-
+    assert service.send_scraper_finished_report(report) is False
     service.shutdown(wait=False)
 
 

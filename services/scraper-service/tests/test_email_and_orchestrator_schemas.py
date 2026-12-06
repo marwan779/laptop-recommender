@@ -1,18 +1,11 @@
 """Unit tests for email schemas, templates, email service edge cases, and orchestrator request normalization."""
 
 from datetime import datetime, timedelta
-import smtplib
 from unittest.mock import MagicMock, patch
 
 from app.core.email_config import EmailSettings
-from app.core.slack_config import SlackSettings
-from app.notifications.templates import (
-    build_batch_finished_email,
-    build_single_finished_email,
-)
 from app.schemas.email import (
     BatchScrapeReport,
-    EmailSendRequest,
     ScraperFinishedReport,
     TargetSummaryItem,
 )
@@ -248,141 +241,16 @@ def test_batch_scrape_report_from_scrape_response_partial_and_total_failure():
 
 
 # =============================================================================
-# 3. Email Templates Tests (Batch and Single finished)
-# =============================================================================
-
-
-def test_build_single_finished_email_with_watermark_and_storage_key():
-    """Verify build_single_finished_email renders watermark, storage badge, and plaintext key."""
-    report = ScraperFinishedReport(
-        target_name="ASUS",
-        target_type="brand",
-        target_key="asus",
-        status="SUCCESS",
-        mode="Level 1",
-        scraped_count=12,
-        skipped_count=0,
-        latest_pointers=["Zenbook 14", "TUF A15"],
-        duration_seconds=4.2,
-        until_model="S5452",
-        storage_key="brands/brand_asus.json",
-        error_message=None,
-        timestamp="2026-10-01 12:00:00 UTC",
-    )
-
-    subject, html_body, text_body = build_single_finished_email(report)
-
-    assert "[SUCCESS] ASUS Scrape Report" in subject
-    assert "Incremental Watermark Used:" in html_body
-    assert "S5452" in html_body  # Watermark rendered in HTML
-    assert "brands/brand_asus.json" in html_body  # S3 badge rendered in HTML
-    assert "Storage Key (S3): brands/brand_asus.json" in text_body
-    assert "Zenbook 14" in text_body
-
-
-def test_build_batch_finished_email_brand_and_store_templates():
-    """Verify build_batch_finished_email renders metrics, table rows, error boxes, and text breakdown."""
-    item1 = TargetSummaryItem(
-        target_type="brand",
-        target_key="asus",
-        target_name="ASUS",
-        status="SUCCESS",
-        mode="Level 1",
-        scraped_count=20,
-        skipped_count=2,
-        latest_pointers=["Zenbook Pro"],
-    )
-    item2 = TargetSummaryItem(
-        target_type="brand",
-        target_key="lenovo",
-        target_name="Lenovo",
-        status="FAILED",
-        mode="Level 1",
-        scraped_count=0,
-        skipped_count=0,
-        error_message="Gateway timeout connecting to PSREF",
-    )
-
-    batch_report = BatchScrapeReport(
-        batch_type="brand",
-        status="PARTIAL_SUCCESS",
-        total_targets=2,
-        total_scraped=20,
-        total_skipped=2,
-        duration_seconds=15.8,
-        started_at="2026-10-01T12:00:00",
-        finished_at="2026-10-01T12:00:15",
-        targets=[item1, item2],
-    )
-
-    subject, html_body, text_body = build_batch_finished_email(batch_report)
-
-    assert "[PARTIAL SUCCESS] Brand Catalogs Scrape Complete" in subject
-    assert "20 Ingested, 2 Skipped (15.8s)" in subject
-
-    # HTML assertions
-    assert "Brand Catalogs Ingestion Report" in html_body
-    assert "ASUS" in html_body
-    assert "Lenovo" in html_body
-    assert "Gateway timeout connecting to PSREF" in html_body
-
-    # Text assertions
-    assert "=== Brand Catalogs Ingestion Report ===" in text_body
-    assert "Total Ingested: 20" in text_body
-    assert "Total Skipped: 2" in text_body
-    assert "• ASUS (Level 1): 20 scraped, 2 skipped [SUCCESS]" in text_body
-    assert "• Lenovo (Level 1): 0 scraped, 0 skipped [FAILED]" in text_body
-    assert "Error: Gateway timeout connecting to PSREF" in text_body
-
-
-def test_build_batch_finished_email_store_batch_label():
-    """Verify batch_type='store' renders 'Retail Stores' in subject and body."""
-    batch_report = BatchScrapeReport(
-        batch_type="store",
-        status="SUCCESS",
-        total_targets=1,
-        total_scraped=50,
-        total_skipped=0,
-        duration_seconds=8.0,
-        started_at="2026-10-01T12:00:00",
-        finished_at="2026-10-01T12:00:08",
-        targets=[
-            TargetSummaryItem(
-                target_type="store",
-                target_key="btech",
-                target_name="B.TECH",
-                status="SUCCESS",
-                mode="Level 2",
-                scraped_count=50,
-                skipped_count=0,
-            )
-        ],
-    )
-
-    subject, html_body, text_body = build_batch_finished_email(batch_report)
-    assert "[SUCCESS] Retail Stores Scrape Complete" in subject
-    assert "Retail Stores Ingestion Report" in html_body
-    assert "B.TECH" in text_body
-
-
-# =============================================================================
-# 4. EmailService Comprehensive Edge Cases & Error Handling
+# 3. ScraperNotificationService Edge Cases & Error Handling
 # =============================================================================
 
 
 def test_email_service_disabled_notifications():
-    """When email_notifications_enabled is False, send_email and send_batch_report return False."""
-    settings = EmailSettings(email_notifications_enabled=False)
-    slack_settings = SlackSettings(_env_file=None, slack_notifications_enabled=False)
-    service = EmailService(settings=settings, slack_settings=slack_settings)
-    assert service.is_enabled is False
-
-    req = EmailSendRequest(
-        recipients=["user@example.com"],
-        subject="Test",
-        html_body="<p>Test</p>",
-    )
-    assert service.send_email(req) is False
+    """When email_notifications_enabled is False, send_batch_report only publishes to Slack."""
+    settings = EmailSettings(_env_file=None, email_notifications_enabled=False, report_recipients="ops@example.com")
+    mock_publisher = MagicMock()
+    mock_publisher.publish_slack.return_value = True
+    service = EmailService(settings=settings, publisher=mock_publisher)
 
     batch_report = BatchScrapeReport(
         batch_type="brand",
@@ -390,125 +258,23 @@ def test_email_service_disabled_notifications():
         started_at="",
         finished_at="",
     )
-    assert service.send_batch_report(batch_report) is False
-
-
-def test_email_service_unconfigured_falls_back_to_preview_file(tmp_path):
-    """When SMTP is not configured, send_email saves preview HTML file and returns True."""
-    settings = EmailSettings(
-        smtp_user="",
-        smtp_password="",
-        report_recipients="",
-        email_notifications_enabled=True,
-    )
-    service = EmailService(settings=settings)
-    assert service.settings.is_configured is False
-
-    req = EmailSendRequest(
-        recipients=["test@example.com"],
-        subject="Preview Test",
-        html_body="<h1>Preview Content</h1>",
-    )
-
-    with patch.object(service, "_save_preview_html") as mock_save:
-        mock_save.return_value = tmp_path / "preview.html"
-        assert service.send_email(req) is True
-        mock_save.assert_called_once_with(req)
-
-
-def test_email_service_smtp_send_success_with_tls():
-    """Verify SMTP connection, TLS initialization, login, and sendmail call."""
-    settings = EmailSettings(
-        smtp_host="smtp.example.com",
-        smtp_port=587,
-        smtp_user="user@example.com",
-        smtp_password="secretpassword",
-        smtp_use_tls=True,
-        smtp_from_email="noreply@example.com",
-        smtp_from_name="Scraper Bot",
-        report_recipients="admin@example.com",
-        email_notifications_enabled=True,
-    )
-    service = EmailService(settings=settings)
-    assert service.settings.is_configured is True
-
-    req = EmailSendRequest(
-        recipients=["recipient@example.com"],
-        subject="Live Alert",
-        html_body="<p>Alert Body</p>",
-        text_body="Alert Body",
-    )
-
-    mock_smtp_instance = MagicMock()
-    with patch("smtplib.SMTP", return_value=mock_smtp_instance) as mock_smtp_cls:
-        assert service.send_email(req) is True
-
-        mock_smtp_cls.assert_called_once_with("smtp.example.com", 587, timeout=15)
-        mock_smtp_instance.starttls.assert_called_once()
-        mock_smtp_instance.login.assert_called_once_with("user@example.com", "secretpassword")
-        mock_smtp_instance.send_message.assert_called_once()
-        mock_smtp_instance.quit.assert_called_once()
-
-
-def test_email_service_smtp_send_without_tls():
-    """Verify SMTP connection without TLS (starttls not called)."""
-    settings = EmailSettings(
-        smtp_host="smtp.example.com",
-        smtp_port=25,
-        smtp_user="user@example.com",
-        smtp_password="secretpassword",
-        smtp_use_tls=False,
-        report_recipients="admin@example.com",
-        email_notifications_enabled=True,
-    )
-    service = EmailService(settings=settings)
-
-    req = EmailSendRequest(
-        recipients=["recipient@example.com"],
-        subject="No TLS Alert",
-        html_body="<p>Body</p>",
-    )
-
-    mock_smtp_instance = MagicMock()
-    with patch("smtplib.SMTP", return_value=mock_smtp_instance):
-        assert service.send_email(req) is True
-        mock_smtp_instance.starttls.assert_not_called()
-        mock_smtp_instance.login.assert_called_once()
-
-
-def test_email_service_smtp_auth_error_saves_preview_fallback():
-    """Verify SMTPAuthenticationError triggers fallback preview save and returns False."""
-    settings = EmailSettings(
-        smtp_user="user@example.com",
-        smtp_password="wrongpassword",
-        report_recipients="admin@example.com",
-        email_notifications_enabled=True,
-    )
-    service = EmailService(settings=settings)
-
-    req = EmailSendRequest(
-        recipients=["recipient@example.com"],
-        subject="Failed Alert",
-        html_body="<p>Body</p>",
-    )
-
-    mock_smtp_instance = MagicMock()
-    mock_smtp_instance.login.side_effect = smtplib.SMTPAuthenticationError(535, b"Auth failed")
-
-    with patch("smtplib.SMTP", return_value=mock_smtp_instance):
-        with patch.object(service, "_save_preview_html") as mock_save:
-            assert service.send_email(req) is False
-            mock_save.assert_called_once_with(req)
+    assert service.send_batch_report(batch_report) is True
+    mock_publisher.publish_slack.assert_called_once()
+    mock_publisher.publish_email.assert_not_called()
+    service.shutdown(wait=False)
 
 
 def test_email_service_send_batch_report_defaults():
-    """Verify send_batch_report builds request and uses settings recipients when none passed."""
+    """Verify send_batch_report publishes Slack and Email DTOs when email is enabled."""
     settings = EmailSettings(
-        smtp_user="user@example.com",
-        smtp_password="password",
+        _env_file=None,
+        email_notifications_enabled=True,
         report_recipients="rep1@example.com, rep2@example.com",
     )
-    service = EmailService(settings=settings)
+    mock_publisher = MagicMock()
+    mock_publisher.publish_slack.return_value = True
+    mock_publisher.publish_email.return_value = True
+    service = EmailService(settings=settings, publisher=mock_publisher)
 
     batch_report = BatchScrapeReport(
         batch_type="store",
@@ -517,16 +283,16 @@ def test_email_service_send_batch_report_defaults():
         finished_at="2026-10-01T12:00:10",
     )
 
-    with patch.object(service.slack_notifier, "send", return_value=True) as mock_send:
-        assert service.send_batch_report(batch_report) is True
-        call_arg = mock_send.call_args[0][0]
-        assert isinstance(call_arg, dict)
-        assert "Scraper Batch (store)" in call_arg["text"]
+    assert service.send_batch_report(batch_report) is True
+    mock_publisher.publish_slack.assert_called_once()
+    assert mock_publisher.publish_slack.call_args.kwargs["template_id"] == "scraper_batch"
+    assert mock_publisher.publish_email.call_count == 2
+    service.shutdown(wait=False)
 
 
 def test_email_service_safe_background_send_handles_worker_exception():
     """Verify _safe_background_send catches unexpected exceptions in worker thread."""
-    service = EmailService()
+    service = EmailService(publisher=MagicMock())
     report = ScraperFinishedReport(
         target_name="Faulty Target",
         target_type="brand",
@@ -538,3 +304,4 @@ def test_email_service_safe_background_send_handles_worker_exception():
     with patch.object(service, "send_scraper_finished_report", side_effect=RuntimeError("Worker thread crash")):
         success = service._safe_background_send(report)
         assert success is False
+    service.shutdown(wait=False)
