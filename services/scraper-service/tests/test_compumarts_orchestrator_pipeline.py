@@ -44,7 +44,10 @@ def test_compumarts_orchestrator_level2_runs_generic_pipeline(tmp_path):
         send_email=False,
     )
 
-    with patch("app.services.orchestrator.get_store_scraper") as mock_get_store:
+    with (
+        patch("app.services.orchestrator.get_store_scraper") as mock_get_store,
+        patch("app.pipeline.icecat.enricher.IcecatCatalogEnricher.enrich_catalog", side_effect=lambda catalog: catalog),
+    ):
         mock_scraper = MagicMock()
         mock_scraper.store_name = "Compumarts"
         mock_scraper.store_key = "compumarts"

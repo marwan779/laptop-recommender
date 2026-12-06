@@ -138,6 +138,10 @@ def test_price_monitor_service_mock_batch(monkeypatch):
 
     async def _async_test():
         service = PriceMonitorService(default_concurrency=2, request_delay_seconds=0.0)
+        monkeypatch.setattr(
+            "app.price_monitor.service.socket.getaddrinfo",
+            lambda host, port: [(None, None, None, None, ("93.184.216.34", 0))],
+        )
 
         class MockResp:
             def __init__(self, status_code, text):
