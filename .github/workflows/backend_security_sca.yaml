@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_call:
+    inputs:
+      service:
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -11,6 +15,7 @@ permissions:
 jobs:
   dotnet_vuln_scan:
     name: NuGet Vulnerability Scan (users-service)
+    if: (inputs.service || '') == '' || inputs.service == 'users-service'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -33,11 +38,12 @@ jobs:
 
   python_sca_scan:
     name: Python pip-audit (${{ matrix.service }})
+    if: (inputs.service || '') == '' || inputs.service == 'catalog-service' || inputs.service == 'ai-recommender-service'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       matrix:
-        service: [catalog-service, ai-recommender-service]
+        service: ${{ fromJSON(inputs.service && format('["{0}"]', inputs.service) || '["catalog-service","ai-recommender-service"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

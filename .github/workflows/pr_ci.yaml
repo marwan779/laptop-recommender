@@ -16,8 +16,26 @@ env:
   SERVICE_DIRECTORY: services/scraper-service
 
 jobs:
+  changes:
+    name: Select changed services
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      services: ${{ steps.select.outputs.services }}
+      python: ${{ steps.select.outputs.python }}
+      backend_audit: ${{ steps.select.outputs.backend_audit }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: select
+        run: python3 scripts/ci/select-services.py
+
   code_quality:
     name: Scraper lint and formatting
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'scraper-service')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -57,6 +75,8 @@ jobs:
 
   security_governance:
     name: Scraper dependency audit and Dockerfile policy
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'scraper-service')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -87,18 +107,30 @@ jobs:
           pip-audit -r requirements.txt
 
   python:
+    needs: changes
+    if: needs.changes.outputs.python != '[]'
     strategy:
       fail-fast: false
       matrix:
-        service: [scraper-service, catalog-service, ai-recommender-service]
+        service: ${{ fromJSON(needs.changes.outputs.python) }}
     uses: ./.github/workflows/python_ci.yaml
     with:
       service: ${{ matrix.service }}
 
   backend_audit:
+    needs: changes
+    if: needs.changes.outputs.backend_audit != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.backend_audit) }}
     uses: ./.github/workflows/backend_security_sca.yaml
+    with:
+      service: ${{ matrix.service }}
 
   users:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'users-service')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -118,6 +150,8 @@ jobs:
         run: python3 scripts/ci/check-coverage.py cobertura "$RUNNER_TEMP"/users-coverage/*/coverage.cobertura.xml
 
   frontend:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'frontend')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -147,6 +181,8 @@ jobs:
         run: python3 "$GITHUB_WORKSPACE/scripts/ci/check-coverage.py" c8 coverage/coverage-summary.json
 
   notifications:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'notifications-service')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -180,10 +216,11 @@ jobs:
         run: python3 "$GITHUB_WORKSPACE/scripts/ci/check-coverage.py" go "$RUNNER_TEMP/notifications.cover"
 
   images:
+    needs: changes
     strategy:
       fail-fast: false
       matrix:
-        service: [scraper-service, catalog-service, ai-recommender-service, users-service, frontend, notifications-service]
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
     uses: ./.github/workflows/container_ci.yaml
     with:
       service: ${{ matrix.service }}
@@ -192,11 +229,15 @@ jobs:
   pr_ci:
     name: PR CI
     if: always()
-    needs: [code_quality, security_governance, python, backend_audit, users, frontend, notifications, images]
+    needs: [changes, code_quality, security_governance, python, backend_audit, users, frontend, notifications, images]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Check required jobs
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
+        run: |
+          jq -e '
+            .changes.result == "success" and .images.result == "success" and
+            all(.[]; .result == "success" or .result == "skipped")
+          ' <<< "$RESULTS"
