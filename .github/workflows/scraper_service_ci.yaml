@@ -174,7 +174,7 @@ jobs:
           pip install pytest pytest-cov mutmut
       - name: Unit test
         run: |
-          PYTHONPATH=. pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --cov-fail-under=50 tests/
+          PYTHONPATH=. pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-report=html --cov-fail-under=80 tests/
 
       - name: Upload Coverage
         if: always()

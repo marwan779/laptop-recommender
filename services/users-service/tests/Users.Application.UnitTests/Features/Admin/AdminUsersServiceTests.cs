@@ -65,6 +65,49 @@ public sealed class AdminUsersServiceTests
         Assert.Equal(ErrorType.Validation, result.ErrorType);
     }
 
+    [Fact]
+    public async Task ListRolesAndUsers_AndRemainingBranches_WorkAsExpected()
+    {
+        var admin = User.Create("admin@example.com", "Admin", "hash", Role.AdminRoleId);
+        var shopper = User.Create("shopper@example.com", "Shopper", "hash", Role.UserRoleId);
+        _userRepo.Users.AddRange([admin, shopper]);
+
+        var roles = await _sut.ListRolesAsync();
+        Assert.True(roles.IsSuccess);
+        Assert.Equal(2, roles.Value!.Count);
+
+        var users = await _sut.ListUsersAsync(null, 50, 0);
+        Assert.True(users.IsSuccess);
+        Assert.Equal(2, users.Value!.Count);
+
+        var emptyRole = await _sut.ChangeUserRoleAsync(admin.Id, shopper.Id, new ChangeUserRoleRequest("  "));
+        Assert.Equal(ErrorType.Validation, emptyRole.ErrorType);
+
+        var badRole = await _sut.ChangeUserRoleAsync(admin.Id, shopper.Id, new ChangeUserRoleRequest("SuperRoot"));
+        Assert.Equal(ErrorType.Validation, badRole.ErrorType);
+
+        var missingUserRole = await _sut.ChangeUserRoleAsync(admin.Id, Guid.NewGuid(), new ChangeUserRoleRequest("User"));
+        Assert.Equal(ErrorType.NotFound, missingUserRole.ErrorType);
+
+        // Removing role from the only admin
+        var lastAdminDemote = await _sut.ChangeUserRoleAsync(Guid.NewGuid(), admin.Id, new ChangeUserRoleRequest("User"));
+        Assert.Equal(ErrorType.Validation, lastAdminDemote.ErrorType);
+
+        var missingUserStatus = await _sut.ChangeUserStatusAsync(admin.Id, Guid.NewGuid(), new ChangeUserStatusRequest(false));
+        Assert.Equal(ErrorType.NotFound, missingUserStatus.ErrorType);
+
+        var selfDeactivate = await _sut.ChangeUserStatusAsync(admin.Id, admin.Id, new ChangeUserStatusRequest(false));
+        Assert.Equal(ErrorType.Validation, selfDeactivate.ErrorType);
+
+        var deactivated = await _sut.ChangeUserStatusAsync(admin.Id, shopper.Id, new ChangeUserStatusRequest(false));
+        Assert.True(deactivated.IsSuccess);
+        Assert.False(deactivated.Value!.IsActive);
+
+        var reactivated = await _sut.ChangeUserStatusAsync(admin.Id, shopper.Id, new ChangeUserStatusRequest(true));
+        Assert.True(reactivated.IsSuccess);
+        Assert.True(reactivated.Value!.IsActive);
+    }
+
     private sealed class FakeUserRepo : IUserRepository
     {
         public List<User> Users { get; } = [];

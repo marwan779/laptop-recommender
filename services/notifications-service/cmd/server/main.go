@@ -27,12 +27,21 @@ func main() {
 	}))
 	slog.SetDefault(logger)
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	if code := run(ctx, cfg, logger); code != 0 {
+		os.Exit(code)
+	}
+}
+
+func run(ctx context.Context, cfg config.Config, logger *slog.Logger) int {
 	var cacheProvider cache.Provider
 	if cfg.RedisURL != "" {
 		redisProvider, err := cache.NewRedisProvider(cfg.RedisURL)
 		if err != nil {
 			logger.Error("failed to initialize redis cache provider", "error", err)
-			os.Exit(1)
+			return 1
 		}
 		cacheProvider = redisProvider
 		logger.Info("initialized redis cache provider")
@@ -98,15 +107,15 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
+	runCtx, cancelRun := context.WithCancel(ctx)
+	defer cancelRun()
 
 	var wg sync.WaitGroup
 	if brokerConsumer != nil {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := brokerConsumer.Start(ctx); err != nil {
+			if err := brokerConsumer.Start(runCtx); err != nil {
 				logger.Error("rabbitmq consumer stopped with error", "error", err)
 			}
 		}()
@@ -116,11 +125,11 @@ func main() {
 		logger.Info("starting notifications-service", "port", cfg.Port, "environment", cfg.Environment)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("http server error", "error", err)
-			stop()
+			cancelRun()
 		}
 	}()
 
-	<-ctx.Done()
+	<-runCtx.Done()
 	logger.Info("shutting down notifications-service")
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -135,6 +144,7 @@ func main() {
 			logger.Warn("error closing rabbitmq consumer", "error", err)
 		}
 	}
+	return 0
 }
 
 func parseLogLevel(level string) slog.Level {
