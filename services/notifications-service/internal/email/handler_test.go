@@ -65,6 +65,15 @@ func TestHandler_DispatchesTemplateAndRawEmails(t *testing.T) {
 	if !messaging.IsPermanent(err) {
 		t.Fatalf("expected PermanentError for unknown template, got %v", err)
 	}
+
+	rawMissingErr := NewHandler(spy, nil, nil).Handle(context.Background(), messaging.EventEnvelope{
+		EventID:   "evt-5",
+		EventType: messaging.RoutingKeyEmailSend,
+		Payload:   json.RawMessage(`{"to_email":"user@lappick.site"}`),
+	})
+	if !messaging.IsPermanent(rawMissingErr) {
+		t.Fatalf("expected PermanentError for empty raw email, got %v", rawMissingErr)
+	}
 }
 
 func TestClassifySMTPError_Marks5xxAsPermanentAnd4xxAsTransient(t *testing.T) {

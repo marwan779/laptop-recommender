@@ -66,4 +66,12 @@ func TestBuildFromTemplate_RendersAllSixTemplatesAndEscapesMrkdwn(t *testing.T) 
 	if !strings.Contains(generic.Text, "[WARN] Alert") {
 		t.Fatalf("unexpected generic fallback text: %q", generic.Text)
 	}
+
+	longMsg := BuildGeneric("", strings.Repeat("x", 700), "warn", map[string]string{"service": "notif"})
+	if !strings.Contains(longMsg.Text, "laPick Notification") || !strings.Contains(longMsg.Text, "...") {
+		t.Fatalf("expected truncated generic notification, got %q", longMsg.Text)
+	}
+	if _, err := BuildFromTemplate(TemplateFeedbackAlert, json.RawMessage(`{invalid`)); err == nil {
+		t.Fatalf("expected JSON unmarshal error")
+	}
 }
