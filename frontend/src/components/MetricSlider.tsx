@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import type { MetricFilterKey } from '../types/api'
 import { getScoreTier, type MetricFilterDef } from '../config/metricFilters'
+import { RangeSlider } from './RangeSlider'
 
 interface MetricSliderProps {
   def: MetricFilterDef
@@ -48,8 +49,7 @@ export const MetricSlider: React.FC<MetricSliderProps> = ({
   const desc = isAr ? def.descAr : def.descEn
   const inputId = `metric-slider-${def.key}`
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const next = Number(event.target.value)
+  const handleRangeChange = (next: number) => {
     onChange(next > 0 ? next : null)
   }
 
@@ -101,19 +101,18 @@ export const MetricSlider: React.FC<MetricSliderProps> = ({
         </div>
       </div>
 
-      {/* Row 2: range slider */}
-      <input
+      {/* Row 2: range slider (touch-safe thumb drag on mobile) */}
+      <RangeSlider
         id={inputId}
-        type="range"
         min={0}
         max={100}
         step={1}
         value={current}
-        onChange={handleChange}
-        aria-label={label}
-        aria-valuetext={current > 0 ? `${current}+ ${tier.label}` : tier.label}
+        onChange={handleRangeChange}
+        ariaLabel={label}
+        ariaValueText={current > 0 ? `${current}+ ${tier.label}` : tier.label}
         className="tile-range"
-        style={{ ['--fill' as string]: `${current}%` }}
+        fill={`${current}%`}
       />
 
       {/* Row 3: scale markers */}

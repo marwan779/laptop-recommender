@@ -22,6 +22,7 @@ import {
   type PersonaCategoryId,
 } from '../config/personas'
 import { MetricSlider } from './MetricSlider'
+import { RangeSlider } from './RangeSlider'
 
 interface BudgetPersonaBarProps {
   budget: number
@@ -130,16 +131,15 @@ export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({
           </div>
         </div>
 
-        <input
-          type="range"
+        <RangeSlider
           min={12000}
           max={150000}
           step={1000}
           value={Math.min(150000, Math.max(12000, budget))}
-          onChange={(e) => onBudgetChange(Number(e.target.value))}
-          aria-label={isAr ? 'الميزانية بالجنيه' : 'Budget in EGP'}
+          onChange={onBudgetChange}
+          ariaLabel={isAr ? 'الميزانية بالجنيه' : 'Budget in EGP'}
           className="tile-range budget"
-          style={{ ['--fill' as string]: budgetFill }}
+          fill={budgetFill}
         />
 
         <div className="grid grid-cols-5 sm:flex sm:flex-wrap gap-1.5 sm:gap-2">

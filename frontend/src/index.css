@@ -713,6 +713,16 @@
     font-weight: 600;
   }
 
+  .tile-range-wrap {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    touch-action: pan-y;
+  }
+  .tile-range-touch-handle {
+    display: none;
+  }
   input[type="range"].tile-range {
     -webkit-appearance: none;
     appearance: none;
@@ -741,6 +751,7 @@
     margin-top: -7px;
     border: 2px solid var(--bg-app);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
   }
   input[type="range"].tile-range::-moz-range-track {
     height: 6px;
@@ -758,9 +769,38 @@
     border-radius: 50%;
     background: var(--accent);
     border: 2px solid var(--bg-app);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .tile-range-wrap[data-dragging="true"] input[type="range"].tile-range::-webkit-slider-thumb,
+  .tile-range-wrap[data-dragging="true"] input[type="range"].tile-range::-moz-range-thumb {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 34%, transparent);
   }
   input[type="range"].tile-range.budget {
     --accent: var(--gold);
+  }
+  @media (pointer: coarse) {
+    /* Prevent accidental track taps or vertical scroll swipes from changing range values on touch screens. */
+    input[type="range"].tile-range {
+      pointer-events: none;
+    }
+    .tile-range-touch-handle {
+      display: block;
+      position: absolute;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      transform: translateY(-50%);
+      border-radius: 999px;
+      background: transparent;
+      touch-action: pan-y;
+      cursor: grab;
+      z-index: 2;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tile-range-wrap[data-dragging="true"] .tile-range-touch-handle {
+      cursor: grabbing;
+    }
   }
   .ticks {
     display: flex;
