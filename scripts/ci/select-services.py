@@ -12,8 +12,6 @@ SERVICES = {
     "frontend": "frontend/",
     "notifications-service": "services/notifications-service/",
 }
-PYTHON_SERVICES = {"scraper-service", "catalog-service", "ai-recommender-service"}
-BACKEND_AUDIT_SERVICES = {"catalog-service", "ai-recommender-service", "users-service"}
 
 
 def select_services(paths):
@@ -53,19 +51,8 @@ def changed_paths():
 def main():
     services = select_services(changed_paths())
     print("Selected services:", ", ".join(services))
-    matrices = {
-        "services": services,
-        "non_scraper": [
-            service for service in services if service != "scraper-service"
-        ],
-        "python": [service for service in services if service in PYTHON_SERVICES],
-        "backend_audit": [
-            service for service in services if service in BACKEND_AUDIT_SERVICES
-        ],
-    }
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-        for name, matrix in matrices.items():
-            print(f"{name}={json.dumps(matrix)}", file=output)
+        print(f"services={json.dumps(services)}", file=output)
 
 
 if __name__ == "__main__":

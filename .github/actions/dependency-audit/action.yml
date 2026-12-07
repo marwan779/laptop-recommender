@@ -1,0 +1,32 @@
+name: Backend dependency audit
+description: Audit Python requirements or the users-service NuGet dependency tree
+inputs:
+  service:
+    description: Service whose dependencies to audit
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Audit NuGet packages
+      if: inputs.service == 'users-service'
+      shell: bash
+      working-directory: services/users-service
+      run: |
+        report=$(dotnet list UsersService.slnx package --vulnerable --include-transitive)
+        printf '%s\n' "$report"
+        if grep -qi 'has the following vulnerable packages' <<< "$report"; then
+          echo 'Vulnerable NuGet packages detected'
+          exit 1
+        fi
+
+    - name: Audit Python requirements
+      if: inputs.service != 'users-service'
+      uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266 # v1.1.0
+      with:
+        inputs: services/${{ inputs.service }}/requirements.txt
+        # Keep the existing ChromaDB and Jina compatibility exceptions scoped to AI.
+        ignore-vulns: >-
+          ${{ inputs.service == 'ai-recommender-service' &&
+              'PYSEC-2026-311 PYSEC-2026-3813 PYSEC-2026-3814 PYSEC-2026-3815 PYSEC-2026-4164
+               PYSEC-2025-217 PYSEC-2026-2288 PYSEC-2026-2289 PYSEC-2026-2290 PYSEC-2026-3929
+               PYSEC-2026-4174' || '' }}

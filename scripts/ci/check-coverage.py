@@ -1,7 +1,6 @@
 """Enforce the shared PR coverage threshold using raw counts."""
 
 import argparse
-import json
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -34,22 +33,23 @@ def go_counts(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("format", choices=("cobertura", "go", "c8"))
+    parser.add_argument("--minimum", type=int, choices=range(1, 101), metavar="PERCENT")
+    parser.add_argument("format", choices=("cobertura", "go"))
     parser.add_argument("report", type=Path, nargs="+")
     args = parser.parse_args()
 
     if args.format == "cobertura":
         covered, total = cobertura_counts(args.report)
-    elif args.format == "go":
-        covered, total = go_counts(args.report[0])
     else:
-        lines = json.loads(args.report[0].read_text())["total"]["lines"]
-        covered, total = lines["covered"], lines["total"]
+        covered, total = go_counts(args.report[0])
 
     if total <= 0 or not 0 <= covered <= total:
         raise SystemExit("Coverage report has no valid measurements")
     print(f"Unit test coverage: {covered}/{total} ({100 * covered / total:.4f}%)", flush=True)
-    if 4 * covered <= 3 * total:
+    if args.minimum is not None:
+        if 100 * covered < args.minimum * total:
+            raise SystemExit(f"Unit test coverage must be at least {args.minimum}%.")
+    elif 4 * covered <= 3 * total:
         raise SystemExit("Unit test coverage must be above 75%.")
 
 

@@ -11,10 +11,6 @@ concurrency:
   group: pr-ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  PYTHON_VERSION: "3.12"
-  SERVICE_DIRECTORY: services/scraper-service
-
 jobs:
   changes:
     name: Select changed services
@@ -22,8 +18,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       services: ${{ steps.select.outputs.services }}
-      python: ${{ steps.select.outputs.python }}
-      backend_audit: ${{ steps.select.outputs.backend_audit }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -32,212 +26,65 @@ jobs:
       - id: select
         run: python3 scripts/ci/select-services.py
 
-  code_quality:
-    name: Scraper lint and formatting
+  catalog-service:
+    name: Catalog CI
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'catalog-service')
+    uses: ./.github/workflows/_ci-python.yml
+    with:
+      service: catalog-service
+
+  scraper-service:
+    name: Scraper CI
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.services), 'scraper-service')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: ./services/scraper-service
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-          cache-dependency-path: ${{ env.SERVICE_DIRECTORY }}/requirements.txt
-
-      - name: Ruff lint
-        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
-        with:
-          args: "check -v --config services/scraper-service/ruff.toml --output-format sarif --output-file ruff-results.sarif"
-          src: ${{ env.SERVICE_DIRECTORY }}
-
-      - name: Upload Ruff report
-        if: always() && hashFiles('ruff-results.sarif') != ''
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: scraper-ruff
-          path: ruff-results.sarif
-
-      - name: Ruff format check
-        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
-        with:
-          args: "format --check --config services/scraper-service/ruff.toml"
-          src: ${{ env.SERVICE_DIRECTORY }}
-
-  security_governance:
-    name: Scraper dependency audit and Dockerfile policy
-    needs: changes
-    if: contains(fromJSON(needs.changes.outputs.services), 'scraper-service')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: ./services/scraper-service
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-          cache-dependency-path: ${{ env.SERVICE_DIRECTORY }}/requirements.txt
-
-      - name: Dockerfile policy check (conftest)
-        run: |
-          docker run --rm --network none -v "$GITHUB_WORKSPACE:/project:ro" -w /project \
-            openpolicyagent/conftest@sha256:0e77cdf7c1fcde035f3c579e4aaa6664ee2a8be5777eaa9af9f520cdd02280c0 \
-            test services/scraper-service/Dockerfile --policy dockerfile_security.rego
-
-      - name: Dependency vulnerability audit
-        run: |
-          pip install pip-audit
-          pip-audit -r requirements.txt
-
-  python:
-    needs: changes
-    if: needs.changes.outputs.python != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        service: ${{ fromJSON(needs.changes.outputs.python) }}
-    uses: ./.github/workflows/python_ci.yaml
+    uses: ./.github/workflows/_ci-python.yml
     with:
-      service: ${{ matrix.service }}
+      service: scraper-service
 
-  backend_audit:
-    needs: changes
-    if: needs.changes.outputs.backend_audit != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        service: ${{ fromJSON(needs.changes.outputs.backend_audit) }}
-    uses: ./.github/workflows/backend_security_sca.yaml
-    with:
-      service: ${{ matrix.service }}
-
-  users:
+  users-service:
+    name: Users CI
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.services), 'users-service')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
-        with:
-          dotnet-version: '10.0.x'
-      - name: Check C# lint and code quality with .NET analyzers
-        run: dotnet build services/users-service/UsersService.slnx --warnaserror
-      - name: Run users unit and security regression tests with coverage
-        run: >-
-          dotnet test services/users-service/UsersService.slnx --no-build --verbosity minimal
-          --collect "XPlat Code Coverage" --results-directory "$RUNNER_TEMP/users-coverage"
-      - name: Enforce unit test coverage above 75%
-        run: python3 scripts/ci/check-coverage.py cobertura "$RUNNER_TEMP"/users-coverage/*/coverage.cobertura.xml
+    uses: ./.github/workflows/_ci-dotnet.yml
 
   frontend:
+    name: Frontend CI
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.services), 'frontend')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - name: Lint frontend source
-        run: npm run lint
-      - name: Run frontend unit and security regression tests with coverage
-        id: unit_tests
-        run: >-
-          npx --yes c8@10.1.3 --all --src src --include 'src/**/*.ts' --include 'src/**/*.tsx'
-          --extension .ts --extension .tsx --reporter json-summary npm test
-      - name: Audit frontend dependencies
-        run: npm audit --audit-level=high
-      - name: Enforce unit test coverage above 75%
-        if: "!cancelled() && steps.unit_tests.outcome == 'success'"
-        run: python3 "$GITHUB_WORKSPACE/scripts/ci/check-coverage.py" c8 coverage/coverage-summary.json
+    uses: ./.github/workflows/_ci-node.yml
 
-  notifications:
+  ai-recommender-service:
+    name: AI Recommender CI
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'ai-recommender-service')
+    uses: ./.github/workflows/_ci-python.yml
+    with:
+      service: ai-recommender-service
+
+  notifications-service:
+    name: Notifications CI
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.services), 'notifications-service')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: services/notifications-service
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version-file: services/notifications-service/go.mod
-          cache-dependency-path: services/notifications-service/go.sum
-      - name: Check Go formatting and code quality
-        run: |
-          unformatted=$(gofmt -l .)
-          if [[ -n "$unformatted" ]]; then
-            printf 'Run gofmt on these files\n%s\n' "$unformatted"
-            exit 1
-          fi
-          go vet ./...
-      - name: Run notifications unit and security regression tests with coverage
-        id: unit_tests
-        run: go test -vet=off -coverpkg=./... -coverprofile="$RUNNER_TEMP/notifications.cover" ./...
-      - name: Audit Go dependencies
-        run: |
-          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
-          GOTOOLCHAIN=local "$(go env GOPATH)/bin/govulncheck" ./...
-      - name: Enforce unit test coverage above 75%
-        if: "!cancelled() && steps.unit_tests.outcome == 'success'"
-        run: python3 "$GITHUB_WORKSPACE/scripts/ci/check-coverage.py" go "$RUNNER_TEMP/notifications.cover"
-
-  images:
-    needs: changes
-    strategy:
-      fail-fast: false
-      matrix:
-        service: ${{ fromJSON(needs.changes.outputs.services) }}
-    uses: ./.github/workflows/container_ci.yaml
-    with:
-      service: ${{ matrix.service }}
-      directory: ${{ matrix.service == 'frontend' && 'frontend' || format('services/{0}', matrix.service) }}
+    uses: ./.github/workflows/_ci-go.yml
 
   pr_ci:
     name: PR CI
     if: always()
-    needs: [changes, code_quality, security_governance, python, backend_audit, users, frontend, notifications, images]
+    needs: [changes, catalog-service, scraper-service, users-service, frontend, ai-recommender-service, notifications-service]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check required jobs
+      - name: Check selected service jobs
         env:
           RESULTS: ${{ toJSON(needs) }}
+          SELECTED: ${{ needs.changes.outputs.services }}
         run: |
-          jq -e '
-            .changes.result == "success" and .images.result == "success" and
-            all(.[]; .result == "success" or .result == "skipped")
+          jq -e --argjson selected "${SELECTED:-[]}" '
+            . as $jobs |
+            .changes.result == "success" and ($selected | length > 0) and
+            all($selected[]; $jobs[.].result == "success") and
+            all(to_entries[] | select(.key != "changes");
+                .key as $service |
+                .value.result == (if $selected | index($service) != null then "success" else "skipped" end))
           ' <<< "$RESULTS"

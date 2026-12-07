@@ -1,0 +1,47 @@
+name: dotnet service CI
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check C# lint and code quality with .NET analyzers
+        id: dotnet_build
+        shell: bash
+        working-directory: .
+        run: dotnet build services/users-service/UsersService.slnx --warnaserror
+      - name: Run users unit and security regression tests with coverage
+        shell: bash
+        working-directory: .
+        run: >-
+          dotnet test services/users-service/UsersService.slnx --no-build --verbosity minimal
+          --settings services/users-service/coverlet.runsettings
+          --collect "XPlat Code Coverage" --results-directory "$RUNNER_TEMP/users-coverage"
+      - name: Enforce unit test coverage of at least 80%
+        shell: bash
+        working-directory: .
+        run: python3 scripts/ci/check-coverage.py --minimum 80 cobertura "$RUNNER_TEMP"/users-coverage/*/coverage.cobertura.xml
+      - name: Audit NuGet dependencies
+        if: "!cancelled() && steps.dotnet_build.outcome == 'success'"
+        uses: ./.github/actions/dependency-audit
+        with:
+          service: users-service
+      - name: Build and check the container
+        if: "!cancelled() && steps.checkout.outcome == 'success'"
+        uses: ./.github/actions/container-checks
+        with:
+          service: users-service
+          directory: services/users-service

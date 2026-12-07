@@ -1,0 +1,53 @@
+name: go service CI
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: services/notifications-service/go.mod
+          cache-dependency-path: services/notifications-service/go.sum
+      - name: Check Go formatting and code quality
+        shell: bash
+        working-directory: services/notifications-service
+        run: |
+          unformatted=$(gofmt -l .)
+          if [[ -n "$unformatted" ]]; then
+            printf 'Run gofmt on these files\n%s\n' "$unformatted"
+            exit 1
+          fi
+          go vet ./...
+      - name: Run notifications unit and security regression tests with coverage
+        id: unit_tests
+        shell: bash
+        working-directory: services/notifications-service
+        run: go test -vet=off -coverpkg=./... -coverprofile="$RUNNER_TEMP/notifications.cover" ./...
+      - name: Audit Go dependencies
+        shell: bash
+        working-directory: services/notifications-service
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          GOTOOLCHAIN=local "$(go env GOPATH)/bin/govulncheck" ./...
+      - name: Enforce unit test coverage of at least 80%
+        if: "!cancelled() && steps.unit_tests.outcome == 'success'"
+        shell: bash
+        working-directory: services/notifications-service
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/check-coverage.py" --minimum 80 go "$RUNNER_TEMP/notifications.cover"
+      - name: Build and check the container
+        if: "!cancelled() && steps.checkout.outcome == 'success'"
+        uses: ./.github/actions/container-checks
+        with:
+          service: notifications-service
+          directory: services/notifications-service
