@@ -536,12 +536,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 79.28,
+        "community_nlp_score": 74.23,
         "evidence_count": 29,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 72.5,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 68.8,
           "keyboard_and_trackpad_score": 73.8,
           "real_battery_and_reliability_score": 61.5
         },
@@ -1244,12 +1244,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 72.78,
+        "community_nlp_score": 63.98,
         "evidence_count": 21,
         "aspect_scores": {
           "thermals_score": 71.2,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 53.8,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 49.5
         },
@@ -1429,12 +1429,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 71.72,
+        "community_nlp_score": 61.02,
         "evidence_count": 22,
         "aspect_scores": {
           "thermals_score": 68.8,
           "acoustics_score": 53.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 46.2,
           "keyboard_and_trackpad_score": 78.8,
           "real_battery_and_reliability_score": 59.6
         },
@@ -1557,12 +1557,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 74.41,
+        "community_nlp_score": 65.6,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 71.2,
           "acoustics_score": 68.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 53.8,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 55.3
         },
@@ -1682,12 +1682,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 74.1,
+        "community_nlp_score": 69.36,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 76.2,
           "acoustics_score": 61.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 70.0,
           "keyboard_and_trackpad_score": 72.5,
           "real_battery_and_reliability_score": 59.6
         },
@@ -2496,12 +2496,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 69.31,
+        "community_nlp_score": 68.74,
         "evidence_count": 26,
         "aspect_scores": {
           "thermals_score": 71.2,
           "acoustics_score": 61.2,
-          "build_and_hinges_score": 73.8,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 83.8,
           "real_battery_and_reliability_score": 51.7
         },
@@ -2891,14 +2891,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 62.06,
+        "community_nlp_score": 63.35,
         "evidence_count": 24,
         "aspect_scores": {
           "thermals_score": 58.8,
           "acoustics_score": 53.8,
           "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 85.0,
-          "real_battery_and_reliability_score": 51.0
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Two fans with five copper heat pipes and thermal paste on both CPU and GPU give a solid cooling baseline for a mid-range RTX 5050 gaming laptop",
@@ -3990,12 +3990,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 72.67,
+        "community_nlp_score": 72.1,
         "evidence_count": 23,
         "aspect_scores": {
           "thermals_score": 78.8,
           "acoustics_score": 61.2,
-          "build_and_hinges_score": 73.8,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 61.5
         },
@@ -4390,12 +4390,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 84.86,
+        "community_nlp_score": 78.56,
         "evidence_count": 25,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 58.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 91.2,
           "real_battery_and_reliability_score": 95.0
         },
@@ -4840,12 +4840,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 77.41,
+        "community_nlp_score": 71.11,
         "evidence_count": 27,
         "aspect_scores": {
           "thermals_score": 76.9,
           "acoustics_score": 61.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 91.2,
           "real_battery_and_reliability_score": 61.5
         },
@@ -5723,14 +5723,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 80.44,
+        "community_nlp_score": 81.62,
         "evidence_count": 21,
         "aspect_scores": {
           "thermals_score": 91.2,
           "acoustics_score": 53.8,
           "build_and_hinges_score": 89.0,
           "keyboard_and_trackpad_score": 71.2,
-          "real_battery_and_reliability_score": 80.5
+          "real_battery_and_reliability_score": 88.4
         },
         "pros_en": [
           "Very cool CPU and GPU temperatures under combined worst-case stress, with the CPU in the 60s and GPU in the low 70s C",
@@ -5876,14 +5876,14 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 72.78,
+        "community_nlp_score": 73.42,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 64.4,
           "build_and_hinges_score": 58.8,
           "keyboard_and_trackpad_score": 85.0,
-          "real_battery_and_reliability_score": 65.4
+          "real_battery_and_reliability_score": 69.7
         },
         "pros_en": [
           "CPU stays well under 70°C in demanding gaming sessions, with the cooling vents at the rear no longer blocked by the hinge",
@@ -6115,14 +6115,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 71.9,
+        "community_nlp_score": 65.93,
         "evidence_count": 28,
         "aspect_scores": {
           "thermals_score": 66.2,
           "acoustics_score": 60.0,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 81.2,
-          "real_battery_and_reliability_score": 57.4
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Bright 15.1-inch OLED panel with up to 1000 nits peak and 165Hz refresh rate",
@@ -6244,14 +6244,14 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 80.55,
+        "community_nlp_score": 76.13,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 83.8,
           "acoustics_score": 72.5,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 70.0,
           "keyboard_and_trackpad_score": 91.2,
-          "real_battery_and_reliability_score": 57.4
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "16-inch 240Hz OLED panel delivers vivid visuals and fast motion response",
@@ -6405,12 +6405,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 76.76,
+        "community_nlp_score": 66.71,
         "evidence_count": 22,
         "aspect_scores": {
           "thermals_score": 79.4,
           "acoustics_score": 58.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 48.8,
           "keyboard_and_trackpad_score": 86.2,
           "real_battery_and_reliability_score": 59.6
         },
@@ -6571,12 +6571,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 76.34,
+        "community_nlp_score": 70.04,
         "evidence_count": 20,
         "aspect_scores": {
           "thermals_score": 71.2,
           "acoustics_score": 78.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 58.2
         },
@@ -6694,14 +6694,14 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 79.23,
+        "community_nlp_score": 79.56,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 84.4,
           "acoustics_score": 72.5,
           "build_and_hinges_score": 89.0,
           "keyboard_and_trackpad_score": 81.2,
-          "real_battery_and_reliability_score": 57.4
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Legion ColdFront cooling with a full-back fan design manages CPU temperatures reasonably well under load",
@@ -6949,12 +6949,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 78.08,
+        "community_nlp_score": 73.7,
         "evidence_count": 28,
         "aspect_scores": {
           "thermals_score": 78.8,
           "acoustics_score": 68.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 86.2,
           "real_battery_and_reliability_score": 59.6
         },
@@ -7082,12 +7082,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 66.23,
+        "community_nlp_score": 59.93,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 53.8,
           "acoustics_score": 57.5,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 80.0,
           "real_battery_and_reliability_score": 48.1
         },
@@ -7209,12 +7209,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 71.22,
+        "community_nlp_score": 60.52,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 71.9,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 46.2,
           "keyboard_and_trackpad_score": 69.4,
           "real_battery_and_reliability_score": 49.5
         },
@@ -7340,14 +7340,14 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 80.19,
+        "community_nlp_score": 71.73,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 83.8,
           "acoustics_score": 72.5,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 53.8,
           "keyboard_and_trackpad_score": 88.8,
-          "real_battery_and_reliability_score": 57.4
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Legion ColdFront cooling system manages Core i7-14650HX temperatures reasonably well and sustains performance without heavy throttling in reported tests",
@@ -7471,14 +7471,14 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 70.41,
+        "community_nlp_score": 70.83,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 83.8,
           "acoustics_score": 72.5,
           "build_and_hinges_score": 53.8,
           "keyboard_and_trackpad_score": 85.0,
-          "real_battery_and_reliability_score": 54.6
+          "real_battery_and_reliability_score": 57.4
         },
         "pros_en": [
           "Large cooling system keeps the RTX 5070 and i7-14650HX cool under gaming loads, with noted quiet operation",
@@ -7618,12 +7618,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 77.97,
+        "community_nlp_score": 71.67,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 53.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 83.8,
           "real_battery_and_reliability_score": 61.5
         },
@@ -7753,12 +7753,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 79.5,
+        "community_nlp_score": 75.13,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 83.8,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 88.8,
           "real_battery_and_reliability_score": 61.5
         },
@@ -8243,14 +8243,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 87.77,
+        "community_nlp_score": 82.91,
         "evidence_count": 28,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 91.2,
           "build_and_hinges_score": 89.0,
           "keyboard_and_trackpad_score": 81.2,
-          "real_battery_and_reliability_score": 92.0
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Fully metal chassis with MIL-STD 810H rating for durability",
@@ -8446,14 +8446,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 80.72,
+        "community_nlp_score": 81.16,
         "evidence_count": 26,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 78.8,
           "build_and_hinges_score": 89.0,
           "keyboard_and_trackpad_score": 81.2,
-          "real_battery_and_reliability_score": 57.4
+          "real_battery_and_reliability_score": 60.3
         },
         "pros_en": [
           "Ryzen AI Max+ 395 with Radeon 8060S delivers strong integrated graphics performance in a 1.39 kg chassis",
@@ -8635,12 +8635,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 80.4,
+        "community_nlp_score": 74.1,
         "evidence_count": 22,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 71.9,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 81.9,
           "real_battery_and_reliability_score": 61.5
         },
@@ -8857,12 +8857,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 79.11,
+        "community_nlp_score": 71.56,
         "evidence_count": 26,
         "aspect_scores": {
           "thermals_score": 86.9,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 58.8,
           "keyboard_and_trackpad_score": 80.0,
           "real_battery_and_reliability_score": 61.5
         },
@@ -9630,12 +9630,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 71.8,
+        "community_nlp_score": 68.59,
         "evidence_count": 30,
         "aspect_scores": {
           "thermals_score": 66.9,
           "acoustics_score": 53.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 76.2,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 61.5
         },
@@ -10116,14 +10116,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 72.46,
+        "community_nlp_score": 71.38,
         "evidence_count": 22,
         "aspect_scores": {
           "thermals_score": 68.8,
           "acoustics_score": 73.8,
           "build_and_hinges_score": 71.2,
           "keyboard_and_trackpad_score": 86.2,
-          "real_battery_and_reliability_score": 66.8
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Fast 512 GB PCIe 4.0 NVMe SSD delivers quick boot times and snappy file transfers",
@@ -10619,14 +10619,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 65.31,
+        "community_nlp_score": 65.75,
         "evidence_count": 24,
         "aspect_scores": {
           "thermals_score": 66.2,
           "acoustics_score": 53.8,
           "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 86.2,
-          "real_battery_and_reliability_score": 56.7
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Full-size RGB backlit keyboard with numpad and 1.7 mm key travel",
@@ -11040,14 +11040,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 66.78,
+        "community_nlp_score": 66.5,
         "evidence_count": 24,
         "aspect_scores": {
           "thermals_score": 66.2,
           "acoustics_score": 58.8,
           "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 86.2,
-          "real_battery_and_reliability_score": 61.5
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "RTX 5070 GPU with Core i7-14650HX CPU delivers strong gaming performance for the price class",
@@ -12027,12 +12027,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 70.41,
+        "community_nlp_score": 69.83,
         "evidence_count": 30,
         "aspect_scores": {
           "thermals_score": 71.2,
           "acoustics_score": 57.5,
-          "build_and_hinges_score": 73.8,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 85.0,
           "real_battery_and_reliability_score": 61.5
         },
@@ -12217,12 +12217,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 76.5,
+        "community_nlp_score": 70.2,
         "evidence_count": 23,
         "aspect_scores": {
           "thermals_score": 78.8,
           "acoustics_score": 53.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 88.8,
           "real_battery_and_reliability_score": 61.5
         },
@@ -12407,12 +12407,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 81.69,
+        "community_nlp_score": 77.32,
         "evidence_count": 23,
         "aspect_scores": {
           "thermals_score": 91.2,
           "acoustics_score": 71.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 61.5
         },
@@ -12593,12 +12593,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 77.04,
+        "community_nlp_score": 72.3,
         "evidence_count": 23,
         "aspect_scores": {
           "thermals_score": 79.4,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 70.0,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 61.5
         },
@@ -12782,12 +12782,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 79.66,
+        "community_nlp_score": 75.28,
         "evidence_count": 23,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 85.0,
           "real_battery_and_reliability_score": 61.5
         },
@@ -12967,12 +12967,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 82.08,
+        "community_nlp_score": 77.71,
         "evidence_count": 23,
         "aspect_scores": {
           "thermals_score": 91.2,
           "acoustics_score": 71.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 83.8,
           "real_battery_and_reliability_score": 61.5
         },
@@ -13152,12 +13152,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 82.08,
+        "community_nlp_score": 77.71,
         "evidence_count": 23,
         "aspect_scores": {
           "thermals_score": 91.2,
           "acoustics_score": 71.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 83.8,
           "real_battery_and_reliability_score": 61.5
         },
@@ -13341,12 +13341,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 78.18,
+        "community_nlp_score": 70.31,
         "evidence_count": 23,
         "aspect_scores": {
           "thermals_score": 83.8,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 57.5,
           "keyboard_and_trackpad_score": 80.0,
           "real_battery_and_reliability_score": 61.5
         },
@@ -14493,14 +14493,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 75.22,
+        "community_nlp_score": 75.97,
         "evidence_count": 22,
         "aspect_scores": {
           "thermals_score": 84.4,
           "acoustics_score": 53.8,
           "build_and_hinges_score": 71.2,
           "keyboard_and_trackpad_score": 86.2,
-          "real_battery_and_reliability_score": 74.0
+          "real_battery_and_reliability_score": 79.0
         },
         "pros_en": [
           "Shared CPU/GPU cooling system with three fans keeps temperatures controlled, with CPU around 66C under load",
@@ -14586,14 +14586,14 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 78.67,
+        "community_nlp_score": 78.88,
         "evidence_count": 17,
         "aspect_scores": {
           "thermals_score": 78.8,
           "acoustics_score": 83.8,
           "build_and_hinges_score": 86.2,
           "keyboard_and_trackpad_score": 81.2,
-          "real_battery_and_reliability_score": 58.2
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Lightweight 1.66 kg chassis under 2 cm thick suits daily portability",
@@ -15342,12 +15342,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 81.36,
+        "community_nlp_score": 76.61,
         "evidence_count": 23,
         "aspect_scores": {
           "thermals_score": 91.9,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 70.0,
           "keyboard_and_trackpad_score": 85.0,
           "real_battery_and_reliability_score": 61.5
         },
@@ -15555,12 +15555,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 75.28,
+        "community_nlp_score": 74.71,
         "evidence_count": 25,
         "aspect_scores": {
           "thermals_score": 71.2,
           "acoustics_score": 68.8,
-          "build_and_hinges_score": 73.8,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 86.5
         },
@@ -16039,14 +16039,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 87.51,
+        "community_nlp_score": 78.73,
         "evidence_count": 27,
         "aspect_scores": {
           "thermals_score": 91.2,
           "acoustics_score": 86.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 70.0,
           "keyboard_and_trackpad_score": 80.0,
-          "real_battery_and_reliability_score": 86.5
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Runs cool and quiet in multicore loads, rarely exceeding about 80°C per reviewer testing",
@@ -16362,12 +16362,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 86.36,
+        "community_nlp_score": 80.66,
         "evidence_count": 35,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 71.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 66.2,
           "keyboard_and_trackpad_score": 88.8,
           "real_battery_and_reliability_score": 95.0
         },
@@ -16685,12 +16685,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 81.11,
+        "community_nlp_score": 73.56,
         "evidence_count": 35,
         "aspect_scores": {
           "thermals_score": 71.2,
           "acoustics_score": 68.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 58.8,
           "keyboard_and_trackpad_score": 86.2,
           "real_battery_and_reliability_score": 95.0
         },
@@ -16868,12 +16868,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 77.18,
+        "community_nlp_score": 69.78,
         "evidence_count": 24,
         "aspect_scores": {
           "thermals_score": 79.2,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 59.4,
           "keyboard_and_trackpad_score": 82.5,
           "real_battery_and_reliability_score": 61.5
         },
@@ -17062,14 +17062,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 75.12,
+        "community_nlp_score": 76.2,
         "evidence_count": 25,
         "aspect_scores": {
           "thermals_score": 79.4,
           "acoustics_score": 71.2,
           "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 86.2,
-          "real_battery_and_reliability_score": 78.3
+          "real_battery_and_reliability_score": 85.5
         },
         "pros_en": [
           "Full-size RGB keyboard with a numpad and dedicated media keys, with good key feedback for gaming and typing",
@@ -17776,12 +17776,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 89.0,
+        "community_nlp_score": 82.7,
         "evidence_count": 38,
         "aspect_scores": {
           "thermals_score": 91.2,
           "acoustics_score": 93.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 73.8,
           "real_battery_and_reliability_score": 95.0
         },
@@ -19748,12 +19748,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 85.47,
+        "community_nlp_score": 81.1,
         "evidence_count": 38,
         "aspect_scores": {
           "thermals_score": 83.8,
           "acoustics_score": 86.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 86.5
         },
@@ -20201,14 +20201,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 71.19,
+        "community_nlp_score": 71.84,
         "evidence_count": 28,
         "aspect_scores": {
           "thermals_score": 79.4,
           "acoustics_score": 66.2,
           "build_and_hinges_score": 58.8,
           "keyboard_and_trackpad_score": 86.2,
-          "real_battery_and_reliability_score": 65.4
+          "real_battery_and_reliability_score": 69.7
         },
         "pros_en": [
           "Dual-fan cooling with four heat vents and CoolBoost fan control helps keep the RTX 5060 and Core 7 240H cool under load",
@@ -20734,14 +20734,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 61.9,
+        "community_nlp_score": 62.54,
         "evidence_count": 21,
         "aspect_scores": {
           "thermals_score": 64.4,
           "acoustics_score": 70.0,
           "build_and_hinges_score": 53.8,
           "keyboard_and_trackpad_score": 58.8,
-          "real_battery_and_reliability_score": 65.4
+          "real_battery_and_reliability_score": 69.7
         },
         "pros_en": [
           "Strong IPS panel at 180Hz with decent colors and acceptable backlight bleeding for its class",
@@ -21818,13 +21818,13 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 94.11,
+        "community_nlp_score": 78.55,
         "evidence_count": 6,
         "aspect_scores": {
-          "thermals_score": 96.0,
-          "acoustics_score": 96.0,
-          "build_and_hinges_score": 96.0,
-          "keyboard_and_trackpad_score": 96.0,
+          "thermals_score": 78.2,
+          "acoustics_score": 80.4,
+          "build_and_hinges_score": 75.5,
+          "keyboard_and_trackpad_score": 77.6,
           "real_battery_and_reliability_score": 83.4
         },
         "pros_en": [
@@ -22124,14 +22124,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 77.66,
+        "community_nlp_score": 78.3,
         "evidence_count": 21,
         "aspect_scores": {
           "thermals_score": 78.8,
           "acoustics_score": 63.8,
           "build_and_hinges_score": 89.0,
           "keyboard_and_trackpad_score": 86.2,
-          "real_battery_and_reliability_score": 61.8
+          "real_battery_and_reliability_score": 66.1
         },
         "pros_en": [
           "Strong cooling design with dual-intake and dual-exhaust airflow for CPU and RTX 5060 thermal management",
@@ -22212,13 +22212,13 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 91.41,
+        "community_nlp_score": 79.59,
         "evidence_count": 6,
         "aspect_scores": {
-          "thermals_score": 96.0,
-          "acoustics_score": 96.0,
-          "build_and_hinges_score": 96.0,
-          "keyboard_and_trackpad_score": 96.0,
+          "thermals_score": 80.4,
+          "acoustics_score": 82.0,
+          "build_and_hinges_score": 83.0,
+          "keyboard_and_trackpad_score": 84.1,
           "real_battery_and_reliability_score": 65.4
         },
         "pros_en": [
@@ -22384,14 +22384,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 75.29,
+        "community_nlp_score": 75.83,
         "evidence_count": 21,
         "aspect_scores": {
           "thermals_score": 83.8,
           "acoustics_score": 66.2,
           "build_and_hinges_score": 89.0,
           "keyboard_and_trackpad_score": 63.8,
-          "real_battery_and_reliability_score": 56.0
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Cryo-Tech v2.0 cooling with dual intake and dual exhaust airflow keeps the RTX 5060 and CPU well managed under load",
@@ -22549,12 +22549,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 83.6,
+        "community_nlp_score": 74.03,
         "evidence_count": 20,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 88.8,
-          "build_and_hinges_score": 84.5,
+          "build_and_hinges_score": 46.2,
           "keyboard_and_trackpad_score": 68.8,
           "real_battery_and_reliability_score": 86.5
         },
@@ -22864,12 +22864,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 81.33,
+        "community_nlp_score": 80.63,
         "evidence_count": 20,
         "aspect_scores": {
           "thermals_score": 71.2,
           "acoustics_score": 73.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 86.2,
           "keyboard_and_trackpad_score": 91.2,
           "real_battery_and_reliability_score": 86.5
         },
@@ -23266,12 +23266,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 75.36,
+        "community_nlp_score": 67.81,
         "evidence_count": 26,
         "aspect_scores": {
           "thermals_score": 78.8,
           "acoustics_score": 53.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 58.8,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 61.5
         },
@@ -23767,12 +23767,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 79.15,
+        "community_nlp_score": 70.34,
         "evidence_count": 18,
         "aspect_scores": {
           "thermals_score": 81.9,
           "acoustics_score": 72.5,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 53.8,
           "keyboard_and_trackpad_score": 87.0,
           "real_battery_and_reliability_score": 56.0
         },
@@ -25283,13 +25283,13 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 77.91,
+        "community_nlp_score": 74.84,
         "evidence_count": 6,
         "aspect_scores": {
-          "thermals_score": 96.0,
-          "acoustics_score": 96.0,
-          "build_and_hinges_score": 42.0,
-          "keyboard_and_trackpad_score": 96.0,
+          "thermals_score": 78.2,
+          "acoustics_score": 80.4,
+          "build_and_hinges_score": 71.5,
+          "keyboard_and_trackpad_score": 77.6,
           "real_battery_and_reliability_score": 65.4
         },
         "pros_en": [
@@ -25458,13 +25458,13 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 77.91,
+        "community_nlp_score": 74.84,
         "evidence_count": 6,
         "aspect_scores": {
-          "thermals_score": 96.0,
-          "acoustics_score": 96.0,
-          "build_and_hinges_score": 42.0,
-          "keyboard_and_trackpad_score": 96.0,
+          "thermals_score": 78.2,
+          "acoustics_score": 80.4,
+          "build_and_hinges_score": 71.5,
+          "keyboard_and_trackpad_score": 77.6,
           "real_battery_and_reliability_score": 65.4
         },
         "pros_en": [
@@ -25838,14 +25838,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 78.59,
+        "community_nlp_score": 74.86,
         "evidence_count": 28,
         "aspect_scores": {
           "thermals_score": 83.8,
           "acoustics_score": 66.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 71.5,
           "keyboard_and_trackpad_score": 80.0,
-          "real_battery_and_reliability_score": 61.8
+          "real_battery_and_reliability_score": 66.1
         },
         "pros_en": [
           "OMEN Tempest cooling with three-side ventilation and a 12V fan keeps the Core Ultra 9 285H and RTX 5060 running well under load",
@@ -25984,12 +25984,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 72.62,
+        "community_nlp_score": 65.07,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 66.2,
           "acoustics_score": 56.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 58.8,
           "keyboard_and_trackpad_score": 63.8,
           "real_battery_and_reliability_score": 83.4
         },
@@ -26853,13 +26853,13 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 91.41,
+        "community_nlp_score": 75.84,
         "evidence_count": 6,
         "aspect_scores": {
-          "thermals_score": 96.0,
-          "acoustics_score": 96.0,
-          "build_and_hinges_score": 96.0,
-          "keyboard_and_trackpad_score": 96.0,
+          "thermals_score": 78.2,
+          "acoustics_score": 80.4,
+          "build_and_hinges_score": 75.5,
+          "keyboard_and_trackpad_score": 77.6,
           "real_battery_and_reliability_score": 65.4
         },
         "pros_en": [
@@ -27554,12 +27554,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 81.81,
+        "community_nlp_score": 77.06,
         "evidence_count": 8,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 64.4,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 70.0,
           "keyboard_and_trackpad_score": 76.9,
           "real_battery_and_reliability_score": 83.4
         },
@@ -27829,12 +27829,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 69.5,
+        "community_nlp_score": 58.8,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 68.8,
           "acoustics_score": 53.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 46.2,
           "keyboard_and_trackpad_score": 57.5,
           "real_battery_and_reliability_score": 66.1
         },
@@ -28314,14 +28314,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 75.72,
+        "community_nlp_score": 71.29,
         "evidence_count": 37,
         "aspect_scores": {
           "thermals_score": 83.8,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 70.0,
           "keyboard_and_trackpad_score": 66.2,
-          "real_battery_and_reliability_score": 58.9
+          "real_battery_and_reliability_score": 61.0
         },
         "pros_en": [
           "OMEN Tempest cooling with liquid metal compound and multiple ventilation sides keeps the RTX 5070 Ti and Core Ultra 7 255HX running cool under load",
@@ -28660,12 +28660,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 82.7,
+        "community_nlp_score": 77.65,
         "evidence_count": 17,
         "aspect_scores": {
           "thermals_score": 78.8,
           "acoustics_score": 83.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 68.8,
           "keyboard_and_trackpad_score": 91.2,
           "real_battery_and_reliability_score": 70.4
         },
@@ -30164,12 +30164,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 70.94,
+        "community_nlp_score": 60.24,
         "evidence_count": 22,
         "aspect_scores": {
           "thermals_score": 66.2,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 46.2,
           "keyboard_and_trackpad_score": 73.8,
           "real_battery_and_reliability_score": 54.6
         },
@@ -30863,14 +30863,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 77.36,
+        "community_nlp_score": 70.14,
         "evidence_count": 20,
         "aspect_scores": {
           "thermals_score": 78.8,
           "acoustics_score": 71.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 58.8,
           "keyboard_and_trackpad_score": 81.2,
-          "real_battery_and_reliability_score": 57.4
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "144 Hz 15.6-inch IPS panel with anti-glare coverage and FreeSync support for smooth gaming",
@@ -31616,12 +31616,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 81.72,
+        "community_nlp_score": 72.92,
         "evidence_count": 20,
         "aspect_scores": {
           "thermals_score": 78.8,
           "acoustics_score": 71.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 53.8,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 86.5
         },
@@ -31862,12 +31862,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 69.74,
+        "community_nlp_score": 63.44,
         "evidence_count": 28,
         "aspect_scores": {
           "thermals_score": 59.4,
           "acoustics_score": 53.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 57.5,
           "real_battery_and_reliability_score": 86.5
         },
@@ -32302,14 +32302,14 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 76.82,
+        "community_nlp_score": 68.35,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 79.4,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 53.8,
           "keyboard_and_trackpad_score": 83.8,
-          "real_battery_and_reliability_score": 57.4
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "RTX 4050 with 6 GB VRAM and 65 W TGP delivers solid 1080p gaming performance for the price class",
@@ -32441,12 +32441,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 76.86,
+        "community_nlp_score": 68.66,
         "evidence_count": 20,
         "aspect_scores": {
           "thermals_score": 83.8,
           "acoustics_score": 58.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 56.2,
           "keyboard_and_trackpad_score": 76.2,
           "real_battery_and_reliability_score": 61.5
         },
@@ -32585,12 +32585,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 74.99,
+        "community_nlp_score": 68.69,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 66.9,
           "acoustics_score": 57.5,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 73.8,
           "real_battery_and_reliability_score": 86.5
         },
@@ -32977,12 +32977,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 79.19,
+        "community_nlp_score": 73.49,
         "evidence_count": 21,
         "aspect_scores": {
           "thermals_score": 79.4,
           "acoustics_score": 83.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 66.2,
           "keyboard_and_trackpad_score": 73.8,
           "real_battery_and_reliability_score": 63.2
         },
@@ -33127,12 +33127,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 77.28,
+        "community_nlp_score": 68.48,
         "evidence_count": 21,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 81.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 53.8,
           "keyboard_and_trackpad_score": 63.8,
           "real_battery_and_reliability_score": 49.5
         },
@@ -33268,12 +33268,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 76.46,
+        "community_nlp_score": 70.16,
         "evidence_count": 20,
         "aspect_scores": {
           "thermals_score": 71.2,
           "acoustics_score": 66.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 78.8,
           "real_battery_and_reliability_score": 74.0
         },
@@ -33395,12 +33395,12 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 73.58,
+        "community_nlp_score": 67.28,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 78.8,
           "acoustics_score": 53.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 71.2,
           "real_battery_and_reliability_score": 59.6
         },
@@ -33532,12 +33532,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 75.03,
+        "community_nlp_score": 64.34,
         "evidence_count": 20,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 46.2,
           "keyboard_and_trackpad_score": 66.2,
           "real_battery_and_reliability_score": 49.5
         },
@@ -33761,14 +33761,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 74.36,
+        "community_nlp_score": 68.39,
         "evidence_count": 28,
         "aspect_scores": {
           "thermals_score": 79.4,
           "acoustics_score": 61.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 70.0,
-          "real_battery_and_reliability_score": 57.4
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Dedicated cooling with multiple rear exhaust vents helps keep hot air away from the chassis during gaming",
@@ -33888,14 +33888,14 @@
         "discussions": []
       },
       "nlp_review_profile": {
-        "community_nlp_score": 79.04,
+        "community_nlp_score": 73.67,
         "evidence_count": 19,
         "aspect_scores": {
           "thermals_score": 86.2,
           "acoustics_score": 63.8,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 66.2,
           "keyboard_and_trackpad_score": 85.0,
-          "real_battery_and_reliability_score": 57.4
+          "real_battery_and_reliability_score": 59.6
         },
         "pros_en": [
           "Vapor-chamber style Coolfront 5th-gen cooling system helps the Core Ultra 7 255HX and RTX 5070 sustain performance",
@@ -34673,14 +34673,14 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 76.55,
+        "community_nlp_score": 77.0,
         "evidence_count": 22,
         "aspect_scores": {
           "thermals_score": 66.2,
           "acoustics_score": 53.8,
           "build_and_hinges_score": 89.0,
           "keyboard_and_trackpad_score": 83.8,
-          "real_battery_and_reliability_score": 92.0
+          "real_battery_and_reliability_score": 95.0
         },
         "pros_en": [
           "Bright, colorful 13.3in 16:10 OLED panel at 2880x1800 with HDR up to 500 nits",
@@ -35102,12 +35102,12 @@
         ]
       },
       "nlp_review_profile": {
-        "community_nlp_score": 83.0,
+        "community_nlp_score": 76.7,
         "evidence_count": 22,
         "aspect_scores": {
           "thermals_score": 78.8,
           "acoustics_score": 71.2,
-          "build_and_hinges_score": 89.0,
+          "build_and_hinges_score": 63.8,
           "keyboard_and_trackpad_score": 81.2,
           "real_battery_and_reliability_score": 95.0
         },
