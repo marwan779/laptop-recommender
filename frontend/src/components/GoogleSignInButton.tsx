@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 interface GoogleCredentialResponse {
   credential?: string
@@ -38,32 +38,68 @@ interface GoogleSignInButtonProps {
   lang: 'ar' | 'en'
   disabled?: boolean
   onCredential: (idToken: string) => void
+  onReadyChange?: (ready: boolean) => void
 }
 
 export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   lang,
   disabled = false,
   onCredential,
+  onReadyChange,
 }) => {
   const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim()
   const wrapperRef = useRef<HTMLDivElement | null>(null)
   const buttonContainerRef = useRef<HTMLDivElement | null>(null)
   const onCredentialRef = useRef(onCredential)
-  onCredentialRef.current = onCredential
-  const lastWidthRef = useRef<number>(0)
+  const onReadyRef = useRef(onReadyChange)
+  const lastKeyRef = useRef<string>('')
+  const [rendered, setRendered] = useState(false)
+  const [isDark, setIsDark] = useState(
+    () => document.documentElement.getAttribute('data-theme') === 'dark',
+  )
 
   useEffect(() => {
-    if (!clientId || !buttonContainerRef.current) return
+    onCredentialRef.current = onCredential
+  }, [onCredential])
+
+  useEffect(() => {
+    onReadyRef.current = onReadyChange
+  }, [onReadyChange])
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setIsDark(document.documentElement.getAttribute('data-theme') === 'dark')
+    })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!clientId || !buttonContainerRef.current) {
+      onReadyRef.current?.(false)
+      return
+    }
 
     let cancelled = false
+    let resizeTimer: number | null = null
 
     const renderGoogleButton = () => {
       if (cancelled || !buttonContainerRef.current || !window.google?.accounts?.id) return
-      const targetWidth = Math.min(Math.max(Math.round(wrapperRef.current?.offsetWidth ?? 360), 240), 400)
-      if (lastWidthRef.current === targetWidth && buttonContainerRef.current.childElementCount > 0) {
+      const measured = Math.round(wrapperRef.current?.offsetWidth ?? 0)
+      if (measured <= 0) return
+
+      const targetWidth = Math.min(Math.max(measured, 220), 400)
+      const gsiTheme = isDark ? 'filled_black' : 'outline'
+      const renderKey = `${targetWidth}:${gsiTheme}:${lang}`
+      if (lastKeyRef.current === renderKey && buttonContainerRef.current.childElementCount > 0) {
+        setRendered(true)
+        onReadyRef.current?.(true)
         return
       }
-      lastWidthRef.current = targetWidth
+      lastKeyRef.current = renderKey
       buttonContainerRef.current.innerHTML = ''
       window.google.accounts.id.initialize({
         client_id: clientId,
@@ -74,16 +110,19 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
         },
       })
       window.google.accounts.id.renderButton(buttonContainerRef.current, {
-        theme: 'filled_black',
+        theme: gsiTheme,
         size: 'large',
         shape: 'rectangular',
         text: 'continue_with',
         width: targetWidth,
         locale: lang,
       })
+      const hasChild = buttonContainerRef.current.childElementCount > 0
+      setRendered(hasChild)
+      onReadyRef.current?.(hasChild)
     }
 
-    lastWidthRef.current = 0
+    lastKeyRef.current = ''
     if (window.google?.accounts?.id) {
       renderGoogleButton()
     }
@@ -103,7 +142,10 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
 
     const resizeObserver =
       typeof ResizeObserver !== 'undefined' && wrapperRef.current
-        ? new ResizeObserver(() => renderGoogleButton())
+        ? new ResizeObserver(() => {
+            if (resizeTimer != null) window.clearTimeout(resizeTimer)
+            resizeTimer = window.setTimeout(() => renderGoogleButton(), 200)
+          })
         : null
     if (resizeObserver && wrapperRef.current) {
       resizeObserver.observe(wrapperRef.current)
@@ -111,22 +153,23 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
 
     return () => {
       cancelled = true
+      if (resizeTimer != null) window.clearTimeout(resizeTimer)
       script?.removeEventListener('load', handleLoad)
       resizeObserver?.disconnect()
     }
-  }, [clientId, lang])
+  }, [clientId, lang, isDark])
 
   if (!clientId) return null
 
   return (
     <div
       ref={wrapperRef}
-      style={{ colorScheme: 'light' }}
+      style={{ colorScheme: isDark ? 'dark' : 'light' }}
       className={`flex w-full justify-center overflow-hidden rounded-[8px] ${
-        disabled ? 'pointer-events-none opacity-60' : ''
-      }`}
+        rendered ? 'min-h-[40px]' : 'h-0'
+      } ${disabled ? 'pointer-events-none opacity-60' : ''}`}
     >
-      <div ref={buttonContainerRef} className="flex min-h-[40px] justify-center" />
+      <div ref={buttonContainerRef} className="flex justify-center" />
     </div>
   )
 }

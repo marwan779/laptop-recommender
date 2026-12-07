@@ -184,7 +184,7 @@ services:
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=users-service-database;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
       - Jwt__SecretKey=${USERS_JWT_SECRET:?USERS_JWT_SECRET must be set in .env (see .env.example)}
       - GoogleAuth__ClientId=${GOOGLE_CLIENT_ID:-}
-      - EmailVerification__PublicBaseUrl=${PUBLIC_BASE_URL:-https://lappick.com}
+      - EmailVerification__PublicBaseUrl=${PUBLIC_BASE_URL:-https://lappick.site}
       - RabbitMq__HostName=rabbitmq
       - RabbitMq__UserName=${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
       - RabbitMq__Password=${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
@@ -220,7 +220,7 @@ services:
       - ENVIRONMENT=${APP_ENV:-production}
       - PORT=8080
       - LOG_LEVEL=info
-      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-https://lappick.com}
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-https://lappick.site}
       - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
       - RABBITMQ_URL=amqp://${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}@rabbitmq:5672/
       - RABBITMQ_EXCHANGE_NAME=laptop_events

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import type { MetricFilterKey } from '../types/api'
 import { getScoreTier, type MetricFilterDef } from '../config/metricFilters'
+import { RangeSlider } from './RangeSlider'
 
 interface MetricSliderProps {
   def: MetricFilterDef
@@ -48,8 +49,7 @@ export const MetricSlider: React.FC<MetricSliderProps> = ({
   const desc = isAr ? def.descAr : def.descEn
   const inputId = `metric-slider-${def.key}`
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const next = Number(event.target.value)
+  const handleRangeChange = (next: number) => {
     onChange(next > 0 ? next : null)
   }
 
@@ -82,7 +82,7 @@ export const MetricSlider: React.FC<MetricSliderProps> = ({
         <div className="flex items-center gap-1 shrink-0">
           {current > 0 ? (
             <span className={`font-mono text-[12px] font-semibold num ${scoreTone}`}>
-              {current}+
+              <bdi dir="ltr">{current}+</bdi>
             </span>
           ) : (
             <span className="any-chip">{isAr ? 'الكل' : 'Any'}</span>
@@ -93,27 +93,26 @@ export const MetricSlider: React.FC<MetricSliderProps> = ({
               onClick={() => onChange(null)}
               aria-label={isAr ? `إعادة ضبط ${label}` : `Reset ${label}`}
               title={isAr ? 'إعادة ضبط' : 'Reset'}
-              className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors"
+              className="w-8 h-8 -my-1.5 inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--bg-raised)] transition-colors"
             >
-              <X className="w-3 h-3" strokeWidth={2} />
+              <X className="w-3.5 h-3.5" strokeWidth={2} />
             </button>
           )}
         </div>
       </div>
 
-      {/* Row 2: range slider */}
-      <input
+      {/* Row 2: range slider (touch-safe thumb drag on mobile) */}
+      <RangeSlider
         id={inputId}
-        type="range"
         min={0}
         max={100}
         step={1}
         value={current}
-        onChange={handleChange}
-        aria-label={label}
-        aria-valuetext={current > 0 ? `${current}+ ${tier.label}` : tier.label}
+        onChange={handleRangeChange}
+        ariaLabel={label}
+        ariaValueText={current > 0 ? `${current}+ ${tier.label}` : tier.label}
         className="tile-range"
-        style={{ ['--fill' as string]: `${current}%` }}
+        fill={`${current}%`}
       />
 
       {/* Row 3: scale markers */}

@@ -8,7 +8,7 @@ import (
 )
 
 func TestTemplateRenderer_RendersAllSevenTemplatesAndEscapesXSS(t *testing.T) {
-	r := NewTemplateRenderer("https://lappick.com")
+	r := NewTemplateRenderer("https://lappick.site")
 
 	cases := []struct {
 		id              string
@@ -19,7 +19,7 @@ func TestTemplateRenderer_RendersAllSevenTemplatesAndEscapesXSS(t *testing.T) {
 	}{
 		{
 			id:              TemplateEmailVerification,
-			data:            `{"recipient_name":"<script>alert(1)</script>","preferred_language":"en","verification_url":"https://lappick.com/verify-email?token=abc","expires_in_minutes":30}`,
+			data:            `{"recipient_name":"<script>alert(1)</script>","preferred_language":"en","verification_url":"https://lappick.site/verify-email?token=abc","expires_in_minutes":30}`,
 			expectInSubject: "Verify your email address",
 			expectInHTML:    "&lt;script&gt;alert(1)&lt;/script&gt;",
 			forbidInHTML:    "<script>alert(1)</script>",

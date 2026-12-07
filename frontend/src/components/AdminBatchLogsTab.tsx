@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { fetchScrapingBatchLogs, submitBatchReview } from '../services/scrapingApi'
+import { formatDateTime, formatNumber } from '../utils/formatters'
 import type { BatchReviewDecision, ScrapingBatchLog } from '../types/scraping'
 
 interface AdminBatchLogsTabProps {
@@ -17,22 +18,27 @@ interface AdminBatchLogsTabProps {
   isActive: boolean
 }
 
-const STATUS_FILTERS = [
-  'ALL',
-  'AWAITING_REVIEW',
-  'INGESTING',
-  'NO_LAPTOPS',
-  'SUCCESS',
-  'REJECTED',
-  'FAILED',
-] as const
+const STATUS_FILTERS: Array<{ key: string; ar: string; en: string }> = [
+  { key: 'ALL', ar: 'الكل', en: 'ALL' },
+  { key: 'AWAITING_REVIEW', ar: 'بانتظار المراجعة', en: 'AWAITING_REVIEW' },
+  { key: 'INGESTING', ar: 'قيد الدمج', en: 'INGESTING' },
+  { key: 'NO_LAPTOPS', ar: 'بدون أجهزة', en: 'NO_LAPTOPS' },
+  { key: 'SUCCESS', ar: 'ناجحة', en: 'SUCCESS' },
+  { key: 'REJECTED', ar: 'مرفوضة', en: 'REJECTED' },
+  { key: 'FAILED', ar: 'فاشلة', en: 'FAILED' },
+]
+
+function translateBatchStatus(status: string, isAr: boolean): string {
+  if (!isAr) return status
+  return STATUS_FILTERS.find((f) => f.key === status)?.ar ?? status
+}
 
 function getStatusBadgeClass(status: string): string {
   switch (status) {
     case 'AWAITING_REVIEW':
       return 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
     case 'INGESTING':
-      return 'border-[var(--indigo)] bg-[var(--indigo-dim)] text-[var(--indigo)]'
+      return 'border-[var(--cyan)] bg-[var(--cyan-dim)] text-[var(--cyan)]'
     case 'NO_LAPTOPS':
       return 'border-[var(--cyan)] bg-[var(--cyan-dim)] text-[var(--cyan)]'
     case 'SUCCESS':
@@ -46,20 +52,6 @@ function getStatusBadgeClass(status: string): string {
   }
 }
 
-function formatTimestamp(iso: string | null): string {
-  if (!iso) return '—'
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleString('en-GB', {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
-}
-
 export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isActive }) => {
   const isAr = lang === 'ar'
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
@@ -69,6 +61,10 @@ export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isAc
   const [notesDraft, setNotesDraft] = useState<Record<string, string>>({})
   const [cardErrors, setCardErrors] = useState<Record<string, string>>({})
   const [submittingId, setSubmittingId] = useState<string | null>(null)
+  const [confirmDecision, setConfirmDecision] = useState<{
+    batchId: string
+    decision: BatchReviewDecision
+  } | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const loadBatches = useCallback(
@@ -105,7 +101,21 @@ export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isAc
     return () => window.clearInterval(timer)
   }, [isActive, hasIngesting, loadBatches])
 
+  useEffect(() => {
+    if (!confirmDecision) return
+    const timer = window.setTimeout(() => setConfirmDecision(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [confirmDecision])
+
   const handleDecision = async (batchId: string, decision: BatchReviewDecision) => {
+    if (
+      confirmDecision?.batchId !== batchId ||
+      confirmDecision.decision !== decision
+    ) {
+      setConfirmDecision({ batchId, decision })
+      return
+    }
+    setConfirmDecision(null)
     setSubmittingId(batchId)
     setCardErrors((prev) => {
       const next = { ...prev }
@@ -137,20 +147,20 @@ export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isAc
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
-          {STATUS_FILTERS.map((s) => (
+          {STATUS_FILTERS.map((f) => (
             <button
-              key={s}
+              key={f.key}
               type="button"
-              onClick={() => setStatusFilter(s)}
-              className={`rounded-[7px] border px-2.5 py-1 text-[11px] font-mono font-semibold transition-colors ${
-                statusFilter === s
+              onClick={() => setStatusFilter(f.key)}
+              className={`min-h-[36px] rounded-[7px] border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+                statusFilter === f.key
                   ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
               }`}
             >
-              {s}
+              {isAr ? f.ar : f.en}
             </button>
           ))}
         </div>
@@ -159,7 +169,7 @@ export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isAc
           type="button"
           onClick={() => void loadBatches()}
           disabled={loading}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
+          className="min-h-[40px] self-start inline-flex shrink-0 items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] px-3 py-1.5 text-[12px] font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
           aria-label={isAr ? 'تحديث' : 'Refresh'}
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -168,7 +178,7 @@ export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isAc
       </div>
 
       {error && (
-        <div className="rounded-[8px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12.5px] text-[var(--danger)]">
+        <div className="rounded-[8px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12.5px] text-[var(--danger)] break-words [overflow-wrap:anywhere]">
           {error}
         </div>
       )}
@@ -191,104 +201,139 @@ export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isAc
           const isAwaiting = b.status === 'AWAITING_REVIEW'
           const isLocked = isAwaiting && !b.can_review
           const isBusy = submittingId === b.id
+          const confirmingApprove =
+            confirmDecision?.batchId === b.id && confirmDecision.decision === 'REVIEWED'
+          const confirmingReject =
+            confirmDecision?.batchId === b.id && confirmDecision.decision === 'REJECTED'
 
           return (
             <div
               key={b.id}
-              className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-4 space-y-3"
+              className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-3.5 sm:p-4 space-y-3 min-w-0"
             >
               {/* Header: Status + Metadata + Timestamp */}
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap min-w-0">
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] font-mono font-semibold ${getStatusBadgeClass(b.status)}`}
+                    className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-semibold ${getStatusBadgeClass(b.status)}`}
                   >
                     {b.status === 'INGESTING' && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--indigo)] animate-pulse" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--cyan)] animate-pulse" />
                     )}
-                    {b.status}
+                    {translateBatchStatus(b.status, isAr)}
                   </span>
                   <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                    {b.store_key} · {b.trigger_type}
+                    <bdi dir="ltr">
+                      {b.store_key} · {b.trigger_type}
+                    </bdi>
                   </span>
                 </div>
                 <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
-                  {formatTimestamp(b.started_at)}
+                  <bdi dir="ltr">
+                    {b.started_at
+                      ? formatDateTime(b.started_at, lang, {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          hour12: false,
+                        })
+                      : '—'}
+                  </bdi>
                 </span>
               </div>
 
               {/* Ticket ID + Metrics Strip */}
               <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-secondary)]">
-                <span className="truncate">#{b.id}</span>
+                <span className="truncate min-w-0">
+                  <bdi dir="ltr">#{b.id}</bdi>
+                </span>
                 {b.duration_seconds != null && (
                   <span className="shrink-0 tabular-nums text-[var(--text-muted)]">
-                    {b.duration_seconds.toFixed(1)}s
+                    <bdi dir="ltr">{b.duration_seconds.toFixed(1)}s</bdi>
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)] p-2 text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)] p-2.5 text-center">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  <div
+                    className={`text-[10.5px] text-[var(--text-muted)] ${
+                      isAr ? 'tracking-normal' : 'uppercase tracking-wider'
+                    }`}
+                  >
                     {isAr ? 'مُجمّع' : 'Scraped'}
                   </div>
                   <div className="font-mono text-[13px] font-semibold tabular-nums text-[var(--text-primary)]">
-                    {b.items_scraped}
+                    {formatNumber(b.items_scraped, lang)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  <div
+                    className={`text-[10.5px] text-[var(--text-muted)] ${
+                      isAr ? 'tracking-normal' : 'uppercase tracking-wider'
+                    }`}
+                  >
                     {isAr ? 'جديد' : 'Added'}
                   </div>
                   <div className="font-mono text-[13px] font-semibold tabular-nums text-[var(--success)]">
-                    {b.new_laptops_added}
+                    {formatNumber(b.new_laptops_added, lang)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  <div
+                    className={`text-[10.5px] text-[var(--text-muted)] ${
+                      isAr ? 'tracking-normal' : 'uppercase tracking-wider'
+                    }`}
+                  >
                     {isAr ? 'مُحدّث' : 'Updated'}
                   </div>
                   <div className="font-mono text-[13px] font-semibold tabular-nums text-[var(--cyan)]">
-                    {b.offers_updated}
+                    {formatNumber(b.offers_updated, lang)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  <div
+                    className={`text-[10.5px] text-[var(--text-muted)] ${
+                      isAr ? 'tracking-normal' : 'uppercase tracking-wider'
+                    }`}
+                  >
                     {isAr ? 'متخطى' : 'Skipped'}
                   </div>
                   <div className="font-mono text-[13px] font-semibold tabular-nums text-[var(--text-secondary)]">
-                    {b.items_skipped}
+                    {formatNumber(b.items_skipped, lang)}
                   </div>
                 </div>
               </div>
 
               {/* Staged S3 File Box */}
               {s3Uri && (
-                <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-secondary)]">
-                      <FileJson2 className="h-3.5 w-3.5 text-[var(--cyan)]" />
+                <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 space-y-1.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                      <FileJson2 className="h-3.5 w-3.5 text-[var(--cyan)] shrink-0" />
                       {isAr ? 'ملف الكتالوج في S3' : 'Staged S3 Catalog File'}
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleCopyS3Uri(b.id, s3Uri)}
-                      className="inline-flex items-center gap-1 text-[10.5px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      className="inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-md text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
                     >
                       {copiedId === b.id ? (
                         <>
-                          <Check className="h-3 w-3 text-[var(--success)]" />
+                          <Check className="h-3.5 w-3.5 text-[var(--success)]" />
                           <span>{isAr ? 'تم النسخ' : 'Copied'}</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="h-3 w-3" />
+                          <Copy className="h-3.5 w-3.5" />
                           <span>{isAr ? 'نسخ المسار' : 'Copy URI'}</span>
                         </>
                       )}
                     </button>
                   </div>
-                  <div className="break-all font-mono text-[11px] text-[var(--text-muted)]">
+                  <div dir="ltr" className="break-all [overflow-wrap:anywhere] font-mono text-[11px] text-[var(--text-muted)] text-start">
                     {s3Uri}
                   </div>
                   {b.file_url && (
@@ -296,9 +341,9 @@ export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isAc
                       href={b.file_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--cyan)] hover:underline"
+                      className="inline-flex items-center gap-1.5 min-h-[36px] text-[12px] font-semibold text-[var(--gold-bright)] hover:underline"
                     >
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                       <span>
                         {isAr ? 'فتح / تحميل ملف JSON من S3' : 'Open / Download Staged S3 JSON'}
                       </span>
@@ -307,24 +352,26 @@ export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isAc
                 </div>
               )}
 
-              {/* Error Banner (e.g., reverted after failed ingestion) */}
+              {/* Error Banner (safe wrapping prevents S3 path overflow) */}
               {b.error_message && (
-                <div className="rounded-[7px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12px] text-[var(--danger)]">
+                <div className="rounded-[7px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12px] text-[var(--danger)] break-words [overflow-wrap:anywhere] min-w-0">
                   <span className="font-semibold">{isAr ? 'خطأ: ' : 'Error: '}</span>
-                  {b.error_message}
+                  <bdi dir="ltr" className="font-mono break-all [overflow-wrap:anywhere]">
+                    {b.error_message}
+                  </bdi>
                 </div>
               )}
 
               {/* Card-level review error */}
               {cardErrors[b.id] && (
-                <div className="rounded-[7px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12px] text-[var(--danger)]">
+                <div className="rounded-[7px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12px] text-[var(--danger)] break-words [overflow-wrap:anywhere] min-w-0">
                   {cardErrors[b.id]}
                 </div>
               )}
 
               {/* NO_LAPTOPS Info */}
               {b.status === 'NO_LAPTOPS' && (
-                <div className="rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-1.5 text-[11.5px] text-[var(--cyan)]">
+                <div className="rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-[12px] text-[var(--text-secondary)]">
                   {isAr
                     ? 'لم يتم العثور على أجهزة لابتوب جديدة — لا يلزم أي إجراء إداري.'
                     : '0 laptops scraped — no admin review or action required.'}
@@ -333,7 +380,7 @@ export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isAc
 
               {/* FIFO Lock Notice */}
               {isLocked && (
-                <div className="flex items-center gap-2 rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-input)] px-3 py-2 text-[11.5px] text-[var(--text-secondary)]">
+                <div className="flex items-center gap-2 rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-input)] px-3 py-2 text-[12px] text-[var(--text-secondary)]">
                   <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--gold)]" />
                   <span>
                     {isAr
@@ -358,34 +405,46 @@ export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isAc
                         ? 'ملاحظات المراجعة (اختياري)...'
                         : 'Optional review / audit notes...'
                     }
-                    className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--cyan)] focus:outline-none disabled:opacity-50"
+                    className="w-full min-h-[42px] rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-[16px] sm:text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--gold)] focus:outline-none disabled:opacity-50"
                   />
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <button
                       type="button"
                       disabled={isLocked || isBusy}
                       onClick={() => void handleDecision(b.id, 'REVIEWED')}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[7px] bg-[var(--gold-cta)] px-3 py-1.5 text-[12px] font-semibold text-[var(--text-inverse)] transition-colors hover:bg-[var(--gold-cta-hover)] disabled:opacity-45"
+                      className="min-h-[42px] inline-flex flex-1 items-center justify-center gap-1.5 rounded-[7px] bg-[var(--gold-cta)] px-3 py-2 text-[12px] font-semibold text-[var(--text-inverse)] transition-colors hover:bg-[var(--gold-cta-hover)] disabled:opacity-45"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                       <span>
                         {isBusy
                           ? isAr
                             ? 'جاري الإرسال...'
                             : 'Submitting...'
+                          : confirmingApprove
+                          ? isAr
+                            ? 'تأكيد الموافقة والدمج؟'
+                            : 'Confirm Ingest?'
                           : isAr
-                            ? 'تمت المراجعة والدمج (REVIEWED)'
-                            : 'Mark Reviewed & Ingest'}
+                          ? 'موافقة ودمج'
+                          : 'Mark Reviewed & Ingest'}
                       </span>
                     </button>
                     <button
                       type="button"
                       disabled={isLocked || isBusy}
                       onClick={() => void handleDecision(b.id, 'REJECTED')}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-[7px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-1.5 text-[12px] font-semibold text-[var(--danger)] transition-colors hover:opacity-90 disabled:opacity-45"
+                      className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-[7px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3.5 py-2 text-[12px] font-semibold text-[var(--danger)] transition-colors hover:opacity-90 disabled:opacity-45"
                     >
-                      <XCircle className="h-3.5 w-3.5" />
-                      <span>{isAr ? 'رفض' : 'Reject'}</span>
+                      <XCircle className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {confirmingReject
+                          ? isAr
+                            ? 'تأكيد الرفض؟'
+                            : 'Confirm Reject?'
+                          : isAr
+                          ? 'رفض'
+                          : 'Reject'}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -397,10 +456,26 @@ export const AdminBatchLogsTab: React.FC<AdminBatchLogsTabProps> = ({ lang, isAc
                   <div>
                     {isAr ? 'راجعه: ' : 'Reviewed by '}
                     <span className="font-mono text-[var(--text-secondary)]">{b.reviewed_by}</span>
-                    {b.reviewed_at ? ` · ${formatTimestamp(b.reviewed_at)}` : ''}
+                    {b.reviewed_at ? (
+                      <>
+                        {' · '}
+                        <bdi dir="ltr">
+                          {formatDateTime(b.reviewed_at, lang, {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: false,
+                          })}
+                        </bdi>
+                      </>
+                    ) : (
+                      ''
+                    )}
                   </div>
                   {b.review_notes && (
-                    <div className="italic text-[var(--text-secondary)]">“{b.review_notes}”</div>
+                    <div dir="auto" className="italic text-[var(--text-secondary)]">“{b.review_notes}”</div>
                   )}
                 </div>
               )}

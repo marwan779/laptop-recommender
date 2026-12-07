@@ -45,7 +45,7 @@ func BuildFromTemplate(templateID string, raw json.RawMessage) (Message, error) 
 func BuildGeneric(title, message, severity string, fields map[string]string) Message {
 	headerText := strings.TrimSpace(title)
 	if headerText == "" {
-		headerText = "Lappick Notification"
+		headerText = "laPick Notification"
 	}
 	if sev := strings.ToUpper(strings.TrimSpace(severity)); sev != "" {
 		headerText = fmt.Sprintf("[%s] %s", sev, headerText)

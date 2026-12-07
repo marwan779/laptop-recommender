@@ -21,8 +21,10 @@ import {
   toMetricQuery,
 } from '../config/metricFilters'
 import { MetricSlider } from './MetricSlider'
+import { ProductThumbnail } from './ProductThumbnail'
 import { WishlistButton } from './WishlistButton'
-import { formatCardTitle } from '../utils/laptopSummary'
+import { formatCardTitle, formatShortLaptopName } from '../utils/laptopSummary'
+import { formatEgp, formatNumber } from '../utils/formatters'
 import { getAvailabilityState, isValidDisplayPrice } from '../utils/availability'
 
 interface CatalogBrowserProps {
@@ -159,11 +161,11 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={
                 isAr
-                  ? 'ابحث بالموديل، الاسم، كود MPN، كارت الشاشة أو المعالج (مثال: LOQ 15, RTX 4060, FX607)...'
-                  : 'Search by model, title, MPN, SKU, GPU, or CPU (e.g. LOQ 15, RTX 4060, FX607)...'
+                  ? 'ابحث بالموديل أو كارت الشاشة (مثال: LOQ 15, RTX 4060)...'
+                  : 'Search model, GPU, CPU, or MPN (e.g. LOQ 15, RTX 4060)...'
               }
               aria-label={isAr ? 'بحث في الكتالوج' : 'Search catalog'}
-              className="field field-with-icon pe-10"
+              className="field field-with-icon pe-11"
             />
             <Search className="w-4 h-4 field-icon" strokeWidth={1.8} />
             {searchTerm && (
@@ -171,7 +173,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                 type="button"
                 onClick={() => setSearchTerm('')}
                 aria-label={isAr ? 'مسح البحث' : 'Clear search'}
-                className="absolute end-3 top-1/2 -translate-y-1/2 p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                className="absolute end-1.5 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-raised)] transition-colors"
               >
                 <X className="w-4 h-4" strokeWidth={2} />
               </button>
@@ -218,10 +220,10 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                 setBrand(b)
                 resetPagination()
               }}
-              className={`brand-chip transition-colors ${
+              className={`brand-chip min-h-[40px] px-3 transition-colors ${
                 brand === b
-                  ? '!text-[var(--gold-bright)] !border-[rgba(233,185,73,0.45)] !bg-[var(--gold-dim)]'
-                  : 'hover:!border-[var(--border-strong)] hover:!text-[var(--text-primary)]'
+                  ? 'text-[var(--gold-bright)] border-[var(--gold)] bg-[var(--gold-dim)]'
+                  : 'hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
               }`}
             >
               {b === 'All' && isAr ? 'الكل' : b}
@@ -340,28 +342,29 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
             const availability = getAvailabilityState(item.in_stock, item.min_price_egp)
             const isAvailable = availability === 'in_stock'
             const hasValidPrice = isValidDisplayPrice(item.min_price_egp)
+            const displayTitle =
+              formatCardTitle(item.brand, item.laptop_family, item.laptop_model) || item.title
 
             return (
-              <div
+              <article
                 key={item.id}
-                onClick={() => onSelectLaptop && onSelectLaptop(item)}
-                className={`catalog-card ${!isAvailable ? 'opacity-85' : ''}`}
+                className={`catalog-card relative focus-within:border-[var(--gold)] ${
+                  !isAvailable ? 'opacity-85' : ''
+                }`}
               >
                 <div className="space-y-3 min-w-0">
                   <div className={`studio-well ${!isAvailable ? 'opacity-75' : ''}`}>
-                    <img
+                    <ProductThumbnail
                       src={item.thumbnail_url}
-                      alt={item.title}
-                      loading="lazy"
-                      onError={(e) => {
-                        ;(e.target as HTMLElement).style.display = 'none'
-                      }}
+                      alt={displayTitle}
+                      brand={item.brand}
+                      className="w-full h-full object-contain"
                     />
                   </div>
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                      <span className="brand-chip !text-[12px] !py-0.5">{item.brand}</span>
+                      <span className="brand-chip text-[11px] py-0.5">{item.brand}</span>
                       {availability === 'out_of_stock' && (
                         <span className="inline-flex items-center rounded-md border border-[var(--danger)] bg-[var(--danger-dim)] px-2 py-0.5 text-[12px] font-semibold text-[var(--danger)]">
                           {isAr ? 'غير متوفر' : 'Out of stock'}
@@ -374,16 +377,26 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                       )}
                     </div>
                     <h4 dir="auto" className="cc-title">
-                      {formatCardTitle(item.brand, item.laptop_family, item.laptop_model) || item.title}
+                      <button
+                        type="button"
+                        onClick={() => onSelectLaptop && onSelectLaptop(item)}
+                        className="text-start w-full after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+                      >
+                        {displayTitle}
+                      </button>
                     </h4>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1.5 min-w-0">
                     {item.cpu_model && (
-                      <span dir="ltr" className="catalog-spec-chip">{item.cpu_model}</span>
+                      <span dir="ltr" title={item.cpu_model} className="catalog-spec-chip">
+                        {item.cpu_model}
+                      </span>
                     )}
                     {item.gpu_model && (
-                      <span dir="ltr" className="catalog-spec-chip">{item.gpu_model}</span>
+                      <span dir="ltr" title={item.gpu_model} className="catalog-spec-chip">
+                        {item.gpu_model}
+                      </span>
                     )}
                     {item.ram_capacity_gb > 0 && (
                       <span className="catalog-spec-chip tabular-nums">{item.ram_capacity_gb}GB RAM</span>
@@ -409,7 +422,10 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                         const score = item.metric_scores?.[def.scoreKey]
                         if (score == null) return null
                         return (
-                          <span key={def.key} className="ai-chip !text-[10px] !py-0.5">
+                          <span
+                            key={def.key}
+                            className="inline-flex items-center rounded-md border border-[var(--cyan)]/35 bg-[var(--cyan-dim)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--cyan)] tabular-nums"
+                          >
                             {Math.round(score)}/100 {isAr ? def.labelAr : def.labelEn}
                           </span>
                         )
@@ -425,7 +441,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                     </span>
                     {isAvailable && hasValidPrice ? (
                       <span className="cc-price num">
-                        {item.min_price_egp.toLocaleString('en-US')}{' '}
+                        {formatEgp(item.min_price_egp, lang)}{' '}
                         <span className="text-[12px] font-semibold text-[var(--text-muted)]">
                           {isAr ? 'ج.م' : 'EGP'}
                         </span>
@@ -441,14 +457,14 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                     )}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="mpn-chip !text-[10px] !py-0.5">{item.cheapest_store}</span>
-                    <span className="text-[var(--text-muted)]">
+                    <span className="mpn-chip text-[10.5px] py-0.5">{item.cheapest_store}</span>
+                    <span className="text-[var(--text-muted)]" aria-hidden="true">
                       <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" strokeWidth={2} />
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-2 flex items-center gap-2">
+                <div className="relative z-10 mt-2 flex items-center gap-2">
                   {onToggleCompare && (
                     <button
                       type="button"
@@ -456,7 +472,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                         event.stopPropagation()
                         onToggleCompare({
                           id: item.canonical_id,
-                          title: `${item.brand} ${formatCardTitle(item.brand, item.laptop_family, item.laptop_model)}`,
+                          title: formatShortLaptopName(item.title, item.brand, item.laptop_family, item.laptop_model),
                           brand: item.brand,
                           thumbnail_url: item.thumbnail_url,
                           price: item.min_price_egp,
@@ -464,7 +480,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
                       }}
                       disabled={!compareIds.includes(item.canonical_id) && compareDisabled}
                       aria-pressed={compareIds.includes(item.canonical_id)}
-                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-[8px] border px-3 py-2 text-[12px] font-medium transition-colors min-h-[38px] ${
+                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-[8px] border px-3 py-2 text-[12px] font-medium transition-colors min-h-[40px] ${
                         compareIds.includes(item.canonical_id)
                           ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
                           : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -481,14 +497,14 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
 
                   <WishlistButton
                     canonicalId={item.canonical_id}
-                    titleSnapshot={formatCardTitle(item.brand, item.laptop_family, item.laptop_model)}
+                    titleSnapshot={formatShortLaptopName(item.title, item.brand, item.laptop_family, item.laptop_model)}
                     addedPriceEgp={item.min_price_egp}
                     thumbnailUrlSnapshot={item.thumbnail_url}
                     lang={lang}
                     compact
                   />
                 </div>
-              </div>
+              </article>
             )
           })}
         </div>
@@ -542,21 +558,22 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
             onClick={handlePreviousPage}
             disabled={!data?.page_info?.has_previous_page}
             aria-label={isAr ? 'الصفحة السابقة' : 'Previous page'}
-            className="btn btn-secondary btn-sm !px-2.5"
+            className="btn btn-secondary btn-sm min-h-[40px] min-w-[40px] px-2.5"
           >
-            <ChevronLeft className="w-4 h-4" strokeWidth={2} />
+            <ChevronLeft className="w-4 h-4 rtl:rotate-180" strokeWidth={2} />
           </button>
           <span className="text-[12px] text-[var(--text-muted)] font-mono num">
-            {isAr ? 'عرض' : 'Showing'} {data?.items.length ?? 0} / {data?.total ?? 0}
+            {isAr ? 'عرض' : 'Showing'} {formatNumber(data?.items.length ?? 0, lang)} /{' '}
+            {formatNumber(data?.total ?? 0, lang)}
           </span>
           <button
             type="button"
             onClick={handleNextPage}
             disabled={!data?.page_info?.has_next_page}
             aria-label={isAr ? 'الصفحة التالية' : 'Next page'}
-            className="btn btn-secondary btn-sm !px-2.5"
+            className="btn btn-secondary btn-sm min-h-[40px] min-w-[40px] px-2.5"
           >
-            <ChevronRight className="w-4 h-4" strokeWidth={2} />
+            <ChevronRight className="w-4 h-4 rtl:rotate-180" strokeWidth={2} />
           </button>
         </div>
       )}

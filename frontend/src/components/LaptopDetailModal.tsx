@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   X,
   Cpu,
@@ -43,7 +43,10 @@ import {
   getUpgradeabilityTierInfo,
   type TierInfo,
 } from '../utils/hardwareTiers'
-import { formatShortLaptopName } from '../utils/laptopSummary'
+import { formatShortLaptopName, sortOffersInStockFirst } from '../utils/laptopSummary'
+import { formatDateTime, formatEgp } from '../utils/formatters'
+import { useModalBehavior } from '../hooks/useModalBehavior'
+import { ProductThumbnail } from './ProductThumbnail'
 import { PriceHistoryChart } from './PriceHistoryChart'
 import { CommunityPointText } from './CommunityPointText'
 import { ShareButton } from './ShareButton'
@@ -60,18 +63,32 @@ interface LaptopDetailModalProps {
 
 function formatVerificationTime(isoStr: string | null | undefined, isAr: boolean): string {
   if (!isoStr) return isAr ? 'غير محدد' : 'Unverified'
-  try {
-    const d = new Date(isoStr)
-    if (isNaN(d.getTime())) return isAr ? 'غير محدد' : 'Unverified'
-    return d.toLocaleString(isAr ? 'ar-EG' : 'en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return isAr ? 'غير محدد' : 'Unverified'
-  }
+  return formatDateTime(isoStr, isAr ? 'ar' : 'en', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }) || (isAr ? 'غير محدد' : 'Unverified')
+}
+
+function sanitizeColorLabel(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const cleaned = raw
+    .replace(/^&\s*Weight\b/i, '')
+    .replace(/\bstarting\s+at\b.*$/i, '')
+    .replace(/\b\d+(?:\.\d+)?\s*kg\b/gi, '')
+    .replace(/^[\s,&-]+|[\s,&-]+$/g, '')
+    .trim()
+  if (!cleaned || cleaned.length > 26) return null
+  return cleaned
+}
+
+function deduplicateTitleBrand(title: string, brand: string): string {
+  const cleanTitle = title.trim()
+  const cleanBrand = brand.trim()
+  if (!cleanTitle || !cleanBrand) return cleanTitle
+  const escaped = cleanBrand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return cleanTitle.replace(new RegExp(`^(${escaped})\\s+\\1\\b`, 'i'), '$1')
 }
 
 function safeHttpUrl(raw: string | null | undefined): string | null {
@@ -193,7 +210,7 @@ function ReviewSourceCard({ src, href, isAr }: ReviewSourceCardProps) {
       className="group flex items-stretch gap-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-2.5 transition-colors hover:border-[var(--gold)] hover:bg-[var(--gold-dim)]"
     >
       {/* Media slot: compact 16:9 thumbnail or an identical-height icon fallback */}
-      <div className="w-[112px] aspect-video shrink-0 rounded-[6px] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-input)] relative flex items-center justify-center">
+      <div className="w-[88px] sm:w-[112px] aspect-video shrink-0 rounded-[6px] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-input)] relative flex items-center justify-center">
         {showThumbnail ? (
           <>
             <img
@@ -282,40 +299,61 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
   const { openFeedbackModal, openProsConsModal } = useUserSession()
   const [detail, setDetail] = useState<FullLaptopDetailResponse | null>(null)
   const [loading, setLoading] = useState(false)
-  const [showAllScores, setShowAllScores] = useState(false)
+  const [detailError, setDetailError] = useState(false)
+  const [showAllScores, setShowAllScores] = useState(true)
   const [expandedSourcesForId, setExpandedSourcesForId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'prices' | 'reviews' | 'specs' | 'score'>('prices')
+  const frameRef = useRef<HTMLDivElement | null>(null)
+  const bodyRef = useRef<HTMLDivElement | null>(null)
   const laptopId = laptop?.canonical_id
+
+  useModalBehavior({
+    isOpen: Boolean(laptop),
+    onClose,
+    containerRef: frameRef,
+  })
 
   useEffect(() => {
     if (!laptopId) return
+    let cancelled = false
     setLoading(true)
+    setDetailError(false)
     setDetail(null)
     fetchLaptopDetail(laptopId)
-      .then((data) => setDetail(data))
-      .catch((err) => console.error('Error fetching detail:', err))
-      .finally(() => setLoading(false))
+      .then((data) => {
+        if (!cancelled) setDetail(data)
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.error('Error fetching detail:', err)
+          setDetailError(true)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [laptopId])
 
   useEffect(() => {
     if (!laptopId) return
     setActiveTab('prices')
     setExpandedSourcesForId(null)
+    if (bodyRef.current) bodyRef.current.scrollTop = 0
   }, [laptopId])
 
   useEffect(() => {
-    if (!laptop) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [laptop, onClose])
+    if (bodyRef.current) bodyRef.current.scrollTop = 0
+  }, [activeTab])
 
   if (!laptop) return null
 
-  const title = detail?.title || laptop.title
+  const rawTitle = detail?.title || laptop.title
   const brand = detail?.brand || laptop.brand
+  const title = deduplicateTitleBrand(rawTitle, brand)
+  const colorLabel = sanitizeColorLabel(detail?.color)
   const family = detail?.laptop_family || (laptop as any).laptop_family || ''
   const mpn = detail?.mpn || (laptop as any).mpn || ''
   const effectivePrice = detail?.min_price_egp || (laptop as any).effective_price_egp || (laptop as any).min_price_egp || 0
@@ -396,54 +434,67 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
       aria-label={title}
       onClick={onClose}
     >
-      <div className="modal-frame max-h-[92vh] sm:max-h-[88vh]" onClick={(event) => event.stopPropagation()}>
-        {/* Header */}
-        <div className="modal-header">
-          <div className="min-w-0">
-            <div className="flex items-center flex-wrap gap-2 mb-1.5">
-              <span className="brand-chip">
+      <div
+        ref={frameRef}
+        tabIndex={-1}
+        className="modal-frame max-h-[100dvh] sm:max-h-[88dvh]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {/* Header — 2-row responsive structure so 360px titles stay full-width */}
+        <div className="modal-header flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2 w-full">
+            <div className="flex items-center flex-wrap gap-1.5 min-w-0">
+              <span className="brand-chip shrink-0">
                 {brand} {family ? `· ${family}` : ''}
               </span>
-              {mpn && <span className="mpn-chip">MPN: {mpn}</span>}
-              {detail?.color && <span className="mpn-chip">{detail.color}</span>}
-              {detail?.form_factor && <span className="mpn-chip">{detail.form_factor}</span>}
-            </div>
-            <h2 dir="auto" className="font-display text-[17px] sm:text-[19px] font-semibold text-[var(--text-primary)] leading-snug line-clamp-2">
-              {title}
-            </h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <WishlistButton
-              canonicalId={laptop.canonical_id}
-              titleSnapshot={formatShortLaptopName(
-                title,
-                brand,
-                family,
-                detail?.laptop_model || (laptop as any).laptop_model,
+              {mpn && <span className="mpn-chip hidden sm:inline-flex">MPN: {mpn}</span>}
+              {colorLabel && <span className="mpn-chip hidden sm:inline-flex">{colorLabel}</span>}
+              {detail?.form_factor && (
+                <span className="mpn-chip hidden md:inline-flex">{detail.form_factor}</span>
               )}
-              addedPriceEgp={effectivePrice}
-              thumbnailUrlSnapshot={detail?.thumbnail_url ?? laptop.thumbnail_url}
-              lang={lang}
-            />
-            <button
-              type="button"
-              onClick={() => openFeedbackModal({ canonicalId: laptop.canonical_id, laptopTitle: title })}
-              aria-label={isAr ? 'الإبلاغ عن خطأ' : 'Report issue'}
-              title={isAr ? 'الإبلاغ عن خطأ في السعر أو المواصفات' : 'Report wrong price or spec'}
-              className="btn btn-secondary btn-sm min-h-[38px]"
-            >
-              <Flag className="w-3.5 h-3.5" strokeWidth={1.8} />
-              <span className="hidden sm:inline">{isAr ? 'إبلاغ' : 'Report'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={isAr ? 'إغلاق' : 'Close'}
-              className="modal-close"
-            >
-              <X className="w-4.5 h-4.5" strokeWidth={1.8} />
-            </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <WishlistButton
+                canonicalId={laptop.canonical_id}
+                titleSnapshot={formatShortLaptopName(
+                  title,
+                  brand,
+                  family,
+                  detail?.laptop_model || (laptop as any).laptop_model,
+                )}
+                addedPriceEgp={effectivePrice}
+                thumbnailUrlSnapshot={detail?.thumbnail_url ?? laptop.thumbnail_url}
+                lang={lang}
+                iconOnlyOnMobile
+              />
+              <button
+                type="button"
+                onClick={() => openFeedbackModal({ canonicalId: laptop.canonical_id, laptopTitle: title })}
+                aria-label={isAr ? 'الإبلاغ عن خطأ' : 'Report issue'}
+                title={isAr ? 'الإبلاغ عن خطأ في السعر أو المواصفات' : 'Report wrong price or spec'}
+                className="btn btn-secondary btn-sm min-h-[40px] px-2.5 sm:px-3"
+              >
+                <Flag className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <span className="hidden sm:inline">{isAr ? 'إبلاغ' : 'Report'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={isAr ? 'إغلاق' : 'Close'}
+                className="modal-close"
+              >
+                <X className="w-4.5 h-4.5" strokeWidth={1.8} />
+              </button>
+            </div>
           </div>
+
+          <h2
+            dir="auto"
+            className="w-full font-display text-[16px] sm:text-[19px] font-semibold text-[var(--text-primary)] leading-snug line-clamp-2"
+          >
+            {title}
+          </h2>
         </div>
 
         {/* Workbench tabs */}
@@ -464,29 +515,36 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
               aria-label={isAr ? tabDef.ar : tabDef.en}
               title={isAr ? tabDef.ar : tabDef.en}
               onClick={() => setActiveTab(tabDef.key)}
-              className="modal-tab"
+              className="modal-tab max-sm:flex-1 max-sm:px-2"
             >
-              {isAr ? tabDef.shortAr : tabDef.shortEn}
+              <span className="sm:hidden">{isAr ? tabDef.shortAr : tabDef.shortEn}</span>
+              <span className="hidden sm:inline">{isAr ? tabDef.ar : tabDef.en}</span>
             </button>
           ))}
         </div>
 
         {/* Scrollable content */}
-        <div className="modal-body">
+        <div className="modal-body" ref={bodyRef}>
+          {(mpn || colorLabel || detail?.form_factor) && (
+            <div className="flex sm:hidden items-center flex-wrap gap-1.5">
+              {mpn && <span className="mpn-chip">MPN: {mpn}</span>}
+              {colorLabel && <span className="mpn-chip">{colorLabel}</span>}
+              {detail?.form_factor && <span className="mpn-chip">{detail.form_factor}</span>}
+            </div>
+          )}
+
           {activeTab === 'prices' && (
             <>
           {/* Top grid: studio well & pricing comparison */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-5">
-            <div className="sm:col-span-5 studio-well w-full">
-              {(detail?.thumbnail_url || laptop.thumbnail_url) && (
-                <img
-                  src={detail?.thumbnail_url || laptop.thumbnail_url}
-                  alt={title}
-                  onError={(e) => {
-                    ;(e.target as HTMLElement).style.display = 'none'
-                  }}
-                />
-              )}
+            <div className="sm:col-span-5 studio-well w-full max-h-[180px] sm:max-h-none">
+              <ProductThumbnail
+                src={detail?.thumbnail_url || laptop.thumbnail_url}
+                alt={title}
+                brand={brand}
+                loading="eager"
+                className="w-full h-full object-contain"
+              />
             </div>
 
             <div className="sm:col-span-7 flex flex-col justify-between gap-4 min-w-0">
@@ -504,7 +562,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                   {isAvailable && isValidDisplayPrice(effectivePrice) ? (
                     <>
                       <span className="font-display font-bold text-[28px] leading-tight text-[var(--gold-bright)] num">
-                        {effectivePrice.toLocaleString('en-US')}
+                        {formatEgp(effectivePrice, lang)}
                       </span>
                       <span className="text-[13px] font-semibold text-[var(--text-muted)]">
                         {isAr ? 'ج.م' : 'EGP'}
@@ -559,10 +617,10 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                   )}
 
                   {isAvailable && priceSpread > 0 && (
-                    <span className="ai-chip !mt-2.5">
+                    <span className="inline-flex items-center rounded-full border border-[var(--success)] bg-[var(--success-dim)] px-2.5 py-1 text-[12px] font-semibold text-[var(--success)] mt-2.5 tabular-nums">
                       {isAr
-                        ? `وفر ${priceSpread.toLocaleString('en-US')} ج.م مقارنة بأعلى متجر`
-                        : `Save ${priceSpread.toLocaleString('en-US')} EGP vs highest store`}
+                        ? `وفر ${formatEgp(priceSpread, lang)} ج.م مقارنة بأعلى متجر`
+                        : `Save ${formatEgp(priceSpread, lang)} EGP vs highest store`}
                     </span>
                   )}
                 </div>
@@ -576,58 +634,95 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                     {isAr ? 'مقارنة الأسعار بين المتاجر المصرية' : 'Egyptian Retailers Price Comparison'}
                   </span>
                 </span>
-                <div className="space-y-2 max-h-40 overflow-y-auto pe-1">
+                <div className="space-y-2">
                   {detail?.offers && detail.offers.length > 0 ? (
-                    detail.offers.map((off, idx) => {
-                      const offerAvail = isOfferAvailable(off)
-                      const offerComingSoon = isPlaceholderPrice(off.price_egp)
-                      return (
-                        <div
-                          key={idx}
-                          className={`retail-row !mt-0 ${
-                            !offerAvail ? 'opacity-70' : ''
-                          }`}
-                        >
-                          <span className="rname">{off.store_name}</span>
-                          {offerAvail && off.is_cheapest && (
-                            <span className="best-chip">{isAr ? 'الأرخص' : 'Best Price'}</span>
-                          )}
-                          {!offerAvail && (
+                    (() => {
+                      const sortedOffers = sortOffersInStockFirst(detail.offers)
+                      const minAvailPrice = Math.min(
+                        ...sortedOffers
+                          .filter((o) => isOfferAvailable(o))
+                          .map((o) => o.price_egp),
+                      )
+                      const hasCheaperOos = sortedOffers.some(
+                        (o) =>
+                          !isOfferAvailable(o) &&
+                          isValidDisplayPrice(o.price_egp) &&
+                          o.price_egp < minAvailPrice,
+                      )
+                      return sortedOffers.map((off, idx) => {
+                        const offerAvail = isOfferAvailable(off)
+                        const offerComingSoon = isPlaceholderPrice(off.price_egp)
+                        return (
+                          <div
+                            key={idx}
+                            className={`retail-row mt-0 ${
+                              !offerAvail ? 'opacity-70' : ''
+                            }`}
+                          >
+                            <span className="rname">{off.store_name}</span>
+                            {offerAvail && off.is_cheapest && (
+                              <span className="best-chip">
+                                {hasCheaperOos
+                                  ? isAr
+                                    ? 'الأرخص المتوفر'
+                                    : 'Best Available'
+                                  : isAr
+                                  ? 'الأرخص'
+                                  : 'Best Price'}
+                              </span>
+                            )}
+                            {!offerAvail && (
+                              <span
+                                className={`brand-chip ${
+                                  offerComingSoon
+                                    ? 'text-[var(--warning)] border-[var(--warning)]'
+                                    : 'text-[var(--danger)] border-[var(--danger)]'
+                                }`}
+                              >
+                                {offerComingSoon ? (isAr ? 'قريباً' : 'Coming soon') : isAr ? 'غير متوفر' : 'Out of stock'}
+                              </span>
+                            )}
                             <span
-                              className={`brand-chip ${
-                                offerComingSoon
-                                  ? '!text-[var(--warning)] !border-[rgba(245,158,11,0.4)]'
-                                  : '!text-[var(--danger)] !border-[rgba(248,113,113,0.4)]'
+                              className={`rprice num ${
+                                !offerAvail && isValidDisplayPrice(off.price_egp)
+                                  ? 'line-through !text-[var(--text-muted)]'
+                                  : ''
                               }`}
                             >
-                              {offerComingSoon ? (isAr ? 'قريباً' : 'Coming soon') : isAr ? 'غير متاح' : 'Out of stock'}
+                              {isValidDisplayPrice(off.price_egp)
+                                ? `${formatEgp(off.price_egp, lang)} `
+                                : isAr
+                                ? 'غير محدد'
+                                : 'N/A'}
+                              {isValidDisplayPrice(off.price_egp) && <small>{isAr ? 'ج.م' : 'EGP'}</small>}
                             </span>
-                          )}
-                          <span className="rprice num">
-                            {isValidDisplayPrice(off.price_egp)
-                              ? `${off.price_egp.toLocaleString('en-US')} `
-                              : isAr
-                              ? 'غير محدد'
-                              : 'N/A'}
-                            {isValidDisplayPrice(off.price_egp) && <small>EGP</small>}
-                          </span>
-                          {safeExternalUrl(off.product_url) && (
-                            <a
-                              href={safeExternalUrl(off.product_url)!}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={off.store_name}
-                              className="text-[var(--text-muted)] hover:text-[var(--gold-bright)] transition-colors p-1"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.8} />
-                            </a>
-                          )}
-                        </div>
-                      )
-                    })
+                            {safeExternalUrl(off.product_url) && (
+                              <a
+                                href={safeExternalUrl(off.product_url)!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={off.store_name}
+                                className="w-10 h-10 -my-1.5 inline-flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--gold-bright)] hover:bg-[var(--bg-overlay)] transition-colors"
+                              >
+                                <ExternalLink className="w-4 h-4" strokeWidth={1.8} />
+                              </a>
+                            )}
+                          </div>
+                        )
+                      })
+                    })()
+                  ) : loading ? (
+                    <div className="text-[12.5px] text-[var(--text-muted)] py-2 flex items-center gap-2">
+                      <div className="spinner spinner-sm" />
+                      <span>{isAr ? 'جاري تحديث عروض المتاجر...' : 'Fetching live store listings...'}</span>
+                    </div>
+                  ) : detailError ? (
+                    <div className="text-[12.5px] text-[var(--danger)] py-2">
+                      {isAr ? 'تعذر تحميل عروض المتاجر.' : 'Failed to load store listings.'}
+                    </div>
                   ) : (
                     <div className="text-[12.5px] text-[var(--text-muted)] py-2">
-                      {isAr ? 'جاري تحديث عروض المتاجر...' : 'Fetching live store listings...'}
+                      {isAr ? 'لا توجد عروض متاحة حالياً في المتاجر.' : 'No active store listings found.'}
                     </div>
                   )}
                 </div>
@@ -798,7 +893,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                     </div>
                   )}
                   {detail?.gpu?.igpu_model && !detail?.gpu?.integrated && (
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <span className="fl">{isAr ? 'الكارت المدمج الثانوي (للتوفير):' : 'Secondary iGPU (Battery Saver):'}</span>
                       <span className="fv num">{detail.gpu.igpu_model}</span>
                     </div>
@@ -838,7 +933,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                   {detail?.memory?.max_supported_gb && (
                     <div>
                       <span className="fl">{isAr ? 'أقصى سعة مدعومة:' : 'Max Supported RAM:'}</span>
-                      <span className="fv indigo num">{detail.memory.max_supported_gb} GB</span>
+                      <span className="fv num">{detail.memory.max_supported_gb} GB</span>
                     </div>
                   )}
                   {detail?.memory?.channels && (
@@ -873,7 +968,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                   </div>
                   <div>
                     <span className="fl">{isAr ? 'منافذ M.2 الإضافية:' : 'M.2 Expansion Slots:'}</span>
-                    <span className="fv indigo num">
+                    <span className="fv num">
                       {detail?.storage?.slot_count ? `${detail.storage.slot_count}x M.2 Slots` : '-'}
                     </span>
                   </div>
@@ -940,7 +1035,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                     <span>{isAr ? 'البطارية والشاحن (Battery & Power)' : 'Power & Battery'}</span>
                   </span>
                   {detail?.power_battery?.usb_c_pd_charging && (
-                    <span className="cbadge !text-[var(--indigo)] !border-[rgba(129,140,248,0.45)]">
+                    <span className="cbadge text-[var(--cyan)] border-[var(--cyan)]">
                       USB-C PD
                     </span>
                   )}
@@ -1064,9 +1159,9 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                     </span>
                   </div>
                   {detail?.connectivity_os?.operating_system && (
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <span className="fl">{isAr ? 'نظام التشغيل المثبت:' : 'Operating System:'}</span>
-                      <span className="fv indigo num">{detail.connectivity_os.operating_system}</span>
+                      <span className="fv num">{detail.connectivity_os.operating_system}</span>
                     </div>
                   )}
                 </div>
@@ -1113,9 +1208,9 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
           <div className="tile-block space-y-3">
             <button
               type="button"
-              onClick={() => setShowAllScores(!showAllScores)}
+              onClick={() => setShowAllScores((v) => !v)}
               className="collapse-toggle"
-              aria-expanded={showAllScores || activeTab === 'score'}
+              aria-expanded={showAllScores}
             >
               <span className="ct-left">
                 <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.8} />
@@ -1137,7 +1232,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
               </span>
             </button>
 
-            {(showAllScores || activeTab === 'score') && (
+            {showAllScores && (
               <div className="space-y-5">
                 {/* 10 TOPSIS decision criteria */}
                 <div>
@@ -1199,7 +1294,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                           </span>
                           {asp.score != null ? (
                             <span className={`bval num ${scoreTone(asp.score)}`}>
-                              {asp.score.toFixed(1)}
+                              {asp.score.toFixed(0)}
                               <small>/100</small>
                             </span>
                           ) : (
@@ -1209,8 +1304,8 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                           )}
                         </div>
                         <div className="bar-track">
-                          <span className="tick" style={{ left: '50%' }} />
-                          <span className="tick" style={{ left: '80%' }} />
+                          <span className="tick" style={{ insetInlineStart: '50%' }} />
+                          <span className="tick" style={{ insetInlineStart: '80%' }} />
                           <div
                             className="bar-fill"
                             style={{
@@ -1257,8 +1352,8 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                     )}
                   </div>
                   <div className="bar-track">
-                    <span className="tick" style={{ left: '50%' }} />
-                    <span className="tick" style={{ left: '80%' }} />
+                    <span className="tick" style={{ insetInlineStart: '50%' }} />
+                    <span className="tick" style={{ insetInlineStart: '80%' }} />
                     <div
                       className="bar-fill"
                       style={{ width: asp.score != null ? `${Math.min(100, Math.max(0, asp.score))}%` : '0%' }}
@@ -1302,7 +1397,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                       'submit',
                     )
                   }
-                  className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] flex items-center gap-1 shrink-0"
+                  className="btn btn-secondary btn-sm min-h-[40px] px-3 text-[12px] flex items-center gap-1 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />
                   <span>{isAr ? 'أضف ميزة أو عيب' : 'Add Pros / Cons'}</span>
@@ -1379,7 +1474,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                         'submit',
                       )
                     }
-                    className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] inline-flex items-center gap-1"
+                    className="btn btn-secondary btn-sm min-h-[40px] px-3 text-[12px] inline-flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />
                     <span>{isAr ? 'أضف أول ميزة أو عيب من تجربتك' : 'Own this laptop? Add Pros / Cons'}</span>
@@ -1454,7 +1549,7 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
 
         {/* Modal sticky footer CTA */}
         <div className="modal-footer">
-          <div className="text-[12px] text-[var(--text-muted)]">
+          <div className="hidden sm:block text-[12px] text-[var(--text-muted)]">
             {isAr
               ? 'الأسعار والمواصفات محدثة وموثقة مباشرة من المتاجر'
               : 'Real-time verified pricing and specs'}
@@ -1473,7 +1568,9 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                 href={safeExternalUrl(cheapestOfferUrl)!}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`btn btn-sm flex-1 sm:flex-none ${isAvailable ? 'btn-primary' : 'btn-secondary'}`}
+                className={`btn min-h-[42px] h-auto py-2 px-3.5 text-[13px] leading-snug text-center flex-1 sm:flex-none ${
+                  isAvailable ? 'btn-primary' : 'btn-secondary'
+                }`}
               >
                 <span>
                   {isAvailable
@@ -1484,10 +1581,10 @@ export const LaptopDetailModal: React.FC<LaptopDetailModalProps> = ({
                     ? `تحقق في ${cheapestStore}`
                     : `Check at ${cheapestStore}`}
                 </span>
-                <ExternalLink className="w-3.5 h-3.5" strokeWidth={2} />
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
               </a>
             ) : (
-              <button type="button" disabled className="btn btn-primary btn-sm flex-1 sm:flex-none">
+              <button type="button" disabled className="btn btn-primary min-h-[42px] h-auto py-2 px-3.5 text-[13px] flex-1 sm:flex-none">
                 <span>{isAr ? 'رابط المتجر غير متاح' : 'Store link unavailable'}</span>
               </button>
             )}

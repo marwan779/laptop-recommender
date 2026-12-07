@@ -10,6 +10,7 @@ interface WishlistButtonProps {
   lang: 'ar' | 'en'
   className?: string
   compact?: boolean
+  iconOnlyOnMobile?: boolean
 }
 
 const SPARKS = [
@@ -29,6 +30,7 @@ export const WishlistButton: React.FC<WishlistButtonProps> = ({
   lang,
   className = '',
   compact = false,
+  iconOnlyOnMobile = false,
 }) => {
   const { wishlistIds, toggleWishlist } = useUserSession()
   const [busy, setBusy] = useState(false)
@@ -71,7 +73,9 @@ export const WishlistButton: React.FC<WishlistButtonProps> = ({
       aria-pressed={isSaved}
       aria-label={isSaved ? (isAr ? 'إزالة من المفضلة' : 'Remove from watchlist') : isAr ? 'أضف للمفضلة' : 'Watch price'}
       title={isSaved ? (isAr ? 'في المفضلة' : 'Watching price') : isAr ? 'متابعة السعر' : 'Watch price'}
-      className={`relative overflow-visible btn btn-sm min-h-[38px] transition-all duration-200 ${
+      className={`relative overflow-visible btn btn-sm min-h-[40px] transition-all duration-200 ${
+        iconOnlyOnMobile ? 'px-2.5 sm:px-3.5' : ''
+      } ${
         isSaved
           ? 'border border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
           : 'btn-secondary'
@@ -105,7 +109,7 @@ export const WishlistButton: React.FC<WishlistButtonProps> = ({
         )}
       </span>
       {!compact && (
-        <span>
+        <span className={iconOnlyOnMobile ? 'hidden sm:inline' : ''}>
           {isSaved ? (isAr ? 'متابع' : 'Watching') : isAr ? 'تابع السعر' : 'Watch'}
         </span>
       )}

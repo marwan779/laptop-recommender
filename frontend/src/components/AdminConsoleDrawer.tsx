@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Database,
   ExternalLink,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { AdminBatchLogsTab } from './AdminBatchLogsTab'
 import { useUserSession } from '../context/UserSessionContext'
+import { useModalBehavior } from '../hooks/useModalBehavior'
 import {
   changeAdminUserRole,
   changeAdminUserStatus,
@@ -28,12 +29,38 @@ interface AdminConsoleDrawerProps {
   onSelectLaptop?: (canonicalId: string, title: string) => void
 }
 
+const FEEDBACK_FILTERS = [
+  { key: 'ALL', ar: 'الكل', en: 'ALL' },
+  { key: 'OPEN', ar: 'مفتوح', en: 'OPEN' },
+  { key: 'IN_REVIEW', ar: 'قيد المراجعة', en: 'IN_REVIEW' },
+  { key: 'RESOLVED', ar: 'تم الحل', en: 'RESOLVED' },
+  { key: 'DISMISSED', ar: 'مغلق', en: 'DISMISSED' },
+] as const
+
+const PROSCONS_FILTERS = [
+  { key: 'ALL', ar: 'الكل', en: 'ALL' },
+  { key: 'PENDING', ar: 'قيد المراجعة', en: 'PENDING' },
+  { key: 'ACCEPTED', ar: 'مقبول', en: 'ACCEPTED' },
+  { key: 'REJECTED', ar: 'مرفوض', en: 'REJECTED' },
+] as const
+
+function translateFeedbackStatus(status: string, isAr: boolean): string {
+  if (!isAr) return status
+  return FEEDBACK_FILTERS.find((f) => f.key === status)?.ar ?? status
+}
+
+function translateSuggestionStatus(status: string, isAr: boolean): string {
+  if (!isAr) return status
+  return PROSCONS_FILTERS.find((f) => f.key === status)?.ar ?? status
+}
+
 export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
   lang,
   onSelectLaptop,
 }) => {
   const { user, adminConsoleOpen, setAdminConsoleOpen } = useUserSession()
   const isAr = lang === 'ar'
+  const drawerRef = useRef<HTMLElement | null>(null)
 
   const [tab, setTab] = useState<'feedback' | 'proscons' | 'users' | 'batches'>('feedback')
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
@@ -51,9 +78,32 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
   const [reviewingId, setReviewingId] = useState<string | null>(null)
 
   const [userSearch, setUserSearch] = useState('')
+  const [debouncedUserSearch, setDebouncedUserSearch] = useState('')
   const [users, setUsers] = useState<AdminUser[]>([])
   const [loadingUsers, setLoadingUsers] = useState(false)
+  const [updatingUserId, setUpdatingUserId] = useState<string | null>(null)
+  const [confirmUserAction, setConfirmUserAction] = useState<{
+    userId: string
+    kind: 'role' | 'status'
+  } | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  useModalBehavior({
+    isOpen: adminConsoleOpen && user?.role === 'Admin',
+    onClose: () => setAdminConsoleOpen(false),
+    containerRef: drawerRef,
+  })
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedUserSearch(userSearch.trim()), 300)
+    return () => window.clearTimeout(t)
+  }, [userSearch])
+
+  useEffect(() => {
+    if (!confirmUserAction) return
+    const t = window.setTimeout(() => setConfirmUserAction(null), 4000)
+    return () => window.clearTimeout(t)
+  }, [confirmUserAction])
 
   const loadReports = useCallback(async () => {
     setLoadingReports(true)
@@ -72,14 +122,14 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
     setLoadingUsers(true)
     setError(null)
     try {
-      const data = await fetchAdminUsers(userSearch)
+      const data = await fetchAdminUsers(debouncedUserSearch)
       setUsers(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load users')
     } finally {
       setLoadingUsers(false)
     }
-  }, [userSearch])
+  }, [debouncedUserSearch])
 
   const loadSuggestions = useCallback(async () => {
     setLoadingSuggestions(true)
@@ -105,15 +155,6 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
     }
   }, [adminConsoleOpen, user?.role, tab, loadReports, loadSuggestions, loadUsers])
 
-  useEffect(() => {
-    if (!adminConsoleOpen) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAdminConsoleOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [adminConsoleOpen, setAdminConsoleOpen])
-
   if (!adminConsoleOpen || user?.role !== 'Admin') return null
 
   const handleReview = async (reportId: string, status: FeedbackStatus) => {
@@ -130,6 +171,15 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
   }
 
   const handleRoleToggle = async (target: AdminUser) => {
+    if (
+      confirmUserAction?.userId !== target.id ||
+      confirmUserAction.kind !== 'role'
+    ) {
+      setConfirmUserAction({ userId: target.id, kind: 'role' })
+      return
+    }
+    setConfirmUserAction(null)
+    setUpdatingUserId(target.id)
     setError(null)
     const nextRole = target.role === 'Admin' ? 'User' : 'Admin'
     try {
@@ -137,16 +187,29 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
       setUsers((prev) => prev.map((u) => (u.id === target.id ? updated : u)))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to change role')
+    } finally {
+      setUpdatingUserId(null)
     }
   }
 
   const handleStatusToggle = async (target: AdminUser) => {
+    if (
+      confirmUserAction?.userId !== target.id ||
+      confirmUserAction.kind !== 'status'
+    ) {
+      setConfirmUserAction({ userId: target.id, kind: 'status' })
+      return
+    }
+    setConfirmUserAction(null)
+    setUpdatingUserId(target.id)
     setError(null)
     try {
       const updated = await changeAdminUserStatus(target.id, !target.isActive)
       setUsers((prev) => prev.map((u) => (u.id === target.id ? updated : u)))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to change status')
+    } finally {
+      setUpdatingUserId(null)
     }
   }
 
@@ -190,110 +253,90 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
     }
   }
 
+  const tabs = [
+    { id: 'feedback' as const, icon: Flag, ar: 'البلاغات', en: 'Feedback' },
+    { id: 'proscons' as const, icon: MessageSquarePlus, ar: 'المزايا', en: 'Pros/Cons' },
+    { id: 'batches' as const, icon: Database, ar: 'الدفعات', en: 'Batches' },
+    { id: 'users' as const, icon: UsersIcon, ar: 'الأعضاء', en: 'Users' },
+  ]
+
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
+      className="fixed inset-0 z-[var(--z-drawer)] flex justify-end bg-[var(--overlay-scrim)] backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={isAr ? 'لوحة الإدارة' : 'Admin Console'}
       onClick={() => setAdminConsoleOpen(false)}
     >
       <aside
+        ref={drawerRef}
+        tabIndex={-1}
         className="flex h-full w-full max-w-xl flex-col border-s border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-raised)] px-5 py-4">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4.5 h-4.5 text-[var(--gold)]" />
-            <h2 className="font-display text-[16px] font-bold text-[var(--text-primary)]">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-raised)] px-4 sm:px-5 py-3.5 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <ShieldCheck className="w-4.5 h-4.5 text-[var(--gold)] shrink-0" />
+            <h2 className="font-display text-[16px] font-bold text-[var(--text-primary)] truncate">
               {isAr ? 'لوحة تحكم الإدارة' : 'Admin Console'}
             </h2>
           </div>
           <button
             type="button"
             onClick={() => setAdminConsoleOpen(false)}
-            className="rounded-lg border border-[var(--border-subtle)] p-1.5 text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            className="w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             aria-label={isAr ? 'إغلاق' : 'Close'}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-input)] px-5 py-2.5">
-          <button
-            type="button"
-            onClick={() => setTab('feedback')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-[12px] font-semibold transition-colors ${
-              tab === 'feedback'
-                ? 'bg-[var(--bg-raised)] text-[var(--gold-bright)] border border-[var(--gold)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Flag className="w-3.5 h-3.5" />
-            <span>{isAr ? 'البلاغات' : 'Feedback'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('proscons')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-[12px] font-semibold transition-colors ${
-              tab === 'proscons'
-                ? 'bg-[var(--bg-raised)] text-[var(--gold-bright)] border border-[var(--gold)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <MessageSquarePlus className="w-3.5 h-3.5" />
-            <span>{isAr ? 'مزايا/عيوب' : 'Pros/Cons'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('batches')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-[12px] font-semibold transition-colors ${
-              tab === 'batches'
-                ? 'bg-[var(--bg-raised)] text-[var(--gold-bright)] border border-[var(--gold)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Database className="w-3.5 h-3.5" />
-            <span>{isAr ? 'الدفعات' : 'Batches'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('users')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-[12px] font-semibold transition-colors ${
-              tab === 'users'
-                ? 'bg-[var(--bg-raised)] text-[var(--gold-bright)] border border-[var(--gold)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <UsersIcon className="w-3.5 h-3.5" />
-            <span>{isAr ? 'المستخدمون' : 'Users'}</span>
-          </button>
+        <div className="grid grid-cols-4 gap-1 border-b border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 sm:px-5 py-2 shrink-0">
+          {tabs.map((t) => {
+            const Icon = t.icon
+            const active = tab === t.id
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 min-h-[48px] sm:min-h-[40px] rounded-[7px] px-1.5 py-1.5 text-[11px] sm:text-[12px] font-semibold transition-colors ${
+                  active
+                    ? 'bg-[var(--bg-raised)] text-[var(--gold-bright)] border border-[var(--gold)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate max-w-full">{isAr ? t.ar : t.en}</span>
+              </button>
+            )
+          })}
         </div>
 
         {error && (
-          <div className="mx-5 mt-3 rounded-[8px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12.5px] text-[var(--danger)]">
+          <div className="mx-4 sm:mx-5 mt-3 rounded-[8px] border border-[var(--danger)] bg-[var(--danger-dim)] px-3 py-2 text-[12.5px] text-[var(--danger)]">
             {error}
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-3">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
           {tab === 'batches' ? (
             <AdminBatchLogsTab lang={lang} isActive={adminConsoleOpen && tab === 'batches'} />
           ) : tab === 'feedback' ? (
             <>
               <div className="flex flex-wrap gap-1.5">
-                {(['ALL', 'OPEN', 'IN_REVIEW', 'RESOLVED', 'DISMISSED'] as const).map((s) => (
+                {FEEDBACK_FILTERS.map((f) => (
                   <button
-                    key={s}
+                    key={f.key}
                     type="button"
-                    onClick={() => setStatusFilter(s)}
-                    className={`rounded-[7px] border px-2.5 py-1 text-[11.5px] font-mono font-semibold transition-colors ${
-                      statusFilter === s
+                    onClick={() => setStatusFilter(f.key)}
+                    className={`min-h-[36px] rounded-[7px] border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+                      statusFilter === f.key
                         ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    {s}
+                    {isAr ? f.ar : f.en}
                   </button>
                 ))}
               </div>
@@ -313,11 +356,11 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                     className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-4 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="rounded border border-[var(--gold)] bg-[var(--gold-dim)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--gold-bright)]">
-                        {r.status}
+                      <span className="rounded border border-[var(--gold)] bg-[var(--gold-dim)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[var(--gold-bright)]">
+                        {translateFeedbackStatus(r.status, isAr)}
                       </span>
-                      <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                        {r.category} · {r.reporterEmail || 'Guest'}
+                      <span dir="auto" className="text-[11px] font-mono text-[var(--text-muted)]">
+                        {r.category} · {r.reporterEmail || (isAr ? 'زائر' : 'Guest')}
                       </span>
                     </div>
 
@@ -325,7 +368,7 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                       {r.title}
                     </h4>
                     {r.laptopTitleSnapshot && (
-                      <div className="text-[11.5px] text-[var(--cyan)]">
+                      <div dir="auto" className="text-[11.5px] font-medium text-[var(--gold-bright)]">
                         {r.laptopTitleSnapshot}
                       </div>
                     )}
@@ -348,10 +391,10 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                             setNotesDraft((prev) => ({ ...prev, [r.id]: e.target.value }))
                           }
                           placeholder={isAr ? 'أضف ملاحظة للمستخدم...' : 'Add admin resolution note...'}
-                          className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                          className="w-full min-h-[42px] rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-[16px] sm:text-[12.5px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
                         />
 
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap gap-2">
                           {(['IN_REVIEW', 'RESOLVED', 'DISMISSED'] as FeedbackStatus[])
                             .filter((st) => st !== r.status)
                             .map((st) => (
@@ -359,9 +402,9 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                                 key={st}
                                 type="button"
                                 onClick={() => void handleReview(r.id, st)}
-                                className="btn btn-secondary btn-sm !min-h-[30px] !text-[11px] font-mono"
+                                className="btn btn-secondary btn-sm min-h-[40px] text-[12px]"
                               >
-                                {st}
+                                {translateFeedbackStatus(st, isAr)}
                               </button>
                             ))}
                         </div>
@@ -374,18 +417,18 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
           ) : tab === 'proscons' ? (
             <>
               <div className="flex flex-wrap gap-1.5">
-                {(['ALL', 'PENDING', 'ACCEPTED', 'REJECTED'] as const).map((s) => (
+                {PROSCONS_FILTERS.map((f) => (
                   <button
-                    key={s}
+                    key={f.key}
                     type="button"
-                    onClick={() => setProsConsFilter(s)}
-                    className={`rounded-[7px] border px-2.5 py-1 text-[11.5px] font-mono font-semibold transition-colors ${
-                      prosConsFilter === s
+                    onClick={() => setProsConsFilter(f.key)}
+                    className={`min-h-[36px] rounded-[7px] border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+                      prosConsFilter === f.key
                         ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    {s}
+                    {isAr ? f.ar : f.en}
                   </button>
                 ))}
               </div>
@@ -405,10 +448,10 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                     className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-4 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="rounded border border-[var(--gold)] bg-[var(--gold-dim)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--gold-bright)]">
-                        {s.status}
+                      <span className="rounded border border-[var(--gold)] bg-[var(--gold-dim)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[var(--gold-bright)]">
+                        {translateSuggestionStatus(s.status, isAr)}
                       </span>
-                      <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                      <span dir="ltr" className="text-[11px] font-mono text-[var(--text-muted)]">
                         {s.pointType} · {s.submitterEmail}
                       </span>
                     </div>
@@ -420,7 +463,7 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                         setAdminConsoleOpen(false)
                         onSelectLaptop?.(s.canonicalId, shortName)
                       }}
-                      className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--cyan)] hover:underline text-start"
+                      className="inline-flex items-center gap-1 min-h-[32px] text-[12px] font-semibold text-[var(--gold-bright)] hover:underline text-start"
                     >
                       <span>{formatShortLaptopName(s.laptopTitleSnapshot) || s.canonicalId}</span>
                       <ExternalLink className="w-3 h-3 shrink-0" />
@@ -447,14 +490,14 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                               setEnDraft((prev) => ({ ...prev, [s.id]: e.target.value }))
                             }
                             placeholder="Edited English text (required to accept)"
-                            className="flex-1 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                            className="flex-1 min-h-[42px] rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-[16px] sm:text-[12.5px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() =>
                               setEnDraft((prev) => ({ ...prev, [s.id]: s.originalText }))
                             }
-                            className="btn btn-secondary btn-sm !min-h-[30px] !px-2 !text-[11px] font-mono shrink-0"
+                            className="btn btn-secondary btn-sm min-h-[42px] px-3 text-[12px] font-mono shrink-0"
                             title="Copy original text to English draft"
                           >
                             Copy
@@ -468,7 +511,7 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                             setArDraft((prev) => ({ ...prev, [s.id]: e.target.value }))
                           }
                           placeholder="النص العربي المنسق (مطلوب للقبول)"
-                          className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                          className="w-full min-h-[42px] rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-[16px] sm:text-[12.5px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
                         />
                         <input
                           type="text"
@@ -477,10 +520,10 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                             setProsConsNotesDraft((prev) => ({ ...prev, [s.id]: e.target.value }))
                           }
                           placeholder={isAr ? 'ملاحظة للمستخدم (اختياري)...' : 'Optional note for user...'}
-                          className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                          className="w-full min-h-[42px] rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-[16px] sm:text-[12.5px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
                         />
                         {cardErrors[s.id] && (
-                          <div className="rounded-[7px] border border-[var(--danger)] bg-[var(--danger-dim)] px-2.5 py-1.5 text-[11.5px] text-[var(--danger)]">
+                          <div className="rounded-[7px] border border-[var(--danger)] bg-[var(--danger-dim)] px-2.5 py-1.5 text-[12px] text-[var(--danger)]">
                             {cardErrors[s.id]}
                           </div>
                         )}
@@ -489,31 +532,31 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                             type="button"
                             disabled={reviewingId === s.id}
                             onClick={() => void handleReviewSuggestion(s, 'ACCEPTED')}
-                            className="btn btn-primary btn-sm !min-h-[30px] !text-[11px] font-mono"
+                            className="btn btn-primary btn-sm min-h-[40px] text-[12px]"
                           >
                             {reviewingId === s.id
                               ? isAr
                                 ? 'جاري الحفظ...'
-                                : 'SAVING...'
+                                : 'Saving...'
                               : isAr
                                 ? 'قبول ونشر'
-                                : 'ACCEPT & PUBLISH'}
+                                : 'Accept & Publish'}
                           </button>
                           <button
                             type="button"
                             disabled={reviewingId === s.id}
                             onClick={() => void handleReviewSuggestion(s, 'REJECTED')}
-                            className="btn btn-secondary btn-sm !min-h-[30px] !text-[11px] font-mono"
+                            className="btn btn-secondary btn-sm min-h-[40px] text-[12px]"
                           >
-                            {isAr ? 'رفض' : 'REJECT'}
+                            {isAr ? 'رفض' : 'Reject'}
                           </button>
                         </div>
                       </>
                     ) : (
                       <div className="text-[12px] text-[var(--text-secondary)] space-y-1">
-                        {s.approvedTextEn && <div>EN: {s.approvedTextEn}</div>}
+                        {s.approvedTextEn && <div dir="ltr">EN: {s.approvedTextEn}</div>}
                         {s.approvedTextAr && <div dir="rtl">AR: {s.approvedTextAr}</div>}
-                        {s.adminNotes && <div>Note: {s.adminNotes}</div>}
+                        {s.adminNotes && <div dir="auto">Note: {s.adminNotes}</div>}
                       </div>
                     )}
                   </div>
@@ -529,7 +572,7 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
                   placeholder={isAr ? 'ابحث بالاسم أو البريد...' : 'Search by email or name...'}
-                  className="w-full rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)] ps-9 pe-3 py-2 text-[13px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
+                  className="w-full min-h-[44px] rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-input)] ps-9 pe-3 py-2 text-[16px] sm:text-[13px] text-[var(--text-primary)] focus:border-[var(--gold)] focus:outline-none"
                 />
               </div>
 
@@ -537,67 +580,101 @@ export const AdminConsoleDrawer: React.FC<AdminConsoleDrawerProps> = ({
                 <div className="py-10 text-center text-[13px] text-[var(--text-muted)]">
                   {isAr ? 'جاري تحميل المستخدمين...' : 'Loading users...'}
                 </div>
+              ) : users.length === 0 ? (
+                <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-8 text-center text-[13px] text-[var(--text-muted)]">
+                  {isAr ? 'لا يوجد مستخدمون مطابقون للبحث.' : 'No users match this search.'}
+                </div>
               ) : (
-                users.map((u) => (
-                  <div
-                    key={u.id}
-                    className="flex items-center justify-between gap-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-3.5"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[13.5px] font-semibold text-[var(--text-primary)] truncate">
-                          {u.fullName}
-                        </span>
-                        <span
-                          className={`rounded border px-1.5 py-0.5 text-[10px] font-mono font-bold ${
-                            u.role === 'Admin'
-                              ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
-                              : 'border-[var(--border-strong)] text-[var(--text-secondary)]'
+                users.map((u) => {
+                  const isBusy = updatingUserId === u.id
+                  const confirmingRole =
+                    confirmUserAction?.userId === u.id && confirmUserAction.kind === 'role'
+                  const confirmingStatus =
+                    confirmUserAction?.userId === u.id && confirmUserAction.kind === 'status'
+
+                  return (
+                    <div
+                      key={u.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-raised)] p-3.5"
+                    >
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center flex-wrap gap-2">
+                          <span dir="auto" className="text-[13.5px] font-semibold text-[var(--text-primary)] break-words">
+                            {u.fullName}
+                          </span>
+                          <span
+                            className={`rounded border px-1.5 py-0.5 text-[10.5px] font-semibold ${
+                              u.role === 'Admin'
+                                ? 'border-[var(--gold)] bg-[var(--gold-dim)] text-[var(--gold-bright)]'
+                                : 'border-[var(--border-strong)] text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            {u.role === 'Admin'
+                              ? isAr
+                                ? 'مدير'
+                                : 'Admin'
+                              : isAr
+                              ? 'مستخدم'
+                              : 'User'}
+                          </span>
+                          {!u.isActive && (
+                            <span className="rounded border border-[var(--danger)] bg-[var(--danger-dim)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[var(--danger)]">
+                              {isAr ? 'معطل' : 'DISABLED'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[12px] font-mono text-[var(--text-muted)] break-all">
+                          <bdi dir="ltr">{u.email}</bdi>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleRoleToggle(u)}
+                          className={`btn btn-sm min-h-[40px] flex-1 sm:flex-none text-[12px] ${
+                            confirmingRole ? 'btn-primary' : 'btn-secondary'
                           }`}
                         >
-                          {u.role}
-                        </span>
-                        {!u.isActive && (
-                          <span className="rounded border border-[var(--danger)] bg-[var(--danger-dim)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--danger)]">
-                            DISABLED
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[12px] font-mono text-[var(--text-muted)] truncate">
-                        {u.email}
+                          {confirmingRole
+                            ? isAr
+                              ? 'تأكيد التغيير؟'
+                              : 'Confirm role?'
+                            : u.role === 'Admin'
+                            ? isAr
+                              ? 'تحويل لمستخدم'
+                              : 'Make User'
+                            : isAr
+                            ? 'ترقية لمدير'
+                            : 'Make Admin'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleStatusToggle(u)}
+                          className={`btn btn-sm min-h-[40px] flex-1 sm:flex-none text-[12px] ${
+                            confirmingStatus
+                              ? 'border border-[var(--danger)] bg-[var(--danger-dim)] text-[var(--danger)]'
+                              : 'btn-secondary'
+                          }`}
+                        >
+                          {confirmingStatus
+                            ? isAr
+                              ? 'تأكيد؟'
+                              : 'Confirm?'
+                            : u.isActive
+                            ? isAr
+                              ? 'تعطيل'
+                              : 'Disable'
+                            : isAr
+                            ? 'تفعيل'
+                            : 'Enable'}
+                        </button>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => void handleRoleToggle(u)}
-                        className="btn btn-secondary btn-sm !min-h-[32px] !text-[11.5px]"
-                      >
-                        {u.role === 'Admin'
-                          ? isAr
-                            ? 'تخفيض لـ User'
-                            : 'Make User'
-                          : isAr
-                          ? 'ترقية لـ Admin'
-                          : 'Make Admin'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleStatusToggle(u)}
-                        className="btn btn-secondary btn-sm !min-h-[32px] !text-[11.5px]"
-                      >
-                        {u.isActive
-                          ? isAr
-                            ? 'تعطيل'
-                            : 'Disable'
-                          : isAr
-                          ? 'تفعيل'
-                          : 'Enable'}
-                      </button>
-                    </div>
-                  </div>
-                ))
+                  )
+                })
               )}
             </>
           )}

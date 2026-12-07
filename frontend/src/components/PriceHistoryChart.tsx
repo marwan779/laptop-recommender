@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Activity, Loader2 } from 'lucide-react'
 import type { LaptopPriceHistoryResponse, StorePriceSeries } from '../types/api'
 import { fetchLaptopPriceHistory } from '../services/api'
+import { formatDateTime, formatEgp } from '../utils/formatters'
 
 interface PriceHistoryChartProps {
   laptopId: string
@@ -27,29 +28,14 @@ const WINDOW_OPTIONS: { id: WindowOption; labelEn: string; labelAr: string }[] =
   { id: 'all', labelEn: 'ALL', labelAr: 'الكل' },
 ]
 
-const PAD = { top: 18, right: 16, bottom: 28, left: 62 }
-
-function formatPrice(value: number): string {
-  return Math.round(value).toLocaleString('en-US')
-}
+const PAD = { top: 20, right: 20, bottom: 34, left: 60 }
 
 function formatDate(iso: string, lang: 'ar' | 'en'): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', {
-    month: 'short',
-    day: 'numeric',
-  })
+  return formatDateTime(iso, lang, { month: 'short', day: 'numeric' })
 }
 
 function formatFullDate(iso: string, lang: 'ar' | 'en'): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
+  return formatDateTime(iso, lang, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 /** Build a step-after path: M x0,y0 H x1 V y1 H x2 V y2 ... */
@@ -79,6 +65,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
     let cancelled = false
     setLoading(true)
     setError(false)
+    setHover(null)
 
     fetchLaptopPriceHistory(laptopId, days)
       .then((res) => {
@@ -103,15 +90,16 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
 
   const visibleSeries = useMemo(
     () => (data?.series ?? []).filter((s) => !hiddenStores.has(s.store_key)),
-    [data, hiddenStores]
+    [data, hiddenStores],
   )
 
   const geometry = useMemo(() => {
     if (!data || data.series.length === 0) return null
+    const sourceSeries = visibleSeries.length > 0 ? visibleSeries : data.series
 
     const timestamps: number[] = []
     const prices: number[] = []
-    for (const series of data.series) {
+    for (const series of sourceSeries) {
       for (const point of series.points) {
         const t = new Date(point.recorded_at).getTime()
         if (!Number.isNaN(t)) timestamps.push(t)
@@ -124,27 +112,30 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
     const maxTime = Math.max(...timestamps)
     const rawMin = Math.min(...prices)
     const rawMax = Math.max(...prices)
-    // 8% top/bottom padding keeps curves off the plot edges.
     const rawSpan = rawMax - rawMin
-    const span = rawSpan === 0 ? (rawMin > 0 ? rawMin * 0.1 : 1000) : rawSpan
-    const minPrice = Math.max(0, rawMin - span * 0.08)
-    const maxPrice = rawMax + span * 0.08
+    const span = rawSpan === 0 ? (rawMin > 0 ? rawMin * 0.08 : 1000) : rawSpan
+    const minPrice = Math.max(0, rawMin - span * 0.12)
+    const maxPrice = rawMax + span * 0.12
     const timeSpan = Math.max(86400000, maxTime - minTime)
 
-    return { minTime, maxTime, minPrice, maxPrice, timeSpan }
-  }, [data])
+    return { minTime, maxTime, minPrice, maxPrice, timeSpan, actualTimeSpan: maxTime - minTime }
+  }, [data, visibleSeries])
 
-  const [size, setSize] = useState({ width: 720, height: 260 })
+  const [size, setSize] = useState({ width: 320, height: 225 })
   const containerRef = useRef<HTMLDivElement | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = containerRef.current
     if (!el) return
+    const updateSize = (w: number) => {
+      if (w <= 0) return
+      const width = Math.max(240, Math.round(w))
+      setSize({ width, height: width < 520 ? 225 : 265 })
+    }
+    updateSize(el.clientWidth)
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0]
-      if (!entry) return
-      const width = Math.max(320, entry.contentRect.width)
-      setSize({ width, height: width < 520 ? 220 : 260 })
+      if (entry) updateSize(entry.contentRect.width)
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -152,10 +143,13 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
 
   const plot = useMemo(() => {
     if (!geometry) return null
-    const innerWidth = size.width - PAD.left - PAD.right
-    const innerHeight = size.height - PAD.top - PAD.bottom
+    const innerWidth = Math.max(80, size.width - PAD.left - PAD.right)
+    const innerHeight = Math.max(80, size.height - PAD.top - PAD.bottom)
     const xOf = (iso: string) => {
       const t = new Date(iso).getTime()
+      if (geometry.actualTimeSpan < 60_000) {
+        return PAD.left + innerWidth * 0.5
+      }
       return PAD.left + ((t - geometry.minTime) / geometry.timeSpan) * innerWidth
     }
     const yOf = (price: number) =>
@@ -170,8 +164,6 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
     if (!geometry) return []
     const steps = 4
     return Array.from({ length: steps + 1 }, (_, i) => {
-      // ratio 0 is top of SVG canvas, ratio 1 is bottom.
-      // Top shows highest price (maxPrice); Bottom shows lowest price (minPrice).
       const ratio = i / steps
       const value = geometry.maxPrice - ((geometry.maxPrice - geometry.minPrice) * i) / steps
       return { value, ratio }
@@ -180,6 +172,9 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
 
   const timeTicks = useMemo(() => {
     if (!geometry || !data) return []
+    if (geometry.actualTimeSpan < 60_000) {
+      return [{ iso: new Date(geometry.minTime).toISOString(), ratio: 0.5 }]
+    }
     const count: number = size.width < 520 ? 3 : 5
     return Array.from({ length: count }, (_, i) => {
       const ratio = i / (count - 1)
@@ -192,13 +187,17 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
     (event: React.PointerEvent<SVGSVGElement>) => {
       if (!plot || !data || !geometry) return
       const rect = svgRef.current?.getBoundingClientRect()
-      if (!rect) return
-      const px = event.clientX - rect.left
+      if (!rect || rect.width <= 0) return
+      const scaleX = size.width / rect.width
+      const px = (event.clientX - rect.left) * scaleX
       const clamped = Math.min(PAD.left + plot.innerWidth, Math.max(PAD.left, px))
-      const t = geometry.minTime + ((clamped - PAD.left) / plot.innerWidth) * geometry.timeSpan
+      const t =
+        geometry.actualTimeSpan < 60_000
+          ? geometry.minTime
+          : geometry.minTime + ((clamped - PAD.left) / plot.innerWidth) * geometry.timeSpan
       setHover({ x: clamped, index: t })
     },
-    [plot, data, geometry]
+    [plot, data, geometry, size.width],
   )
 
   const hoverReadout = useMemo(() => {
@@ -207,10 +206,13 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
     const rows = data.series
       .filter((s) => !hiddenStores.has(s.store_key))
       .map((series) => {
-        // Last point at or before the hovered time = active step value.
-        let active = series.points[0]
+        // Only report a price once the store has at least one observation <= hoverTime.
+        let active: (typeof series.points)[number] | null = null
         for (const point of series.points) {
-          if (new Date(point.recorded_at).getTime() <= hoverTime) active = point
+          const pointTime = new Date(point.recorded_at).getTime()
+          if (!Number.isNaN(pointTime) && pointTime <= hoverTime) {
+            active = point
+          }
         }
         return { series, price: active?.price_egp ?? null }
       })
@@ -233,13 +235,17 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
   }
 
   const hasSeries = (data?.series.length ?? 0) > 0
+  const isCompactPlot = size.width < 520
 
   return (
     <div className="price-history">
       <div className="price-history-head">
         <span className="label flex items-center gap-1.5">
-          <Activity className="w-3.5 h-3.5" strokeWidth={1.8} style={{ color: 'var(--cyan)' }} />
+          <Activity className="w-3.5 h-3.5 text-[var(--cyan)]" strokeWidth={1.8} />
           <span>{isAr ? 'تتبع تغير الأسعار عبر الزمن' : 'Price History Telemetry'}</span>
+          {loading && data && (
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--gold)]" aria-label="Updating" />
+          )}
         </span>
 
         <div className="seg" role="group" aria-label={isAr ? 'نطاق زمني' : 'Time window'}>
@@ -262,18 +268,22 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
           <span className="micro">{isAr ? 'أفضل سعر حالي' : 'Current Best Price'}</span>
           <span className="kpi-value gold num">
             {data?.current_best_price_egp != null
-              ? formatPrice(data.current_best_price_egp)
+              ? formatEgp(data.current_best_price_egp, lang)
               : '-'}
-            {data?.current_best_price_egp != null && <small> EGP</small>}
+            {data?.current_best_price_egp != null && (
+              <small> {isAr ? 'ج.م' : 'EGP'}</small>
+            )}
           </span>
         </div>
         <div className="kpi">
           <span className="micro">{isAr ? 'أقل سعر مسجل' : 'Lowest Recorded'}</span>
           <span className="kpi-value success num">
             {data?.lowest_ever_price_egp != null
-              ? formatPrice(data.lowest_ever_price_egp)
+              ? formatEgp(data.lowest_ever_price_egp, lang)
               : '-'}
-            {data?.lowest_ever_price_egp != null && <small> EGP</small>}
+            {data?.lowest_ever_price_egp != null && (
+              <small> {isAr ? 'ج.م' : 'EGP'}</small>
+            )}
           </span>
           <span className="kpi-note mono">{data?.lowest_ever_store || '-'}</span>
         </div>
@@ -281,15 +291,39 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
           <span className="micro">{isAr ? 'أعلى سعر مسجل' : 'Highest Recorded'}</span>
           <span className="kpi-value secondary num">
             {data?.highest_ever_price_egp != null
-              ? formatPrice(data.highest_ever_price_egp)
+              ? formatEgp(data.highest_ever_price_egp, lang)
               : '-'}
-            {data?.highest_ever_price_egp != null && <small> EGP</small>}
+            {data?.highest_ever_price_egp != null && (
+              <small> {isAr ? 'ج.م' : 'EGP'}</small>
+            )}
           </span>
         </div>
       </div>
 
       {/* Plot well */}
       <div className="price-plot-well" ref={containerRef}>
+        {isCompactPlot && hoverReadout && hasSeries && !loading && !error && (
+          <div className="mb-2 rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-overlay)] px-2.5 py-2 space-y-1">
+            <div className="font-mono text-[11px] text-[var(--text-muted)]">
+              {formatFullDate(hoverReadout.iso, lang)}
+            </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1">
+              {hoverReadout.rows.map(({ series, price }) => (
+                <span key={series.store_key} className="inline-flex items-center gap-1.5 text-[11.5px]">
+                  <span
+                    className="w-2 h-2 rounded-[2px] shrink-0"
+                    style={{ background: colorFor(series.store_key) }}
+                  />
+                  <span className="text-[var(--text-secondary)]">{series.store_name}:</span>
+                  <span className="font-display font-semibold text-[var(--text-primary)] num">
+                    {price != null ? `${formatEgp(price, lang)} ${isAr ? 'ج.م' : 'EGP'}` : '-'}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         {loading && !data ? (
           <div className="price-plot-state">
             <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.8} />
@@ -310,12 +344,12 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
         ) : (
           <svg
             ref={svgRef}
-            width={size.width}
-            height={size.height}
+            style={{ direction: 'ltr', aspectRatio: `${size.width} / ${size.height}` }}
             viewBox={`0 0 ${size.width} ${size.height}`}
             role="img"
             aria-label={isAr ? 'مخطط تاريخ الأسعار' : 'Price history chart'}
             className="price-plot-svg"
+            onPointerDown={handlePointer}
             onPointerMove={handlePointer}
             onPointerLeave={() => setHover(null)}
           >
@@ -338,7 +372,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
                     textAnchor="end"
                     className="price-axis-label"
                   >
-                    {formatPrice(line.value)}
+                    {formatEgp(line.value, 'en')}
                   </text>
                 </g>
               )
@@ -347,6 +381,14 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
             {/* vertical date ticks */}
             {timeTicks.map((tick, i) => {
               const x = PAD.left + tick.ratio * (size.width - PAD.left - PAD.right)
+              const anchor =
+                timeTicks.length === 1
+                  ? 'middle'
+                  : i === 0
+                  ? 'start'
+                  : i === timeTicks.length - 1
+                  ? 'end'
+                  : 'middle'
               return (
                 <g key={`tick-${i}`}>
                   <line
@@ -361,8 +403,8 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
                   />
                   <text
                     x={x}
-                    y={size.height - PAD.bottom + 16}
-                    textAnchor={i === 0 ? 'start' : i === timeTicks.length - 1 ? 'end' : 'middle'}
+                    y={size.height - PAD.bottom + 18}
+                    textAnchor={anchor}
                     className="price-axis-label"
                   >
                     {formatDate(tick.iso, lang)}
@@ -399,7 +441,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
                         </g>
                       ) : (
                         <circle key={`pt-${i}`} cx={c.x} cy={c.y} r={2.5} fill={color} />
-                      )
+                      ),
                     )}
                   </g>
                 )
@@ -422,7 +464,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
           </svg>
         )}
 
-        {hoverReadout && hasSeries && !loading && !error && (
+        {!isCompactPlot && hoverReadout && hasSeries && !loading && !error && (
           <div className="price-crosshair-readout">
             <span className="mono readout-date">
               {formatFullDate(hoverReadout.iso, lang)}
@@ -436,7 +478,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
                   />
                   <span className="readout-store">{series.store_name}</span>
                   <span className="readout-price num">
-                    {price != null ? `${formatPrice(price)} EGP` : '-'}
+                    {price != null ? `${formatEgp(price, lang)} ${isAr ? 'ج.م' : 'EGP'}` : '-'}
                   </span>
                 </span>
               ))}
@@ -466,7 +508,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ laptopId, 
               >
                 <span className="legend-swatch" style={{ background: color }} />
                 <span className="legend-name">{series.store_name}</span>
-                <span className="legend-price num">{formatPrice(series.current_price_egp)}</span>
+                <span className="legend-price num">{formatEgp(series.current_price_egp, lang)}</span>
                 {series.is_cheapest && !isHidden && (
                   <span className="legend-best">{isAr ? 'الأرخص' : 'Best'}</span>
                 )}

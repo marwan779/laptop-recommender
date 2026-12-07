@@ -32,7 +32,7 @@ type RenderedEmail struct {
 	PlainTextBody string
 }
 
-// TemplateRenderer renders all Lappick transactional and operational email templates.
+// TemplateRenderer renders all laPick transactional and operational email templates.
 type TemplateRenderer struct {
 	defaultBaseURL string
 }
@@ -41,7 +41,7 @@ type TemplateRenderer struct {
 func NewTemplateRenderer(defaultBaseURL string) *TemplateRenderer {
 	base := strings.TrimRight(strings.TrimSpace(defaultBaseURL), "/")
 	if base == "" {
-		base = "https://lappick.com"
+		base = "https://lappick.site"
 	}
 	return &TemplateRenderer{defaultBaseURL: base}
 }
@@ -87,7 +87,7 @@ var emailVerificationTmpl = template.Must(template.New("email_verification").Par
       <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#10161F;border:1px solid #222E3F;border-radius:16px;overflow:hidden;">
         <tr><td height="4" style="background-color:#E9B949;font-size:0;line-height:0;">&nbsp;</td></tr>
         <tr><td style="padding:20px 26px;background-color:#141C27;border-bottom:1px solid #1E2836;text-align:{{.Align}};">
-          <span style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;text-transform:uppercase;">LAPPICK · ACCOUNT SECURITY</span>
+          <span style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;text-transform:uppercase;"><span style="text-transform:none;">la<span style="color:#E9B949;">P</span>ick</span> · ACCOUNT SECURITY</span>
         </td></tr>
         <tr><td style="padding:26px;text-align:{{.Align}};">
           <div style="font-size:14px;color:#9FB0C3;margin-bottom:6px;">{{.Greeting}}</div>
@@ -126,22 +126,22 @@ func (r *TemplateRenderer) renderEmailVerification(raw json.RawMessage) (Rendere
 		}
 	}
 
-	subject := "Verify your email address - Lappick"
+	subject := "Verify your email address - laPick"
 	greeting := fmt.Sprintf("Hi %s,", name)
 	headline := "Confirm your email address"
-	body := fmt.Sprintf("Thanks for signing up for Lappick. Click the button below to verify your email address and activate your account. This link expires in %d minutes.", d.ExpiresInMinutes)
+	body := fmt.Sprintf("Thanks for signing up for laPick. Click the button below to verify your email address and activate your account. This link expires in %d minutes.", d.ExpiresInMinutes)
 	cta := "Verify Email Address"
 	footer := "If you did not create this account, you can safely ignore this email."
-	plain := fmt.Sprintf("Hi %s,\n\nPlease verify your email address to activate your Lappick account:\n%s\n\nThis link expires in %d minutes. If you did not create this account, you can safely ignore this email.", name, d.VerificationURL, d.ExpiresInMinutes)
+	plain := fmt.Sprintf("Hi %s,\n\nPlease verify your email address to activate your laPick account:\n%s\n\nThis link expires in %d minutes. If you did not create this account, you can safely ignore this email.", name, d.VerificationURL, d.ExpiresInMinutes)
 
 	if ar {
-		subject = "تأكيد بريدك الإلكتروني - Lappick"
+		subject = "تأكيد بريدك الإلكتروني - laPick"
 		greeting = fmt.Sprintf("مرحباً %s،", name)
 		headline = "تأكيد بريدك الإلكتروني"
-		body = fmt.Sprintf("شكراً لتسجيلك في Lappick. اضغط على الزر أدناه لتأكيد بريدك الإلكتروني وتفعيل حسابك. ينتهي هذا الرابط خلال %d دقيقة.", d.ExpiresInMinutes)
+		body = fmt.Sprintf("شكراً لتسجيلك في laPick. اضغط على الزر أدناه لتأكيد بريدك الإلكتروني وتفعيل حسابك. ينتهي هذا الرابط خلال %d دقيقة.", d.ExpiresInMinutes)
 		cta = "تأكيد البريد الإلكتروني"
 		footer = "إذا لم تقم بإنشاء هذا الحساب، يمكنك تجاهل هذه الرسالة بأمان."
-		plain = fmt.Sprintf("مرحباً %s،\n\nيرجى تأكيد بريدك الإلكتروني لتفعيل حسابك في Lappick:\n%s\n\nينتهي هذا الرابط خلال %d دقيقة. إذا لم تقم بإنشاء هذا الحساب، يمكنك تجاهل هذه الرسالة.", name, d.VerificationURL, d.ExpiresInMinutes)
+		plain = fmt.Sprintf("مرحباً %s،\n\nيرجى تأكيد بريدك الإلكتروني لتفعيل حسابك في laPick:\n%s\n\nينتهي هذا الرابط خلال %d دقيقة. إذا لم تقم بإنشاء هذا الحساب، يمكنك تجاهل هذه الرسالة.", name, d.VerificationURL, d.ExpiresInMinutes)
 	}
 
 	html, err := execHTML(emailVerificationTmpl, map[string]any{
@@ -192,7 +192,7 @@ var priceAlertTmpl = template.Must(template.New("price_alert").Parse(`<!DOCTYPE 
         <tr><td style="padding:22px 28px;background-color:#141C27;border-bottom:1px solid #1E2836;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
             <tr>
-              <td style="text-align:{{.Align}};"><div style="font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#22D3EE;">LAPPICK</div></td>
+              <td style="text-align:{{.Align}};"><div style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:#22D3EE;">la<span style="color:#E9B949;">P</span>ick</div></td>
               <td align="{{.OppAlign}}"><span style="display:inline-block;background-color:{{.BadgeBg}};border:1px solid {{.BadgeBorder}};border-radius:6px;padding:4px 10px;font-size:10px;font-weight:800;letter-spacing:0.9px;color:{{.BadgeColor}};">{{.BadgeText}}</span></td>
             </tr>
           </table>
@@ -388,8 +388,8 @@ func (r *TemplateRenderer) renderPriceAlert(raw json.RawMessage) (RenderedEmail,
 		"CTAURL":        ctaURL,
 		"CTALabel":      ternary(ar, "عرض اللابتوب ومقارنة المتاجر", "View Laptop & Store Offers"),
 		"Footer": ternary(ar,
-			"تصلك هذه الرسالة لأنك فعّلت تنبيهات الأسعار لهذا الجهاز في Lappick.",
-			"You received this alert because price & stock notifications are enabled in your Lappick watchlist."),
+			"تصلك هذه الرسالة لأنك فعّلت تنبيهات الأسعار لهذا الجهاز في laPick.",
+			"You received this alert because price & stock notifications are enabled in your laPick watchlist."),
 	})
 	if err != nil {
 		return RenderedEmail{}, err
@@ -422,7 +422,7 @@ var feedbackAdminTmpl = template.Must(template.New("feedback_admin_alert").Parse
       <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#10161F;border:1px solid #222E3F;border-radius:16px;overflow:hidden;">
         <tr><td height="4" style="background-color:#22D3EE;font-size:0;line-height:0;">&nbsp;</td></tr>
         <tr><td style="padding:20px 26px;background-color:#141C27;border-bottom:1px solid #1E2836;">
-          <div style="font-size:11px;font-weight:800;letter-spacing:1.3px;color:#22D3EE;text-transform:uppercase;">LAPPICK ADMIN ALERT · NEW FEEDBACK REPORT</div>
+          <div style="font-size:11px;font-weight:800;letter-spacing:1.3px;color:#22D3EE;text-transform:uppercase;"><span style="text-transform:none;">la<span style="color:#E9B949;">P</span>ick</span> ADMIN ALERT · NEW FEEDBACK REPORT</div>
         </td></tr>
         <tr><td style="padding:24px 26px;">
           <div style="font-size:14px;color:#9FB0C3;margin-bottom:8px;">Hi {{.AdminName}},</div>
@@ -505,7 +505,7 @@ var feedbackReviewedTmpl = template.Must(template.New("feedback_reviewed").Parse
       <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#10161F;border:1px solid #222E3F;border-radius:16px;overflow:hidden;">
         <tr><td height="4" style="background-color:#E9B949;font-size:0;line-height:0;">&nbsp;</td></tr>
         <tr><td style="padding:20px 26px;background-color:#141C27;border-bottom:1px solid #1E2836;text-align:{{.Align}};">
-          <span style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;text-transform:uppercase;">LAPPICK</span>
+          <span style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;">la<span style="color:#E9B949;">P</span>ick</span>
         </td></tr>
         <tr><td style="padding:24px 26px;text-align:{{.Align}};">
           <div style="font-size:14px;color:#9FB0C3;margin-bottom:6px;">{{.Greeting}}</div>
@@ -590,7 +590,7 @@ var prosConsReviewedTmpl = template.Must(template.New("pros_cons_reviewed").Pars
       <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#10161F;border:1px solid #222E3F;border-radius:16px;overflow:hidden;">
         <tr><td height="4" style="background-color:#E9B949;font-size:0;line-height:0;">&nbsp;</td></tr>
         <tr><td style="padding:20px 26px;background-color:#141C27;border-bottom:1px solid #1E2836;text-align:{{.Align}};">
-          <span style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;text-transform:uppercase;">LAPPICK</span>
+          <span style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;">la<span style="color:#E9B949;">P</span>ick</span>
         </td></tr>
         <tr><td style="padding:24px 26px;text-align:{{.Align}};">
           <div style="font-size:14px;color:#9FB0C3;margin-bottom:6px;">{{.Greeting}}</div>
@@ -696,7 +696,7 @@ var scraperFinishedTmpl = template.Must(template.New("scraper_finished").Parse(`
       <table role="presentation" width="620" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;width:100%;background-color:#10161F;border:1px solid #222E3F;border-radius:16px;overflow:hidden;">
         <tr><td height="4" style="background-color:#22D3EE;font-size:0;line-height:0;">&nbsp;</td></tr>
         <tr><td style="padding:20px 26px;background-color:#141C27;border-bottom:1px solid #1E2836;">
-          <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;text-transform:uppercase;">LAPPICK SCRAPER · {{.Category}}</div>
+          <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;text-transform:uppercase;"><span style="text-transform:none;">la<span style="color:#E9B949;">P</span>ick</span> SCRAPER · {{.Category}}</div>
           <h1 style="margin:6px 0 0 0;font-size:20px;color:#F8FAFC;">{{.TargetName}} Scraping Summary</h1>
           <div style="margin-top:4px;font-size:12px;color:#7D8FA3;">Finished at {{.Timestamp}} · Took {{.Duration}}s · Status: <strong style="color:#E9B949;">{{.Status}}</strong></div>
         </td></tr>
@@ -819,7 +819,7 @@ var scraperBatchTmpl = template.Must(template.New("scraper_batch").Parse(`<!DOCT
       <table role="presentation" width="660" cellspacing="0" cellpadding="0" border="0" style="max-width:660px;width:100%;background-color:#10161F;border:1px solid #222E3F;border-radius:16px;overflow:hidden;">
         <tr><td height="4" style="background-color:#E9B949;font-size:0;line-height:0;">&nbsp;</td></tr>
         <tr><td style="padding:20px 26px;background-color:#141C27;border-bottom:1px solid #1E2836;">
-          <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;text-transform:uppercase;">LAPPICK SCRAPER · BATCH REPORT</div>
+          <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#22D3EE;text-transform:uppercase;"><span style="text-transform:none;">la<span style="color:#E9B949;">P</span>ick</span> SCRAPER · BATCH REPORT</div>
           <h1 style="margin:6px 0 0 0;font-size:20px;color:#F8FAFC;">{{.BatchLabel}} Ingestion Report</h1>
           <div style="margin-top:4px;font-size:12px;color:#7D8FA3;">Completed in {{.Duration}}s at {{.FinishedAt}} · Status: <strong style="color:#E9B949;">{{.Status}}</strong></div>
         </td></tr>
