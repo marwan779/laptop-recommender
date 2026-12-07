@@ -52,7 +52,7 @@ const CATEGORY_ICONS: Record<PersonaCategoryId, React.ReactNode> = {
 }
 
 const BUDGET_PRESETS = [25000, 35000, 50000, 70000, 100000]
-const AVAILABLE_BRANDS = ['ASUS', 'Lenovo', 'HP', 'Dell', 'Apple', 'Acer', 'MSI', 'Gigabyte']
+const AVAILABLE_BRANDS = ['ASUS', 'Lenovo', 'HP', 'Dell', 'Acer', 'MSI', 'Gigabyte']
 const TOP_K_OPTIONS = [3, 5, 8, 12, 15]
 
 export const BudgetPersonaBar: React.FC<BudgetPersonaBarProps> = ({

@@ -35,7 +35,7 @@ interface CatalogBrowserProps {
   onToggleCompare?: (entry: CompareEntry) => void
 }
 
-const BRANDS = ['All', 'Lenovo', 'ASUS', 'HP', 'Dell', 'Apple', 'Acer', 'MSI', 'Gigabyte']
+const BRANDS = ['All', 'Lenovo', 'ASUS', 'HP', 'Dell', 'Acer', 'MSI', 'Gigabyte']
 
 
 export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
@@ -55,12 +55,14 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
   const [inStockOnly, setInStockOnly] = useState(true)
   const [currentCursor, setCurrentCursor] = useState<string | null>(null)
   const [direction, setDirection] = useState<'next' | 'prev'>('next')
+  const [page, setPage] = useState(1)
   const [showMetrics, setShowMetrics] = useState(false)
   const [metricFilters, setMetricFilters] =
     useState<Record<MetricFilterKey, number | null>>(EMPTY_METRIC_FILTERS)
   const [debouncedMetricFilters, setDebouncedMetricFilters] =
     useState<Record<MetricFilterKey, number | null>>(EMPTY_METRIC_FILTERS)
   const limit = 12
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / limit))
 
   const activeMetricDefs = METRIC_FILTER_DEFS.filter(
     (def) => metricFilters[def.key] != null
@@ -69,6 +71,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
   const resetPagination = () => {
     setCurrentCursor(null)
     setDirection('next')
+    setPage(1)
   }
 
   const handleMetricChange = (key: MetricFilterKey, value: number | null) => {
@@ -139,6 +142,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
     if (!startCursor) return
     setCurrentCursor(startCursor)
     setDirection('prev')
+    setPage((prev) => Math.max(1, prev - 1))
   }
 
   const handleNextPage = () => {
@@ -146,6 +150,7 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
     if (!endCursor) return
     setCurrentCursor(endCursor)
     setDirection('next')
+    setPage((prev) => Math.min(totalPages, prev + 1))
   }
 
   return (
@@ -563,8 +568,9 @@ export const CatalogBrowser: React.FC<CatalogBrowserProps> = ({
             <ChevronLeft className="w-4 h-4 rtl:rotate-180" strokeWidth={2} />
           </button>
           <span className="text-[12px] text-[var(--text-muted)] font-mono num">
-            {isAr ? 'عرض' : 'Showing'} {formatNumber(data?.items.length ?? 0, lang)} /{' '}
-            {formatNumber(data?.total ?? 0, lang)}
+            {isAr
+              ? `صفحة ${formatNumber(page, lang)} من ${formatNumber(totalPages, lang)}`
+              : `Page ${formatNumber(page, lang)} of ${formatNumber(totalPages, lang)}`}
           </span>
           <button
             type="button"

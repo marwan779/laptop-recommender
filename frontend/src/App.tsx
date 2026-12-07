@@ -87,7 +87,6 @@ export function App() {
   const [compareOpen, setCompareOpen] = useState<boolean>(false)
   const [compareNotice, setCompareNotice] = useState<string | null>(null)
 
-  const hydratedRef = useRef(false)
   const didInitRef = useRef(false)
   const isAr = lang === 'ar'
   const { openFeedbackModal } = useUserSession()
@@ -241,59 +240,6 @@ export function App() {
     [buildRequest],
   )
 
-  // ── URL sync ───────────────────────────────────────────────────────
-  const writeUrl = useCallback(
-    (updates: Record<string, string | null> = {}) => {
-      const params = new URLSearchParams(window.location.search)
-      const setOrDelete = (key: string, value: string | null) => {
-        if (value == null || value === '') params.delete(key)
-        else params.set(key, value)
-      }
-
-      setOrDelete('tab', tab === 'recommend' ? null : tab)
-      setOrDelete('lang', lang === 'ar' ? null : lang)
-      setOrDelete('budget', String(budget))
-      setOrDelete('persona', selectedPersona)
-      setOrDelete('personas', null)
-      setOrDelete('q', null)
-      setOrDelete('ram', minRam != null ? String(minRam) : null)
-      setOrDelete('ssd', minStorage != null ? String(minStorage) : null)
-      setOrDelete('dgpu', requireDgpu != null ? String(requireDgpu) : null)
-      setOrDelete('brands', selectedBrands.length ? selectedBrands.join(',') : null)
-      for (const def of METRIC_FILTER_DEFS) {
-        const val = metricFilters[def.key]
-        setOrDelete(def.key, val != null ? String(val) : null)
-      }
-      setOrDelete('sort', sortKey === 'best' ? null : sortKey)
-      setOrDelete('laptop', selectedLaptop?.canonical_id ?? null)
-      setOrDelete('compare', compareOpen ? '1' : null)
-
-      for (const [key, value] of Object.entries(updates)) setOrDelete(key, value)
-
-      const search = params.toString()
-      window.history.replaceState({}, '', `${window.location.pathname}${search ? `?${search}` : ''}`)
-    },
-    [
-      tab,
-      lang,
-      budget,
-      selectedPersona,
-      minRam,
-      minStorage,
-      requireDgpu,
-      selectedBrands,
-      metricFilters,
-      sortKey,
-      selectedLaptop,
-      compareOpen,
-    ],
-  )
-
-  useEffect(() => {
-    if (!hydratedRef.current) return
-    writeUrl()
-  }, [writeUrl])
-
   // Initial hydration from a shared URL (?budget=...&personas=...&laptop=...)
   useEffect(() => {
     if (didInitRef.current) return
@@ -376,7 +322,6 @@ export function App() {
       void runRecommendations(overrides)
     }
 
-    hydratedRef.current = true
     // Run once on mount; URL is the source of truth only for the first paint.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

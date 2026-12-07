@@ -826,7 +826,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
     },
   ]
 
-  const columns = `minmax(106px, 128px) repeat(${entries.length}, minmax(175px, 230px))`
+  const columns = `minmax(112px, 168px) repeat(${entries.length}, minmax(0, 1fr))`
 
   const rowDiffers = (row: CompareRow) => {
     if (details.length < 2) return true
@@ -966,8 +966,11 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
 
               <div className="w-full min-w-0 max-w-full overflow-x-auto pb-2 rounded-[10px] border border-[var(--border-subtle)]">
                 <div
-                  className="grid gap-px bg-[var(--border-subtle)] w-max min-w-full"
-                  style={{ gridTemplateColumns: columns }}
+                  className="grid gap-px bg-[var(--border-subtle)] w-full"
+                  style={{
+                    gridTemplateColumns: columns,
+                    minWidth: `${112 + entries.length * 165}px`,
+                  }}
                 >
                   {/* Sticky Header Row */}
                   <div className="bg-[var(--bg-raised)] cmp-sticky-cell sticky top-0 z-20" />
