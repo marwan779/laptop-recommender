@@ -7,6 +7,10 @@ inputs:
   directory:
     description: Service build context
     required: true
+  build-args:
+    description: Optional Docker build arguments, one per line
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
@@ -55,8 +59,7 @@ runs:
         push: false
         tags: ${{ inputs.service }}:${{ github.sha }}
         labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-        build-args: >-
-          ${{ inputs.service == 'frontend' && format('VITE_GOOGLE_CLIENT_ID={0}', vars.GOOGLE_CLIENT_ID) || '' }}
+        build-args: ${{ inputs.build-args }}
 
     - name: Smoke-test the image
       shell: bash

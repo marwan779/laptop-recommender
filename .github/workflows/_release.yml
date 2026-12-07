@@ -53,6 +53,8 @@ jobs:
         with:
           service: ${{ inputs.service }}
           directory: ${{ inputs.directory }}
+          build-args: >-
+            ${{ inputs.service == 'frontend' && format('VITE_GOOGLE_CLIENT_ID={0}', vars.GOOGLE_CLIENT_ID) || '' }}
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
