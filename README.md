@@ -484,8 +484,9 @@ Built with **.NET 10** following **Clean Architecture** (`Users.Domain`, `Users.
 ### 12. Security Hardening & CI/CD Governance
 - **Inter-Service & External Protections**: Mandatory `X-API-Key` enforcement on internal `scraper-service` and `ai-recommender-service` endpoints, `ip.is_global` SSRF guards on URL fetchers, path-traversal confinement on output directories and `job_id`, TLS certificate validation on SMTP, and non-root container execution (`USER app` / `USER $APP_UID`).
 - **Automated Security Gates (`.github/workflows/`)**:
-  - `backend_security_sca.yaml`: Runs `dotnet list ... package --vulnerable --include-transitive` (`users-service`) and `pip-audit` (`catalog-service`, `ai-recommender-service`).
-  - `scraper_service_ci.yaml`: Enforces Ruff linting, OPA `conftest` Dockerfile security policy checks (`dockerfile_security.rego`), Bandit static analysis, `pip-audit`, and Trivy filesystem & container image scans.
+  - `pr_ci.yaml` runs the selected service pipelines in parallel, then reports one `PR CI` result. Reusable steps live in `.github/actions/`.
+  - `publish_images.yaml` builds and scans each selected service on `main`, then publishes a GHCR image and GitHub prerelease with the same service-specific tag. The `lapick-image.json` release asset records the image digest and source commit.
+  - `promote.yml` accepts a service and prerelease tag. Configure the GitHub `production` environment with required reviewers and restrict it to `main` before using promotion. It verifies the candidate digest, tags that same digest with the stable version, and then publishes the stable GitHub Release.
 
 ---
 
@@ -707,7 +708,7 @@ laptop-recommender/
 
 ### 2. Choose a Compose file
 
-- For the VM, use `docker-compose.yml`. In the root `.env`, set `GHCR_OWNER` to the lowercase GitHub owner and set each tag variable to a published tag for its service. Set `GHCR_IMAGE_PREFIX` if the publishing workflow uses an override for `lapick`. Authenticate Docker on the VM if the images are private.
+- For the VM, use `docker-compose.yml`. In the root `.env`, set `GHCR_OWNER` to the lowercase GitHub owner and each image tag variable to its service's stable GitHub Release tag, such as `catalog-service-v2.1.0`. Set `GHCR_IMAGE_PREFIX` if the publishing workflow uses an override for `lapick`. Authenticate Docker on the VM if the images are private.
 
   | Service | Tag variable |
   | --- | --- |
