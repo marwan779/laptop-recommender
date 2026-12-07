@@ -193,7 +193,13 @@ func (c *RabbitMQConsumer) connectAndConsume(ctx context.Context) error {
 	}
 }
 
-func (c *RabbitMQConsumer) declareTopology(ch *amqp.Channel) error {
+type amqpTopologyChannel interface {
+	ExchangeDeclare(name, kind string, durable, autoDelete, internal, noWait bool, args amqp.Table) error
+	QueueDeclare(name string, durable, autoDelete, exclusive, noWait bool, args amqp.Table) (amqp.Queue, error)
+	QueueBind(name, key, exchange string, noWait bool, args amqp.Table) error
+}
+
+func (c *RabbitMQConsumer) declareTopology(ch amqpTopologyChannel) error {
 	if err := ch.ExchangeDeclare(c.cfg.ExchangeName, "topic", true, false, false, false, nil); err != nil {
 		return fmt.Errorf("declare exchange %s: %w", c.cfg.ExchangeName, err)
 	}

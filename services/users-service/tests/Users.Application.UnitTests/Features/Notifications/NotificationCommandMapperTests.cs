@@ -13,7 +13,7 @@ public sealed class NotificationCommandMapperTests
             "user@example.com",
             "Omar",
             "ar",
-            "https://laptopguide.eg/verify?token=abc",
+            "https://lappick.site/verify?token=abc",
             30);
 
         var cmd = NotificationCommandMapper.ToEmailCommand(payload);
@@ -26,7 +26,7 @@ public sealed class NotificationCommandMapperTests
         using var doc = JsonDocument.Parse(json);
         Assert.Equal("Omar", doc.RootElement.GetProperty("recipient_name").GetString());
         Assert.Equal("ar", doc.RootElement.GetProperty("preferred_language").GetString());
-        Assert.Equal("https://laptopguide.eg/verify?token=abc", doc.RootElement.GetProperty("verification_url").GetString());
+        Assert.Equal("https://lappick.site/verify?token=abc", doc.RootElement.GetProperty("verification_url").GetString());
         Assert.Equal(30, doc.RootElement.GetProperty("expires_in_minutes").GetInt32());
     }
 

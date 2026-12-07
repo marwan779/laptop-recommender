@@ -25,7 +25,7 @@ func TestBuildFromTemplate_RendersAllSixTemplatesAndEscapesMrkdwn(t *testing.T) 
 		},
 		{
 			id:         TemplateFeedbackAlert,
-			data:       `{"event_type":"CREATED","report_id":"rep-1","category":"BUG","status":"OPEN","title":"Wrong <script>","description":"Desc & details","reporter_email":"user@lappick.com","page_url":"https://lappick.com"}`,
+			data:       `{"event_type":"CREATED","report_id":"rep-1","category":"BUG","status":"OPEN","title":"Wrong <script>","description":"Desc & details","reporter_email":"user@lappick.site","page_url":"https://lappick.site"}`,
 			expectText: "New Feedback Report (BUG)",
 		},
 		{
@@ -65,5 +65,13 @@ func TestBuildFromTemplate_RendersAllSixTemplatesAndEscapesMrkdwn(t *testing.T) 
 	generic := BuildGeneric("Alert", "Check <this> & that", "warn", map[string]string{"Batch": "b1"})
 	if !strings.Contains(generic.Text, "[WARN] Alert") {
 		t.Fatalf("unexpected generic fallback text: %q", generic.Text)
+	}
+
+	longMsg := BuildGeneric("", strings.Repeat("x", 700), "warn", map[string]string{"service": "notif"})
+	if !strings.Contains(longMsg.Text, "laPick Notification") || !strings.Contains(longMsg.Text, "...") {
+		t.Fatalf("expected truncated generic notification, got %q", longMsg.Text)
+	}
+	if _, err := BuildFromTemplate(TemplateFeedbackAlert, json.RawMessage(`{invalid`)); err == nil {
+		t.Fatalf("expected JSON unmarshal error")
 	}
 }

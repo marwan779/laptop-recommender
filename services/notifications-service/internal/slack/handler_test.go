@@ -60,6 +60,30 @@ func TestHandler_DispatchesTemplateAndGenericSlackMessages(t *testing.T) {
 	if err := h.Handle(context.Background(), badEnv); !messaging.IsPermanent(err) {
 		t.Fatalf("expected PermanentError on empty payload, got %v", err)
 	}
+
+	blocksEnv := messaging.EventEnvelope{
+		EventID:   "evt-slack-blocks",
+		EventType: messaging.RoutingKeySlackSend,
+		Payload:   json.RawMessage(`{"blocks":[{"type":"divider"}]}`),
+	}
+	if err := NewHandler(spy, nil).Handle(context.Background(), blocksEnv); err != nil {
+		t.Fatalf("expected blocks fallback to succeed, got %v", err)
+	}
+	if err := h.Handle(context.Background(), messaging.EventEnvelope{Payload: json.RawMessage(`{bad`)}); !messaging.IsPermanent(err) {
+		t.Fatalf("expected PermanentError on invalid JSON")
+	}
+	if err := h.Handle(context.Background(), messaging.EventEnvelope{Payload: json.RawMessage(`{"template_id":"missing"}`)}); !messaging.IsPermanent(err) {
+		t.Fatalf("expected PermanentError on unknown template")
+	}
+
+	disabledNotifier := NewWebhookNotifier(WebhookConfig{Enabled: false}, nil, nil)
+	if err := disabledNotifier.Send(context.Background(), Message{Text: "skip"}); err != nil {
+		t.Fatalf("expected disabled webhook to return nil, got %v", err)
+	}
+	missingURL := NewWebhookNotifier(WebhookConfig{Enabled: true, WebhookURL: ""}, nil, nil)
+	if err := missingURL.Send(context.Background(), Message{Text: "err"}); !messaging.IsPermanent(err) {
+		t.Fatalf("expected PermanentError for empty webhook URL, got %v", err)
+	}
 }
 
 func TestWebhookNotifier_ClassifiesHTTPResponses(t *testing.T) {

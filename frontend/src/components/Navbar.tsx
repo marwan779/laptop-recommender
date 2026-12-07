@@ -59,7 +59,10 @@ export const Navbar: React.FC<NavbarProps> = ({
       }
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAccountMenuOpen(false)
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        setAccountMenuOpen(false)
+      }
     }
     document.addEventListener('mousedown', onDocClick)
     window.addEventListener('keydown', onKeyDown)
@@ -80,7 +83,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
           <div className="min-w-0">
             <h1 className="nav-title">
-              <span>Lappick</span>
+              <span>la<span className="text-[var(--gold)] font-bold">P</span>ick</span>
             </h1>
             <p className="nav-sub">
               {isAr
@@ -110,20 +113,20 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </nav>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-1.5">
             {user ? (
               <>
                 <button
                   type="button"
                   onClick={() => setWishlistDrawerOpen(true)}
-                  className="lang-btn relative"
+                  className="lang-btn relative w-10 px-0 lg:w-auto lg:px-3 justify-center"
                   aria-label={isAr ? 'قائمة المفضلة' : 'Watchlist'}
                   title={isAr ? 'قائمة المفضلة' : 'Watchlist'}
                 >
-                  <Heart className="w-4 h-4 text-[var(--gold)]" strokeWidth={1.8} />
-                  <span className="hidden md:inline">{isAr ? 'المفضلة' : 'Watchlist'}</span>
+                  <Heart className="w-4 h-4 text-[var(--gold)] shrink-0" strokeWidth={1.8} />
+                  <span className="hidden lg:inline">{isAr ? 'المفضلة' : 'Watchlist'}</span>
                   {wishlistItems.length > 0 && (
-                    <span className="nav-count-badge rounded-full bg-[var(--gold-dim)] border border-[var(--gold)] px-1.5 py-0.5 text-[10px] leading-none font-mono font-bold text-[var(--gold-bright)] num">
+                    <span className="nav-count-badge absolute -top-1.5 -end-1.5 lg:static rounded-full bg-[var(--gold-cta)] lg:bg-[var(--gold-dim)] lg:border lg:border-[var(--gold)] min-w-[18px] h-[18px] lg:h-auto lg:min-w-0 px-1 lg:px-1.5 lg:py-0.5 inline-flex items-center justify-center text-[10px] leading-none font-mono font-bold text-[var(--text-inverse)] lg:text-[var(--gold-bright)] num">
                       {wishlistItems.length}
                     </span>
                   )}
@@ -132,13 +135,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => setNotificationsOpen(true)}
-                  className={`lang-btn relative !w-9 !px-0 justify-center ${unreadCount > 0 ? 'border-[var(--gold)] text-[var(--gold-bright)]' : ''}`}
+                  className={`lang-btn relative w-10 px-0 justify-center ${
+                    unreadCount > 0 ? 'border-[var(--gold)] text-[var(--gold-bright)]' : ''
+                  }`}
                   aria-label={isAr ? 'التنبيهات' : 'Notifications'}
                   title={isAr ? 'التنبيهات' : 'Notifications'}
                 >
                   <Bell className="w-4 h-4" strokeWidth={1.8} />
                   {unreadCount > 0 && (
-                    <span className="nav-count-badge absolute -top-1.5 -end-1.5 rounded-full bg-[var(--gold)] min-w-[17px] h-[17px] px-1 inline-flex items-center justify-center text-[10px] leading-none font-mono font-bold text-[#0A0E13] num">
+                    <span className="nav-count-badge absolute -top-1.5 -end-1.5 rounded-full bg-[var(--gold-cta)] min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] leading-none font-mono font-bold text-[var(--text-inverse)] num">
                       {unreadCount}
                     </span>
                   )}
@@ -150,23 +155,24 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => setAccountMenuOpen((o) => !o)}
                     aria-expanded={accountMenuOpen}
                     aria-haspopup="menu"
-                    className="lang-btn"
+                    aria-label={isAr ? `قائمة الحساب: ${firstName}` : `Account menu: ${firstName}`}
+                    className="lang-btn max-sm:w-10 max-sm:px-0"
                   >
-                    <UserIcon className="w-4 h-4 text-[var(--cyan)]" strokeWidth={1.8} />
-                    <span className="max-w-[90px] truncate">{firstName}</span>
-                    <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.8} />
+                    <UserIcon className="w-4 h-4 text-[var(--text-primary)]" strokeWidth={1.8} />
+                    <span className="hidden sm:inline max-w-[90px] truncate">{firstName}</span>
+                    <ChevronDown className="hidden sm:block w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.8} />
                   </button>
 
                   {accountMenuOpen && (
                     <div
                       role="menu"
-                      className="absolute end-0 mt-1.5 w-52 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1.5 shadow-2xl z-50"
+                      className="fixed inset-x-3 top-[60px] sm:inset-x-auto sm:top-auto sm:absolute sm:end-0 sm:mt-1.5 w-auto sm:w-64 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1.5 shadow-2xl z-[var(--z-modal)]"
                     >
-                      <div className="px-2.5 py-1.5 border-b border-[var(--border-subtle)] mb-1">
-                        <div className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
+                      <div className="px-2.5 py-2 border-b border-[var(--border-subtle)] mb-1">
+                        <div className="text-[12.5px] font-semibold text-[var(--text-primary)] truncate">
                           {user.fullName}
                         </div>
-                        <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+                        <div dir="ltr" className="text-[11px] font-mono text-[var(--text-muted)] truncate text-start">
                           {user.email}
                         </div>
                       </div>
@@ -178,9 +184,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setAccountMenuOpen(false)
                           openProsConsModal(null, 'mine')
                         }}
-                        className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--text-primary)] hover:bg-[var(--bg-raised)] transition-colors text-start"
+                        className="w-full min-h-[40px] flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--text-primary)] hover:bg-[var(--bg-raised)] transition-colors text-start"
                       >
-                        <MessageSquarePlus className="w-4 h-4 text-[var(--gold)]" strokeWidth={1.8} />
+                        <MessageSquarePlus className="w-4 h-4 text-[var(--gold)] shrink-0" strokeWidth={1.8} />
                         <span>{isAr ? 'مساهماتي' : 'My Contributions'}</span>
                       </button>
 
@@ -192,9 +198,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                             setAccountMenuOpen(false)
                             openFeedbackModal(null, 'mine')
                           }}
-                          className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--text-primary)] hover:bg-[var(--bg-raised)] transition-colors text-start"
+                          className="w-full min-h-[40px] flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--text-primary)] hover:bg-[var(--bg-raised)] transition-colors text-start"
                         >
-                          <FileText className="w-4 h-4 text-[var(--cyan)]" strokeWidth={1.8} />
+                          <FileText className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.8} />
                           <span>{isAr ? 'بلاغاتي' : 'My Reports'}</span>
                         </button>
                       )}
@@ -207,9 +213,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                             setAccountMenuOpen(false)
                             setAdminConsoleOpen(true)
                           }}
-                          className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--cyan)] hover:bg-[var(--bg-raised)] transition-colors text-start"
+                          className="w-full min-h-[40px] flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] font-medium text-[var(--gold-bright)] hover:bg-[var(--bg-raised)] transition-colors text-start"
                         >
-                          <ShieldCheck className="w-4 h-4" strokeWidth={1.8} />
+                          <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.8} />
                           <span>{isAr ? 'لوحة الإدارة' : 'Admin Console'}</span>
                         </button>
                       )}
@@ -223,9 +229,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setAccountMenuOpen(false)
                           void logout()
                         }}
-                        className="w-full flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--rose)] hover:bg-[rgba(248,113,113,0.1)] text-start"
+                        className="w-full min-h-[40px] flex items-center gap-2 rounded-[7px] px-2.5 py-2 text-[12.5px] text-[var(--danger)] hover:bg-[var(--danger-dim)] transition-colors text-start"
                       >
-                        <LogOut className="w-4 h-4" strokeWidth={1.8} />
+                        <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.8} />
                         <span>{isAr ? 'تسجيل الخروج' : 'Sign out'}</span>
                       </button>
                     </div>
@@ -249,9 +255,25 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onToggleTheme}
-              className="lang-btn !w-9 !px-0 justify-center"
-              aria-label={isDark ? (isAr ? 'التبديل للوضع النهاري' : 'Switch to light mode') : isAr ? 'التبديل للوضع الليلي' : 'Switch to dark mode'}
-              title={isDark ? (isAr ? 'وضع نهاري' : 'Light mode') : isAr ? 'وضع ليلي' : 'Dark mode'}
+              className="lang-btn w-10 px-0 justify-center"
+              aria-label={
+                isDark
+                  ? isAr
+                    ? 'التبديل للوضع النهاري'
+                    : 'Switch to light mode'
+                  : isAr
+                  ? 'التبديل للوضع الليلي'
+                  : 'Switch to dark mode'
+              }
+              title={
+                isDark
+                  ? isAr
+                    ? 'وضع نهاري'
+                    : 'Light mode'
+                  : isAr
+                  ? 'وضع ليلي'
+                  : 'Dark mode'
+              }
             >
               {isDark ? (
                 <Sun className="w-4 h-4" strokeWidth={1.8} />
@@ -263,11 +285,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onToggleLang}
-              className="lang-btn"
+              className="lang-btn px-2 sm:px-3"
               aria-label={isAr ? 'Switch to English' : 'التحويل إلى العربية'}
               title={isAr ? 'Switch to English' : 'التحويل إلى العربية'}
             >
-              <Languages className="w-4 h-4" strokeWidth={1.8} />
+              <Languages className="w-4 h-4 shrink-0" strokeWidth={1.8} />
               <span>{isAr ? 'EN' : 'عربي'}</span>
             </button>
           </div>

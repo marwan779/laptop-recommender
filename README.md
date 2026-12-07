@@ -1,4 +1,4 @@
-# 💻 Lappick — Laptop Recommender & Price Intelligence Platform (Egypt)
+# 💻 laPick — Laptop Recommender & Price Intelligence Platform (Egypt)
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
@@ -10,7 +10,7 @@
 [![Clean Architecture](https://img.shields.io/badge/Architecture-Clean%20%26%20SOLID-00599C?style=flat)](#-core-engineering-philosophies)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**Lappick** ([`lappick.com`](https://lappick.com)) is a full-stack, microservices-based laptop recommendation and live price-tracking platform built for the Egyptian market (bilingual **Arabic & English**). By fusing **stealth web crawling**, **global hardware specification enrichment (Icecat & OCR)**, **event-driven microservices (RabbitMQ & Transactional Outbox)**, **mathematical multi-criteria decision-making (TOPSIS)**, **semantic vector search & AI review synthesis (`jina-embeddings-v3` + ChromaDB)**, **user accounts with Google OAuth & email verification (`.NET 10`)**, and **distributed Redis caching**, Lappick turns messy, volatile retail listings into trustworthy, personalized laptop recommendations.
+**laPick** ([`lappick.site`](https://lappick.site)) is a full-stack, microservices-based laptop recommendation and live price-tracking platform built for the Egyptian market (bilingual **Arabic & English**). By fusing **stealth web crawling**, **global hardware specification enrichment (Icecat & OCR)**, **event-driven microservices (RabbitMQ & Transactional Outbox)**, **mathematical multi-criteria decision-making (TOPSIS)**, **semantic vector search & AI review synthesis (`jina-embeddings-v3` + ChromaDB)**, **user accounts with Google OAuth & email verification (`.NET 10`)**, and **distributed Redis caching**, laPick turns messy, volatile retail listings into trustworthy, personalized laptop recommendations.
 
 ---
 
@@ -463,7 +463,7 @@ Built with **.NET 10** following **Clean Architecture** (`Users.Domain`, `Users.
   - Protects against ID-token replay via Redis SHA-256 caching and defends against pre-account takeover by resetting unverified local passwords and revoking prior sessions when claimed via verified Google login.
 - **Email Verification & Resend (`POST /api/v1/users/auth/verify-email`, `/resend-verification`)**:
   - Non-Google signups generate 256-bit Base64Url tokens (stored as SHA-256 hashes with 30-minute TTL in `email_verification_tokens`), delivered asynchronously via **Hangfire** SMTP jobs (`SendEmailVerificationJob`).
-  - Uses allowlisted origin resolution (supporting both `http://localhost` and `https://lappick.com` without Host-Header poisoning), anti-enumeration responses, and Redis per-email resend cooldowns.
+  - Uses allowlisted origin resolution (supporting both `http://localhost` and `https://lappick.site` without Host-Header poisoning), anti-enumeration responses, and Redis per-email resend cooldowns.
 - **Wishlist & Price-Drop / Restock Alerts**: Consumes `laptop.price.changed.event` from RabbitMQ and dispatches Hangfire email alerts, Slack notifications, and in-app notifications when tracked laptops drop in price or restock.
 - **Feedback & Community Pros/Cons**: Users can submit bug reports and laptop pros/cons suggestions; Admins review and approve them from the Admin Console, publishing approved community insights back to `catalog-service` over RabbitMQ.
 
@@ -477,7 +477,7 @@ Built with **.NET 10** following **Clean Architecture** (`Users.Domain`, `Users.
   - **Account & Admin Experience**: `AuthModal` (Sign In, Register, Check-Your-Email + Resend, Continue with Google), `VerifyEmailModal`, `WishlistDrawer`, `NotificationsDrawer`, `FeedbackModal`, `ProsConsSuggestionModal`, and `AdminConsoleDrawer`.
 - **Nginx Reverse Proxy Gateway (`nginx:1.27-alpine`)**:
   - Routes `/`, `/api/v1/catalog/`, `/api/v1/recommendations/`, `/api/v1/users/`, and `/share/` behind a single origin on port `80`.
-  - Enforces per-IP rate-limit zones (`auth_limit` 5r/m, `recommend_limit` 10r/m, `catalog_limit` 30r/m, `api_limit` 20r/s), automated bad-bot blocking, strict CORS origin allowlisting (`lappick.com`, `www.lappick.com`, `localhost`), and Content-Security-Policy (CSP) headers.
+  - Enforces per-IP rate-limit zones (`auth_limit` 5r/m, `recommend_limit` 10r/m, `catalog_limit` 30r/m, `api_limit` 20r/s), automated bad-bot blocking, strict CORS origin allowlisting (`lappick.site`, `www.lappick.site`, `localhost`), and Content-Security-Policy (CSP) headers.
 
 ---
 
@@ -677,7 +677,7 @@ laptop-recommender/
 │       │   └── Users.Api/                 # ASP.NET Core Controllers, Rate Limiting & Middleware
 │       └── tests/                         # Domain, Application & Infrastructure xUnit suites
 │
-├── frontend/                              # Lappick Web App (React 19 + TypeScript + Vite + Tailwind CSS v4)
+├── frontend/                              # laPick Web App (React 19 + TypeScript + Vite + Tailwind CSS v4)
 │   ├── src/
 │   │   ├── components/                    # Navbar, AuthModal, GoogleSignInButton, VerifyEmailModal, CompareModal, Drawers
 │   │   ├── context/                       # UserSessionContext

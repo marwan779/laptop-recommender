@@ -8,7 +8,7 @@ import (
 )
 
 func TestTemplateRenderer_RendersAllSevenTemplatesAndEscapesXSS(t *testing.T) {
-	r := NewTemplateRenderer("https://lappick.com")
+	r := NewTemplateRenderer("https://lappick.site")
 
 	cases := []struct {
 		id              string
@@ -19,7 +19,7 @@ func TestTemplateRenderer_RendersAllSevenTemplatesAndEscapesXSS(t *testing.T) {
 	}{
 		{
 			id:              TemplateEmailVerification,
-			data:            `{"recipient_name":"<script>alert(1)</script>","preferred_language":"en","verification_url":"https://lappick.com/verify-email?token=abc","expires_in_minutes":30}`,
+			data:            `{"recipient_name":"<script>alert(1)</script>","preferred_language":"en","verification_url":"https://lappick.site/verify-email?token=abc","expires_in_minutes":30}`,
 			expectInSubject: "Verify your email address",
 			expectInHTML:    "&lt;script&gt;alert(1)&lt;/script&gt;",
 			forbidInHTML:    "<script>alert(1)</script>",
@@ -60,6 +60,61 @@ func TestTemplateRenderer_RendersAllSevenTemplatesAndEscapesXSS(t *testing.T) {
 			expectInSubject: "[SUCCESS] Retail Stores Scrape Complete",
 			expectInHTML:    "Sigma",
 		},
+		{
+			id:              TemplateEmailVerification,
+			data:            `{"recipient_name":"","preferred_language":"ar","verification_url":"https://lappick.site/verify-email?token=abc","expires_in_minutes":30}`,
+			expectInSubject: "تأكيد بريدك الإلكتروني",
+			expectInHTML:    "تأكيد البريد الإلكتروني",
+		},
+		{
+			id:              TemplatePriceAlert,
+			data:            `{"full_name":"","preferred_language":"ar","canonical_id":"lenovo-loq-15","laptop_title":"Lenovo LOQ 15","change_type":"BACK_IN_STOCK","old_price_egp":0,"new_price_egp":49000,"cheapest_store":"Sigma","in_stock":true}`,
+			expectInSubject: "متوفر الآن",
+			expectInHTML:    "Sigma",
+		},
+		{
+			id:              TemplateProsConsReviewed,
+			data:            `{"recipient_name":"Ali","preferred_language":"ar","suggestion_id":"s2","canonical_id":"asus-tuf","laptop_title_snapshot":"ASUS TUF A15","point_type":"CON","original_text":"Warm palmrest","status":"REJECTED","admin_notes":"Duplicate point"}`,
+			expectInSubject: "تحديث مساهمتك (REJECTED)",
+			expectInHTML:    "Duplicate point",
+		},
+		{
+			id:              TemplateScraperFinished,
+			data:            `{"target_name":"Compumarts","target_type":"store","status":"FAILED","mode":"level2","scraped_count":0,"skipped_count":5,"duration_seconds":10.5,"timestamp":"2026-12-06T12:00:00Z","error_message":"timeout","until_model":"LOQ 15"}`,
+			expectInSubject: "[FAILED] Compumarts Scrape Failed",
+			expectInHTML:    "timeout",
+		},
+		{
+			id:              TemplatePriceAlert,
+			data:            `{"full_name":"Nour","preferred_language":"en","canonical_id":"hp-victus","laptop_title":"HP Victus 16","change_type":"PRICE_INCREASE","old_price_egp":40000,"new_price_egp":43000,"cheapest_store":"CompuMarts","in_stock":false}`,
+			expectInSubject: "Price Update",
+			expectInHTML:    "Out of Stock",
+		},
+		{
+			id:              TemplateFeedbackReviewed,
+			data:            `{"recipient_name":"","preferred_language":"en","report_id":"r3","category":"BUG","title":"Typo","status":"DISMISSED","admin_notes":"Cannot reproduce"}`,
+			expectInSubject: "Report Update (DISMISSED)",
+			expectInHTML:    "Cannot reproduce",
+		},
+		{
+			id:              TemplateFeedbackAdminAlert,
+			data:            `{"admin_name":"","report_id":"r1","category":"BUG","title":"Wrong GPU","description":"Listed 4050","reporter_email":"","laptop_title_snapshot":"Victus","public_base_url":"https://lappick.site/"}`,
+			expectInSubject: "[New Report · BUG] Wrong GPU",
+			expectInHTML:    "Anonymous guest",
+		},
+		{
+			id:              TemplateScraperBatch,
+			data:            `{"batch_type":"official","status":"PARTIAL","total_targets":2,"total_scraped":10,"total_skipped":1,"duration_seconds":5.0,"finished_at":"2026-12-06T12:00:00Z","targets":[{"target_name":"Lenovo","mode":"level1","scraped_count":10,"skipped_count":1,"status":"FAILED"}]}`,
+			expectInSubject: "[PARTIAL] Retail Stores Scrape Complete",
+			expectInHTML:    "Lenovo",
+		},
+	}
+
+	if rEmpty := NewTemplateRenderer(""); rEmpty.defaultBaseURL != "https://lappick.site" {
+		t.Fatalf("expected defaultBaseURL fallback, got %q", rEmpty.defaultBaseURL)
+	}
+	if formatOptionalEGP(nil) != "—" {
+		t.Fatalf("expected em-dash for nil price")
 	}
 
 	for _, tc := range cases {

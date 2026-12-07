@@ -56,7 +56,7 @@ func (h *Handler) Handle(ctx context.Context, env messaging.EventEnvelope) error
 	case strings.TrimSpace(payload.Text) != "" || len(payload.Blocks) > 0:
 		text := strings.TrimSpace(payload.Text)
 		if text == "" {
-			text = "Lappick Notification"
+			text = "laPick Notification"
 		}
 		msg = Message{Text: text, Blocks: payload.Blocks}
 	case strings.TrimSpace(payload.Title) != "" || strings.TrimSpace(payload.Message) != "":

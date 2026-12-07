@@ -1,5 +1,5 @@
 /**
- * TypeScript API Contracts for Lappick Frontend
+ * TypeScript API Contracts for laPick Frontend
  */
 
 export type PersonaType =

@@ -13,14 +13,17 @@ import {
 } from 'lucide-react'
 import type { RankedLaptop } from '../types/api'
 import {
+  buildCardStoreOffers,
   computeStoreSavings,
   extractQuickSpecs,
   formatCardTitle,
   formatShortLaptopName,
 } from '../utils/laptopSummary'
 import { isPlaceholderPrice, isValidDisplayPrice } from '../utils/availability'
+import { formatEgp, formatNumber } from '../utils/formatters'
 import { safeExternalUrl } from '../utils/url'
 import { useUserSession } from '../context/UserSessionContext'
+import { ProductThumbnail } from './ProductThumbnail'
 import { CommunityPointText } from './CommunityPointText'
 import { ShareButton } from './ShareButton'
 import { WishlistButton } from './WishlistButton'
@@ -56,10 +59,9 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
   const isComingSoon = isPlaceholderPrice(laptop.effective_price_egp)
   const savings = computeStoreSavings(laptop)
   const showSavings = hasValidPrice && savings.storeCount >= 2 && savings.savingsEgp >= 200
-
-  const storeEntries = Object.entries(laptop.prices_by_store || {})
-    .filter(([, price]) => typeof price === 'number' && price > 0)
-    .sort(([, a], [, b]) => a - b)
+  const { offers: orderedOffers, hasCheaperOutOfStock } = buildCardStoreOffers(laptop)
+  const availableOffers = orderedOffers.filter((o) => o.isAvailable)
+  const unavailableOffers = orderedOffers.filter((o) => !o.isAvailable)
 
   return (
     <article className="result-card">
@@ -101,24 +103,23 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
       {/* Hero row */}
       <div className="rc-media">
         <div className="studio-well">
-          <img
+          <ProductThumbnail
             src={laptop.thumbnail_url}
             alt={laptop.title}
-            loading="lazy"
-            onError={(e) => {
-              ;(e.target as HTMLElement).style.display = 'none'
-            }}
+            brand={laptop.brand}
+            className="w-full h-full object-contain"
           />
         </div>
 
         <div className="min-w-0 space-y-2.5">
           {quickSpecs.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 min-w-0">
               {quickSpecs.map((chip) => (
                 <span
                   key={chip}
                   dir="ltr"
-                  className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1 text-[12px] font-mono tabular-nums text-[var(--text-secondary)]"
+                  title={chip}
+                  className="inline-flex items-center max-w-full truncate rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1 text-[11.5px] font-mono tabular-nums text-[var(--text-secondary)]"
                 >
                   {chip}
                 </span>
@@ -149,12 +150,22 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
           <div>
             <div className="micro">
-              {hasValidPrice ? (isAr ? 'أقل سعر حالي' : 'Current lowest price') : isAr ? 'حالة التوفر' : 'Availability'}
+              {hasValidPrice
+                ? hasCheaperOutOfStock
+                  ? isAr
+                    ? 'أقل سعر متوفر حالياً'
+                    : 'Lowest price in stock'
+                  : isAr
+                  ? 'أقل سعر حالي'
+                  : 'Current lowest price'
+                : isAr
+                ? 'حالة التوفر'
+                : 'Availability'}
             </div>
             {hasValidPrice ? (
               <div className="flex items-baseline gap-1.5">
-                <span className="font-display text-[24px] font-bold tabular-nums text-[var(--text-primary)]">
-                  {egp(laptop.effective_price_egp)}
+                <span className="font-display text-[24px] font-bold tabular-nums text-[var(--gold-bright)]">
+                  {formatEgp(laptop.effective_price_egp, lang)}
                 </span>
                 <span className="text-[12px] text-[var(--text-muted)]">{isAr ? 'ج.م' : 'EGP'}</span>
               </div>
@@ -170,7 +181,17 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
               </div>
             )}
             <div className="text-[12px] text-[var(--text-secondary)]">
-              {hasValidPrice ? (isAr ? 'أقل سعر في:' : 'Lowest at:') : isAr ? 'المتجر:' : 'Store:'}{' '}
+              {hasValidPrice
+                ? hasCheaperOutOfStock
+                  ? isAr
+                    ? 'أقل سعر متوفر في:'
+                    : 'Lowest in stock at:'
+                  : isAr
+                  ? 'أقل سعر في:'
+                  : 'Lowest at:'
+                : isAr
+                ? 'المتجر:'
+                : 'Store:'}{' '}
               <strong className="text-[var(--text-primary)]">{laptop.cheapest_store}</strong>
             </div>
           </div>
@@ -189,12 +210,12 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
           )}
         </div>
 
-        {storeEntries.length > 1 && (
+        {orderedOffers.length > 1 && (
           <div>
             <button
               type="button"
               onClick={() => setShowStores(!showStores)}
-              className="collapse-toggle !min-h-0 !py-1"
+              className="collapse-toggle"
               aria-expanded={showStores}
             >
               <span className="ct-left">
@@ -205,8 +226,8 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
                       ? 'إخفاء أسعار المتاجر'
                       : 'Hide store prices'
                     : isAr
-                    ? `كل أسعار المتاجر (${storeEntries.length})`
-                    : `All store prices (${storeEntries.length})`}
+                    ? `كل أسعار المتاجر (${orderedOffers.length})`
+                    : `All store prices (${orderedOffers.length})`}
                 </span>
               </span>
               <span className="ct-state">
@@ -215,28 +236,78 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
             </button>
 
             {showStores && (
-              <ul className="mt-1.5 space-y-1">
-                {storeEntries.map(([store, price]) => {
-                  const isCheapest =
-                    store.toLowerCase() === (laptop.cheapest_store || '').toLowerCase()
-                  return (
-                    <li
-                      key={store}
-                      className="flex items-center justify-between gap-2 text-[12px] py-0.5"
-                    >
-                      <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-                        {store}
-                        {isCheapest && (
-                          <span className="best-chip">{isAr ? 'الأرخص' : 'Cheapest'}</span>
-                        )}
-                      </span>
-                      <span className="font-mono tabular-nums text-[var(--text-primary)]">
-                        {egp(price)} {isAr ? 'ج.م' : 'EGP'}
-                      </span>
-                    </li>
-                  )
-                })}
-              </ul>
+              <div className="mt-1.5 space-y-2">
+                {availableOffers.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {availableOffers.map((off) => (
+                      <li
+                        key={off.storeKey}
+                        className="flex items-center justify-between gap-2 text-[12px] py-0.5"
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0 text-[var(--text-primary)] font-medium">
+                          <span className="truncate">{off.storeName}</span>
+                          {off.isCheapest && (
+                            <span className="best-chip">
+                              {hasCheaperOutOfStock
+                                ? isAr
+                                  ? 'الأرخص المتوفر'
+                                  : 'Best available'
+                                : isAr
+                                ? 'الأرخص'
+                                : 'Cheapest'}
+                            </span>
+                          )}
+                        </span>
+                        <span className="font-mono tabular-nums text-[var(--text-primary)] font-semibold shrink-0">
+                          {formatEgp(off.priceEgp, lang)} {isAr ? 'ج.م' : 'EGP'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {unavailableOffers.length > 0 && (
+                  <div className="pt-1.5 border-t border-[var(--border-subtle)] space-y-1">
+                    <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                      {isAr ? 'غير متوفر حالياً في:' : 'Currently out of stock at:'}
+                    </div>
+                    <ul className="space-y-1">
+                      {unavailableOffers.map((off) => (
+                        <li
+                          key={off.storeKey}
+                          className="flex items-center justify-between gap-2 text-[12px] py-0.5 opacity-70"
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0 text-[var(--text-secondary)]">
+                            <span className="truncate">{off.storeName}</span>
+                            <span
+                              className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10.5px] font-semibold shrink-0 ${
+                                off.isComingSoon
+                                  ? 'border-[var(--warning)] bg-[var(--warning-dim)] text-[var(--warning)]'
+                                  : 'border-[var(--danger)] bg-[var(--danger-dim)] text-[var(--danger)]'
+                              }`}
+                            >
+                              {off.isComingSoon
+                                ? isAr
+                                  ? 'قريباً'
+                                  : 'Coming soon'
+                                : isAr
+                                ? 'غير متوفر'
+                                : 'Out of stock'}
+                            </span>
+                          </span>
+                          <span className="font-mono tabular-nums text-[var(--text-muted)] line-through shrink-0">
+                            {isValidDisplayPrice(off.priceEgp)
+                              ? `${formatEgp(off.priceEgp, lang)} ${isAr ? 'ج.م' : 'EGP'}`
+                              : isAr
+                              ? 'غير محدد'
+                              : 'N/A'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -266,7 +337,7 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
                 'submit',
               )
             }
-            className="btn btn-secondary btn-sm !min-h-[28px] !px-2.5 !text-[11.5px] inline-flex items-center gap-1 shrink-0"
+              className="btn btn-secondary btn-sm min-h-[40px] px-3 text-[12px] inline-flex items-center gap-1 shrink-0"
           >
             <Plus className="w-3.5 h-3.5 text-[var(--gold)]" strokeWidth={2.2} />
             <span>{isAr ? 'أضف ميزة أو عيب' : 'Add Pros / Cons'}</span>
@@ -283,7 +354,7 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
             {(pros || []).map((pro, i) => (
               <li key={i}>
                 <span className="mk">✓</span>
-                <CommunityPointText text={pro} />
+                <CommunityPointText text={pro} lang={lang} />
               </li>
             ))}
             {(pros || []).length === 0 && (
@@ -306,7 +377,7 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
             {(cons || []).map((con, i) => (
               <li key={i}>
                 <span className="mk">!</span>
-                <CommunityPointText text={con} />
+                <CommunityPointText text={con} lang={lang} />
               </li>
             ))}
             {(cons || []).length === 0 && (
@@ -327,8 +398,8 @@ export const LaptopCard: React.FC<LaptopCardProps> = ({
       <p className="text-[12px] text-[var(--text-muted)]">
         {laptop.reviews_evidence_count > 0
           ? isAr
-            ? `مبني على ${laptop.reviews_evidence_count.toLocaleString('en-US')} مراجعة حقيقية`
-            : `Based on ${laptop.reviews_evidence_count.toLocaleString('en-US')} real reviews`
+            ? `مبني على ${formatNumber(laptop.reviews_evidence_count, lang)} مراجعة حقيقية`
+            : `Based on ${formatNumber(laptop.reviews_evidence_count, lang)} real reviews`
           : isAr
           ? 'بيانات مواصفات المتاجر فقط — بدون مراجعات مجتمع بعد'
           : 'Store spec data only — no community reviews yet'}

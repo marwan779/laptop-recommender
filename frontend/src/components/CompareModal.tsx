@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Award,
   BatteryCharging,
@@ -21,6 +21,9 @@ import {
   getUpgradeabilityTierInfo,
 } from '../utils/hardwareTiers'
 import { isOfferAvailable, isPlaceholderPrice, isValidDisplayPrice } from '../utils/availability'
+import { sortOffersInStockFirst } from '../utils/laptopSummary'
+import { useModalBehavior } from '../hooks/useModalBehavior'
+import { ProductThumbnail } from './ProductThumbnail'
 import { safeExternalUrl } from '../utils/url'
 
 interface CompareModalProps {
@@ -70,7 +73,7 @@ const joinParts = (parts: Array<string | number | null | undefined | false>) =>
   parts.filter((part) => part !== null && part !== undefined && part !== '' && part !== false).join(' · ')
 
 const specCell = (primary: React.ReactNode, secondary?: string) => (
-  <div dir="ltr" className="space-y-0.5 text-start tabular-nums">
+  <div dir="auto" className="space-y-0.5 text-start tabular-nums">
     <div className="font-medium">{primary}</div>
     {secondary ? (
       <div className="text-[12px] text-[var(--text-secondary)]">{secondary}</div>
@@ -104,6 +107,7 @@ const renderScoreCell = (score: number | null | undefined) => {
 
 export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClose }) => {
   const isAr = lang === 'ar'
+  const frameRef = useRef<HTMLDivElement | null>(null)
   const [states, setStates] = useState<LoadState[]>([])
   const [loading, setLoading] = useState(true)
   const [diffOnly, setDiffOnly] = useState(false)
@@ -115,6 +119,12 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
     power: false,
     connectivity: false,
     reviews: true,
+  })
+
+  useModalBehavior({
+    isOpen: true,
+    onClose,
+    containerRef: frameRef,
   })
 
   useEffect(() => {
@@ -141,14 +151,6 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
       cancelled = true
     }
   }, [entries])
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   const details = useMemo(
     () => states.map((state) => state.detail).filter((detail): detail is FullLaptopDetailResponse => !!detail),
@@ -189,17 +191,29 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
         {
           key: 'price',
           label: isAr ? 'أقل سعر' : 'Lowest price',
-          numeric: (detail) => (isValidDisplayPrice(detail.min_price_egp) ? detail.min_price_egp : null),
+          numeric: (detail) =>
+            detail.in_stock && isValidDisplayPrice(detail.min_price_egp)
+              ? detail.min_price_egp
+              : null,
           winnerMax: false,
-          compareKey: (detail) => (isValidDisplayPrice(detail.min_price_egp) ? detail.min_price_egp : null),
+          compareKey: (detail) =>
+            detail.in_stock && isValidDisplayPrice(detail.min_price_egp)
+              ? detail.min_price_egp
+              : null,
           value: (detail) =>
-            isValidDisplayPrice(detail.min_price_egp) ? (
+            detail.in_stock && isValidDisplayPrice(detail.min_price_egp) ? (
               <span className="font-display font-semibold tabular-nums text-[var(--gold)]">
                 {egp(detail.min_price_egp)} {isAr ? 'ج.م' : 'EGP'}
               </span>
             ) : (
               <span className="text-[12px] text-[var(--text-muted)]">
-                {isPlaceholderPrice(detail.min_price_egp) ? (isAr ? 'قريباً' : 'Coming soon') : '—'}
+                {isPlaceholderPrice(detail.min_price_egp)
+                  ? isAr
+                    ? 'قريباً'
+                    : 'Coming soon'
+                  : isAr
+                  ? 'غير متوفر'
+                  : 'Out of stock'}
               </span>
             ),
         },
@@ -234,7 +248,14 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
           compareKey: (detail) => `${detail.stores_count}-${detail.price_spread_egp ?? ''}`,
           value: (detail) => (
             <span className="tabular-nums">
-              {detail.stores_count} {isAr ? 'متاجر' : 'stores'}
+              {detail.stores_count}{' '}
+              {isAr
+                ? detail.stores_count === 1
+                  ? 'متجر'
+                  : 'متاجر'
+                : detail.stores_count === 1
+                ? 'store'
+                : 'stores'}
               {detail.price_spread_egp != null && detail.price_spread_egp > 0
                 ? ` · ${isAr ? 'فرق' : 'spread'} ${egp(detail.price_spread_egp)} ${isAr ? 'ج.م' : 'EGP'}`
                 : ''}
@@ -249,37 +270,48 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
               .map((offer) => `${offer.store_key}:${offer.price_egp}:${offer.in_stock}`)
               .join('|'),
           value: (detail) => {
-            const offers = (detail.offers || [])
-              .filter(
-                (offer) => (offer as { is_valid_price?: boolean }).is_valid_price !== false,
-              )
-              .sort((a, b) => a.price_egp - b.price_egp)
-              .slice(0, 4)
+            const offers = sortOffersInStockFirst(
+              (detail.offers || []).filter(
+                (offer) =>
+                  (offer as { is_valid_price?: boolean }).is_valid_price !== false &&
+                  isValidDisplayPrice(offer.price_egp),
+              ),
+            ).slice(0, 4)
             if (!offers.length) return '—'
             return (
               <ul className="space-y-1 text-[12px]">
                 {offers.map((offer) => {
                   const avail = isOfferAvailable(offer)
                   return (
-                    <li key={offer.store_key} className="flex items-center justify-between gap-2">
+                    <li
+                      key={offer.store_key}
+                      className={`flex items-center justify-between gap-2 ${
+                        !avail ? 'opacity-70' : ''
+                      }`}
+                    >
                       <span dir="auto" className="truncate text-[var(--text-secondary)]">
                         {offer.store_name}
                       </span>
-                      <span className={`whitespace-nowrap tabular-nums ${avail ? 'text-[var(--gold)]' : 'text-[var(--text-muted)]'}`}>
+                      <span
+                        className={`whitespace-nowrap tabular-nums ${
+                          avail
+                            ? 'text-[var(--gold)]'
+                            : 'text-[var(--text-muted)] line-through'
+                        }`}
+                      >
                         {isValidDisplayPrice(offer.price_egp) ? `${egp(offer.price_egp)} ${isAr ? 'ج.م' : 'EGP'}` : '—'}
-                        {!avail && (
-                          <span className="text-[var(--danger)]">
-                            {' '}
-                            {isPlaceholderPrice(offer.price_egp)
-                              ? isAr
-                                ? '(قريباً)'
-                                : '(Soon)'
-                              : isAr
-                              ? '(غير متوفر)'
-                              : '(OOS)'}
-                          </span>
-                        )}
                       </span>
+                      {!avail && (
+                        <span className="text-[11px] text-[var(--danger)] whitespace-nowrap">
+                          {isPlaceholderPrice(offer.price_egp)
+                            ? isAr
+                              ? '(قريباً)'
+                              : '(Soon)'
+                            : isAr
+                            ? '(غير متوفر)'
+                            : '(OOS)'}
+                        </span>
+                      )}
                     </li>
                   )
                 })}
@@ -794,7 +826,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
     },
   ]
 
-  const columns = `minmax(94px, 118px) repeat(${entries.length}, minmax(168px, 1fr))`
+  const columns = `minmax(106px, 128px) repeat(${entries.length}, minmax(175px, 230px))`
 
   const rowDiffers = (row: CompareRow) => {
     if (details.length < 2) return true
@@ -851,7 +883,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
               key={`${row.key}-${entry.id}`}
               className={`px-2.5 py-2 text-[12px] leading-[1.5] ${
                 isBest
-                  ? 'bg-[var(--success-dim)] text-[var(--success)] font-semibold shadow-[inset_0_0_0_1px_var(--success)]'
+                  ? 'bg-[var(--success-dim)] text-[var(--text-primary)] font-semibold shadow-[inset_0_0_0_1px_var(--success)]'
                   : 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
               }`}
             >
@@ -864,14 +896,22 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="compare-modal-title"
+      onClick={onClose}
+    >
       <div
-        className="modal-frame max-h-[92vh] sm:max-h-[88vh]"
+        ref={frameRef}
+        tabIndex={-1}
+        className="modal-frame max-h-[100dvh] sm:max-h-[88dvh]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="modal-header">
           <div className="min-w-0">
-            <h2 className="font-display text-[17px] font-semibold text-[var(--text-primary)]">
+            <h2 id="compare-modal-title" className="font-display text-[17px] font-semibold text-[var(--text-primary)]">
               {isAr ? 'مقارنة الأجهزة' : 'Compare laptops'}
             </h2>
             <p className="text-[12px] text-[var(--text-muted)]">
@@ -920,111 +960,128 @@ export const CompareModal: React.FC<CompareModalProps> = ({ entries, lang, onClo
                       : 'Expand all'}
                 </button>
                 <span className="md:hidden text-[12px] text-[var(--text-muted)]">
-                  {isAr ? 'اسحب الجدول جانباً لمشاهدة بقية الأجهزة ←' : 'Swipe the table sideways to see the other laptops →'}
+                  {isAr ? 'اسحب الجدول جانباً لمشاهدة بقية الأجهزة ←' : 'Swipe table horizontally to see all laptops →'}
                 </span>
               </div>
 
-              <div className="overflow-x-auto pb-2">
-                <div className="min-w-[420px]">
-                  <div
-                    className="grid gap-px bg-[var(--border-subtle)] rounded-[10px] overflow-hidden"
-                    style={{ gridTemplateColumns: columns }}
-                  >
-                    {/* Header */}
-                    <div className="bg-[var(--bg-raised)] cmp-sticky-cell" />
-                    {entries.map((entry, index) => {
-                      const state = states[index]
-                      return (
-                        <div key={entry.id} className="bg-[var(--bg-raised)] p-2.5 space-y-1.5">
-                          <div className="studio-well !aspect-[4/3] !p-1.5">
-                            <img src={entry.thumbnail_url} alt="" className="w-full h-full object-contain" />
-                          </div>
-                          <div dir="auto" className="cmp-name text-[12px] font-semibold text-[var(--text-primary)] line-clamp-2">
-                            {entry.title}
-                          </div>
-                          {state?.detail?.mpn && (
-                            <div
-                              dir="ltr"
-                              className="font-mono text-[12px] text-[var(--text-muted)] truncate"
-                            >
-                              {state.detail.brand ? `${state.detail.brand} · ` : ''}
-                              {state.detail.mpn}
-                            </div>
-                          )}
-                          {state?.error && (
-                            <p className="text-[12px] text-[var(--danger)] line-clamp-2">{state.error}</p>
-                          )}
-                        </div>
-                      )
-                    })}
-
-                    {/* Sections */}
-                    {sectionViews.map(({ section, rows: visibleRows }) => {
-                      if (diffOnly && visibleRows.length === 0) return null
-                      const open = expandedSections[section.id]
-                      return (
-                        <React.Fragment key={section.id}>
-                          <button
-                            type="button"
-                            className="cmp-section-header"
-                            aria-expanded={open}
-                            onClick={() => toggleSection(section.id)}
-                          >
-                            <span className="flex items-center gap-2 min-w-0">
-                              <span className="flex-none text-[var(--cyan)]">{section.icon}</span>
-                              <span className="truncate">{section.title}</span>
-                              <span className="flex-none rounded-md border border-[var(--border-subtle)] bg-[var(--bg-raised)] px-1.5 py-0.5 text-[12px] tabular-nums text-[var(--text-muted)]">
-                                {visibleRows.length}
-                              </span>
-                            </span>
-                            {open ? (
-                              <ChevronUp className="w-4 h-4 flex-none text-[var(--text-muted)]" />
-                            ) : (
-                              <ChevronDown className="w-4 h-4 flex-none text-[var(--text-muted)]" />
-                            )}
-                          </button>
-                          {open && visibleRows.map(renderRow)}
-                        </React.Fragment>
-                      )
-                    })}
-
-                    {diffOnly && !anyVisibleRows && (
+              <div className="w-full min-w-0 max-w-full overflow-x-auto pb-2 rounded-[10px] border border-[var(--border-subtle)]">
+                <div
+                  className="grid gap-px bg-[var(--border-subtle)] w-max min-w-full"
+                  style={{ gridTemplateColumns: columns }}
+                >
+                  {/* Sticky Header Row */}
+                  <div className="bg-[var(--bg-raised)] cmp-sticky-cell sticky top-0 z-20" />
+                  {entries.map((entry, index) => {
+                    const state = states[index]
+                    return (
                       <div
-                        style={{ gridColumn: '1 / -1' }}
-                        className="bg-[var(--bg-surface)] px-4 py-10 text-center text-[12px] text-[var(--text-muted)]"
+                        key={entry.id}
+                        className="bg-[var(--bg-raised)] p-2.5 space-y-1.5 sticky top-0 z-10 border-b border-[var(--border-subtle)]"
                       >
-                        {isAr
-                          ? 'تتطابق جميع الأجهزة المقارنة في هذه المواصفات.'
-                          : 'All compared laptops share identical values for these specs.'}
-                      </div>
-                    )}
-
-                    {/* CTA row */}
-                    <div className="bg-[var(--bg-raised)] cmp-sticky-cell" />
-                    {entries.map((entry, index) => {
-                      const detail = states[index]?.detail
-                      const safeOfferUrl = safeExternalUrl(detail?.cheapest_offer_url)
-                      return (
-                        <div key={`cta-${entry.id}`} className="bg-[var(--bg-surface)] p-2">
-                          {safeOfferUrl ? (
-                            <a
-                              href={safeOfferUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn btn-primary btn-sm w-full min-h-[40px]"
-                            >
-                              <span>
-                                {isAr ? `اشترِ من ${detail?.cheapest_store ?? ''}` : `Buy at ${detail?.cheapest_store ?? ''}`}
-                              </span>
-                              <ExternalLink className="w-3 h-3" strokeWidth={2} />
-                            </a>
-                          ) : (
-                            <span className="text-[12px] text-[var(--text-muted)]">—</span>
-                          )}
+                        <div className="studio-well aspect-[4/3] p-1.5 max-h-[110px]">
+                          <ProductThumbnail
+                            src={entry.thumbnail_url}
+                            alt={entry.title}
+                            brand={entry.brand}
+                            className="w-full h-full object-contain"
+                          />
                         </div>
-                      )
-                    })}
-                  </div>
+                        <div dir="auto" className="cmp-name text-[12px] font-semibold text-[var(--text-primary)] line-clamp-2">
+                          {entry.title}
+                        </div>
+                        {state?.detail?.mpn && (
+                          <div
+                            dir="ltr"
+                            className="font-mono text-[11px] text-[var(--text-muted)] truncate"
+                          >
+                            {state.detail.brand ? `${state.detail.brand} · ` : ''}
+                            {state.detail.mpn}
+                          </div>
+                        )}
+                        {state?.error && (
+                          <p className="text-[12px] text-[var(--danger)] line-clamp-2">{state.error}</p>
+                        )}
+                      </div>
+                    )
+                  })}
+
+                  {/* Sections */}
+                  {sectionViews.map(({ section, rows: visibleRows }) => {
+                    if (diffOnly && visibleRows.length === 0) return null
+                    const open = expandedSections[section.id]
+                    return (
+                      <React.Fragment key={section.id}>
+                        <button
+                          type="button"
+                          className="cmp-section-header"
+                          aria-expanded={open}
+                          onClick={() => toggleSection(section.id)}
+                        >
+                          <span className="sticky inset-inline-start-3 inline-flex items-center gap-2 min-w-0">
+                            <span className="flex-none text-[var(--cyan)]">{section.icon}</span>
+                            <span className="truncate">{section.title}</span>
+                            <span className="flex-none rounded-md border border-[var(--border-subtle)] bg-[var(--bg-raised)] px-1.5 py-0.5 text-[11px] tabular-nums text-[var(--text-muted)]">
+                              {visibleRows.length}
+                            </span>
+                          </span>
+                          {open ? (
+                            <ChevronUp className="w-4 h-4 flex-none text-[var(--text-muted)]" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 flex-none text-[var(--text-muted)]" />
+                          )}
+                        </button>
+                        {open && visibleRows.map(renderRow)}
+                      </React.Fragment>
+                    )
+                  })}
+
+                  {diffOnly && !anyVisibleRows && (
+                    <div
+                      style={{ gridColumn: '1 / -1' }}
+                      className="bg-[var(--bg-surface)] px-4 py-10 text-center text-[12px] text-[var(--text-muted)]"
+                    >
+                      {isAr
+                        ? 'تتطابق جميع الأجهزة المقارنة في هذه المواصفات.'
+                        : 'All compared laptops share identical values for these specs.'}
+                    </div>
+                  )}
+
+                  {/* CTA row */}
+                  <div className="bg-[var(--bg-raised)] cmp-sticky-cell" />
+                  {entries.map((entry, index) => {
+                    const detail = states[index]?.detail
+                    const safeOfferUrl = safeExternalUrl(detail?.cheapest_offer_url)
+                    const canBuy = Boolean(
+                      detail && detail.in_stock && isValidDisplayPrice(detail.min_price_egp),
+                    )
+                    return (
+                      <div key={`cta-${entry.id}`} className="bg-[var(--bg-surface)] p-2 flex items-center">
+                        {safeOfferUrl ? (
+                          <a
+                            href={safeOfferUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`btn min-h-[42px] h-auto py-2 px-3 text-[12.5px] leading-snug text-center w-full ${
+                              canBuy ? 'btn-primary' : 'btn-secondary opacity-80'
+                            }`}
+                          >
+                            <span>
+                              {canBuy
+                                ? isAr
+                                  ? `اشترِ من ${detail?.cheapest_store ?? ''}`
+                                  : `Buy at ${detail?.cheapest_store ?? ''}`
+                                : isAr
+                                ? `تحقق في ${detail?.cheapest_store ?? ''}`
+                                : `Check at ${detail?.cheapest_store ?? ''}`}
+                            </span>
+                            <ExternalLink className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                          </a>
+                        ) : (
+                          <span className="text-[12px] text-[var(--text-muted)]">—</span>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
             </>
