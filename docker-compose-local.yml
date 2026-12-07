@@ -19,7 +19,7 @@ services:
     logging: *logging
     cpus: 1.0
     mem_limit: 192m
-    image: nginx:1.27-alpine
+    image: nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
     user: nginx
     read_only: true
     tmpfs:
@@ -184,7 +184,7 @@ services:
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=users-service-database;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
       - Jwt__SecretKey=${USERS_JWT_SECRET:?USERS_JWT_SECRET must be set in .env (see .env.example)}
       - GoogleAuth__ClientId=${GOOGLE_CLIENT_ID:-}
-      - EmailVerification__PublicBaseUrl=${PUBLIC_BASE_URL:-https://lappick.com}
+      - EmailVerification__PublicBaseUrl=${PUBLIC_BASE_URL:-https://lappick.site}
       - RabbitMq__HostName=rabbitmq
       - RabbitMq__UserName=${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}
       - RabbitMq__Password=${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
@@ -220,7 +220,7 @@ services:
       - ENVIRONMENT=${APP_ENV:-production}
       - PORT=8080
       - LOG_LEVEL=info
-      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-https://lappick.com}
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-https://lappick.site}
       - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}@redis:6379/0
       - RABBITMQ_URL=amqp://${RABBITMQ_USER:?RABBITMQ_USER must be set in .env}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}@rabbitmq:5672/
       - RABBITMQ_EXCHANGE_NAME=laptop_events
@@ -243,7 +243,7 @@ services:
     logging: *logging
     cpus: 1.5
     mem_limit: 768m
-    image: postgres:18-alpine
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     container_name: laptop-recommender-postgres
     restart: unless-stopped
     environment:
@@ -266,7 +266,7 @@ services:
     logging: *logging
     cpus: 1.0
     mem_limit: 768m
-    image: rabbitmq:3.13-management-alpine
+    image: rabbitmq:3.13-management-alpine@sha256:606d8c0d6b3c18d1da9afc53bc7cdb2a8d5486df91b5a9830e9e07626c9ae281
     container_name: laptop-recommender-rabbitmq
     hostname: "${RABBITMQ_HOSTNAME:-}"
     restart: unless-stopped
@@ -292,7 +292,7 @@ services:
     logging: *logging
     cpus: 0.75
     mem_limit: 512m
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     container_name: laptop-recommender-redis
     restart: unless-stopped
     environment:
