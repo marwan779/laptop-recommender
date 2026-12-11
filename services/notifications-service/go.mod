@@ -3,7 +3,7 @@ module github.com/marwan779/laptop-recommender/services/notifications-service
 go 1.26.11
 
 require (
-	github.com/rabbitmq/amqp091-go v1.10.0
+	github.com/rabbitmq/amqp091-go v1.17.0
 	github.com/redis/go-redis/v9 v9.7.3
 )
 
