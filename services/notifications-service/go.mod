@@ -1,6 +1,6 @@
 module github.com/marwan779/laptop-recommender/services/notifications-service
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/rabbitmq/amqp091-go v1.17.0
