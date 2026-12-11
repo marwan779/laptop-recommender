@@ -52,3 +52,11 @@ Both Compose files rendered successfully with the pinned dependency images. The 
 - GitHub Actions workflow validation and the Git whitespace check passed.
 
 Complete the remaining builds in CI and scan their final digests. Runtime Trivy scans cover files in the final image. JavaScript bundled into frontend assets still needs the lockfile dependency audit in CI.
+
+## PR #75 follow-up
+
+The hosted scan reproduced the critical findings for the notifications, scraper, and AI images.
+
+- Notifications now uses `amqp091-go v1.17.0`, which includes the fixes identified by the hosted dependency audit.
+- The scraper now builds and runs on pinned Ubuntu 24.04 with Python 3.12. Ubuntu ships a fix for the `libxml2` finding `CVE-2026-6653`. [Ubuntu security advisory](https://ubuntu.com/security/CVE-2026-6653)
+- AI now pins Sentence Transformers to the fixed version `5.6.0`. Trivy still flags `CVE-2026-45829` and `CVE-2026-45833` in the latest published ChromaDB wheel, `1.5.9`. The service uses ChromaDB in-process through `PersistentClient`. The upstream advisories describe the Python HTTP server, and both findings remain visible to the image gate. [Upstream release issue](https://github.com/chroma-core/chroma/issues/7909)
