@@ -14,7 +14,14 @@ WORKDIR /app
 COPY requirements.txt .
 
 RUN --mount=type=cache,target=/root/.cache/pip \
-    /opt/venv/bin/pip install -r requirements.txt
+    /opt/venv/bin/pip install --no-compile -r requirements.txt
+
+# Lapick only uses yt-dlp for YouTube. Keep the credential-bearing Shahid
+# extractor out of the runtime venv and remove its eager and lazy registrations.
+RUN extractors=/opt/venv/lib/python3.12/site-packages/yt_dlp/extractor \
+    && sed -i -e '/^from \.shahid import ($/,/^)$/d' -e '/^from \.shahid import /d' "$extractors/_extractors.py" \
+    && sed -i -e "s/'ShahidIE': ShahidIE, //g" -e "s/'ShahidShowIE': ShahidShowIE, //g" "$extractors/lazy_extractors.py" \
+    && rm -f "$extractors/shahid.py"
 
 FROM base AS runner
 
