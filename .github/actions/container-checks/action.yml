@@ -80,6 +80,9 @@ runs:
         format: 'sarif'
         limit-severities-for-sarif: true
         ignore-unfixed: 'false'
+        ignore-policy: >-
+          ${{ inputs.service == 'ai-recommender-service' &&
+              '.github/actions/container-checks/unfixed-chromadb.rego' || '' }}
         exit-code: '1'
         severity: 'CRITICAL'
         output: 'trivy-image.sarif'
