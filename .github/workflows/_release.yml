@@ -1,0 +1,89 @@
+name: Service prerelease
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        required: true
+        type: string
+      directory:
+        required: true
+        type: string
+
+jobs:
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: lapick-release-${{ inputs.service }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Calculate the service version
+        id: version
+        uses: paulhatch/semantic-version@5ae1354e589c5a67345fb2c6e65b025ff676d7c7 # v6.0.7
+        with:
+          tag_prefix: ${{ inputs.service }}-v
+          change_path: >-
+            ${{ inputs.directory }} .github/workflows .github/actions scripts/ci
+            docker-compose.yml docker-compose-local.yml docker nginx dockerfile_security.rego
+          search_commit_body: true
+
+      - name: Check the candidate version
+        shell: bash
+        env:
+          SERVICE: ${{ inputs.service }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if git show-ref --verify --quiet "refs/tags/$SERVICE-v$VERSION"; then
+            echo "Stable tag $SERVICE-v$VERSION already exists." >&2
+            exit 1
+          fi
+
+      - name: Build and check the container
+        uses: ./.github/actions/container-checks
+        with:
+          service: ${{ inputs.service }}
+          directory: ${{ inputs.directory }}
+          build-args: >-
+            ${{ inputs.service == 'frontend' && format('VITE_GOOGLE_CLIENT_ID={0}', vars.GOOGLE_CLIENT_ID) || '' }}
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Publish the prerelease image and GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVICE: ${{ inputs.service }}
+          VERSION: ${{ steps.version.outputs.version }}
+          GHCR_IMAGE_PREFIX: ${{ vars.GHCR_IMAGE_PREFIX || 'lapick' }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${GHCR_IMAGE_PREFIX,,}-$SERVICE"
+          # Each retry gets a distinct candidate tag.
+          tag="$SERVICE-v$VERSION-rc.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          docker tag "$SERVICE:$GITHUB_SHA" "$image:$tag"
+          docker push "$image:$tag"
+          digest=$(docker buildx imagetools inspect "$image:$tag" --format '{{json .Manifest}}' |
+            jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))')
+
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          jq -n --arg service "$SERVICE" --arg tag "$tag" --arg image "$image" \
+            --arg digest "$digest" --arg commit "$GITHUB_SHA" \
+            '$ARGS.named' > "$work/lapick-image.json"
+          gh release create "$tag" "$work/lapick-image.json" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --latest=false --title "$tag" \
+            --notes "Image $image@$digest built from commit $GITHUB_SHA."

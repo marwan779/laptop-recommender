@@ -556,9 +556,9 @@ async def test_ingest_from_file_persists_review_sources_and_exposes_detail_idemp
         encoding="utf-8",
     )
 
-    svc = ReviewIntelligenceService()
-    first = await svc.ingest_from_file(db_session, source_path=reviews_file, commit=False)
-    second = await svc.ingest_from_file(db_session, source_path=reviews_file, commit=False)
+    svc = ReviewIntelligenceService(reviews_json_path=reviews_file)
+    first = await svc.ingest_from_file(db_session, source_path=reviews_file.name, commit=False)
+    second = await svc.ingest_from_file(db_session, source_path=reviews_file.name, commit=False)
 
     assert first.status == "SUCCESS"
     assert first.sql_laptops_updated == 1
@@ -750,7 +750,8 @@ async def test_zero_evidence_ingestion_keeps_has_reviews_false_and_enforces_cool
         encoding="utf-8",
     )
 
-    res = await ReviewIntelligenceService().ingest_from_file(db_session, source_path=reviews_file, commit=False)
+    svc = ReviewIntelligenceService(reviews_json_path=reviews_file)
+    res = await svc.ingest_from_file(db_session, source_path=reviews_file.name, commit=False)
     assert res.sql_laptops_updated == 1
 
     db_session.expire_all()

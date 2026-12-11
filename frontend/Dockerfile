@@ -1,7 +1,7 @@
 # ==============================================================================
 # Stage 1: Build production React/Vite assets
 # ==============================================================================
-FROM node:22-alpine AS builder
+FROM node:22-alpine3.24@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS builder
 
 WORKDIR /app
 
@@ -18,7 +18,7 @@ RUN npm run build
 # ==============================================================================
 # Stage 2: Serve using hardened, non-root Nginx on port 3000
 # ==============================================================================
-FROM nginx:1.27-alpine AS runner
+FROM nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 AS runner
 
 # Copy customized Nginx configuration for SPA routing on port 3000
 COPY nginx.conf /etc/nginx/nginx.conf

@@ -1,3 +1,5 @@
+import json
+
 """Integration tests for the catalog laptop detail API routes."""
 
 import pytest
@@ -9,12 +11,19 @@ from app.main import app
 from app.services.catalog_query_service import CatalogQueryService
 
 
+@pytest.fixture(autouse=True)
+def local_catalog_file(tmp_path, monkeypatch, catalog_payload):
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(catalog_payload), encoding="utf-8")
+    monkeypatch.setattr("app.services.catalog_query_service.FALLBACK_CATALOG_PATH", path)
+
+
 @pytest.mark.asyncio
-async def test_get_laptop_detail_by_canonical_id_success(db_session: AsyncSession):
+async def test_get_laptop_detail_by_canonical_id_success(seeded_db_session: AsyncSession):
     """Querying by canonical_id returns 200 OK with full 35+ hardware specs, offers, and metrics."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -78,11 +87,11 @@ async def test_get_laptop_detail_by_canonical_id_success(db_session: AsyncSessio
 
 
 @pytest.mark.asyncio
-async def test_get_laptop_detail_by_uuid_success(db_session: AsyncSession):
+async def test_get_laptop_detail_by_uuid_success(seeded_db_session: AsyncSession):
     """Querying by database UUID resolves correctly."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -104,11 +113,11 @@ async def test_get_laptop_detail_by_uuid_success(db_session: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_get_laptop_detail_by_mpn_success(db_session: AsyncSession):
+async def test_get_laptop_detail_by_mpn_success(seeded_db_session: AsyncSession):
     """Querying by manufacturer part number (MPN) resolves correctly."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -130,11 +139,11 @@ async def test_get_laptop_detail_by_mpn_success(db_session: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_get_catalog_laptop_detail_alias(db_session: AsyncSession):
+async def test_get_catalog_laptop_detail_alias(seeded_db_session: AsyncSession):
     """The alias route /api/v1/catalog/laptops/{laptop_id} also works."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -148,11 +157,11 @@ async def test_get_catalog_laptop_detail_alias(db_session: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_get_laptop_detail_not_found(db_session: AsyncSession):
+async def test_get_laptop_detail_not_found(seeded_db_session: AsyncSession):
     """Querying a non-existent laptop returns 404 Not Found."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -178,11 +187,11 @@ async def test_catalog_query_service_offline_fallback():
 
 
 @pytest.mark.asyncio
-async def test_list_laptops_paginated_with_review_fields(db_session: AsyncSession):
+async def test_list_laptops_paginated_with_review_fields(seeded_db_session: AsyncSession):
     """The catalog browse endpoint returns paginated cards with review intelligence."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -243,17 +252,17 @@ async def test_list_laptops_paginated_with_review_fields(db_session: AsyncSessio
 
 
 @pytest.mark.asyncio
-async def test_list_laptops_price_and_brand_filters(db_session: AsyncSession):
+async def test_list_laptops_price_and_brand_filters(seeded_db_session: AsyncSession):
     """Price and brand query parameters strictly constrain catalog results."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        resp = await client.get("/api/v1/laptops?brand=ASUS&max_price=90000&limit=100")
+        resp = await client.get("/api/v1/laptops?brand=ASUS&max_price=90000&limit=24")
         assert resp.status_code == 200
         data = resp.json()
 
@@ -287,17 +296,17 @@ async def test_catalog_query_service_list_laptops_offline_fallback():
 
 
 @pytest.mark.asyncio
-async def test_list_laptops_metric_filter_narrows_results(db_session: AsyncSession):
+async def test_list_laptops_metric_filter_narrows_results(seeded_db_session: AsyncSession):
     """Metric gates only return laptops meeting every requested minimum score."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        baseline = await client.get("/api/v1/laptops?limit=100&in_stock_only=false")
+        baseline = await client.get("/api/v1/laptops?limit=24&in_stock_only=false")
         assert baseline.status_code == 200
         base_items = baseline.json()["items"]
         gpu_scores = [
@@ -309,7 +318,7 @@ async def test_list_laptops_metric_filter_narrows_results(db_session: AsyncSessi
 
         threshold = sorted(gpu_scores)[len(gpu_scores) // 2]
         filtered = await client.get(
-            f"/api/v1/laptops?limit=100&in_stock_only=false&min_gpu_score={threshold}"
+            f"/api/v1/laptops?limit=24&in_stock_only=false&min_gpu_score={threshold}"
         )
         assert filtered.status_code == 200
         data = filtered.json()
@@ -328,7 +337,7 @@ async def test_list_laptops_metric_filter_narrows_results(db_session: AsyncSessi
 async def test_catalog_query_service_metric_fallback_filter():
     """Offline fallback applies the same metric gates without a database session."""
     service = CatalogQueryService(session=None)
-    baseline = await service.list_laptops(limit=100, in_stock_only=False)
+    baseline = await service.list_laptops(limit=24, in_stock_only=False)
     assert baseline.items
 
     thermals = [
@@ -340,7 +349,7 @@ async def test_catalog_query_service_metric_fallback_filter():
 
     threshold = sorted(thermals)[len(thermals) // 2]
     filtered = await service.list_laptops(
-        limit=100,
+        limit=24,
         in_stock_only=False,
         min_thermals_score=threshold,
     )
@@ -358,10 +367,10 @@ def _assert_ascending_cursor_order(items: list[dict]) -> None:
 
 
 @pytest.mark.asyncio
-async def test_cursor_pagination_next_prev_roundtrip(db_session: AsyncSession):
+async def test_cursor_pagination_next_prev_roundtrip(seeded_db_session: AsyncSession):
     """Keyset pagination never duplicates rows and prev restores the prior slice."""
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 

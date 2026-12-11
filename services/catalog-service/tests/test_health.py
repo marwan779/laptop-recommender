@@ -44,9 +44,9 @@ async def test_health_endpoint_db_failure(async_client: AsyncClient):
     app.dependency_overrides[get_db] = lambda: mock_session
     try:
         response = await async_client.get("/health")
-        assert response.status_code == 200
+        assert response.status_code == 503
         data = response.json()
-        assert data["status"] == "ok"
+        assert data["status"] == "degraded"
         assert "unhealthy" in data["database"]
     finally:
         app.dependency_overrides.pop(get_db, None)

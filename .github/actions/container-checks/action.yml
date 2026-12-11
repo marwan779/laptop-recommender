@@ -1,0 +1,95 @@
+name: Container checks
+description: Scan sources, build and smoke-test the local image, and enforce the critical image gate
+inputs:
+  service:
+    description: Service name used for the image and report names
+    required: true
+  directory:
+    description: Service build context
+    required: true
+  build-args:
+    description: Optional Docker build arguments, one per line
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Clean checkout for PR container checks
+      if: github.event_name == 'pull_request'
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      with:
+        persist-credentials: false
+
+    - name: Scan service source for secrets
+      if: github.event_name == 'pull_request'
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        version: 'v0.77.0'
+        scan-type: fs
+        scan-ref: ${{ inputs.directory }}
+        scanners: secret
+        format: sarif
+        output: trivy-source.sarif
+        exit-code: '1'
+
+    - name: Upload Trivy source report
+      if: always() && hashFiles('trivy-source.sarif') != ''
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      with:
+        name: ${{ inputs.service }}-trivy-source
+        path: trivy-source.sarif
+
+    - name: Run Semgrep SAST for frontend, users, and notifications
+      if: >-
+        github.event_name == 'pull_request' &&
+        contains(fromJSON('["frontend", "users-service", "notifications-service"]'), inputs.service)
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: pipx run --spec semgrep==1.188.0 semgrep scan --config p/default --severity ERROR --error --strict --metrics=off --disable-version-check .
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+    - name: Build container image
+      uses: docker/build-push-action@d08e5c354a6adb9ed34480a06d141179aa583294 # v7.0.0
+      env:
+        DOCKER_BUILD_RECORD_UPLOAD: 'false'
+      with:
+        context: ${{ inputs.directory }}
+        load: true
+        push: false
+        tags: ${{ inputs.service }}:${{ github.sha }}
+        labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+        build-args: ${{ inputs.build-args }}
+
+    - name: Smoke-test the image
+      shell: bash
+      working-directory: .
+      env:
+        SERVICE: ${{ inputs.service }}
+      run: bash scripts/ci/smoke-image.sh "$SERVICE" "$SERVICE:$GITHUB_SHA"
+
+    - name: Block critical Trivy image findings
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        version: 'v0.77.0'
+        scan-type: 'image'
+        cache: 'false'
+        scanners: vuln,secret,misconfig
+        image-ref: ${{ inputs.service }}:${{ github.sha }}
+        format: 'sarif'
+        limit-severities-for-sarif: true
+        ignore-unfixed: 'false'
+        ignore-policy: >-
+          ${{ inputs.service == 'ai-recommender-service' &&
+              '.github/actions/container-checks/unfixed-chromadb.rego' || '' }}
+        exit-code: '1'
+        severity: 'CRITICAL'
+        output: 'trivy-image.sarif'
+
+    - name: Upload Trivy image report
+      if: always() && hashFiles('trivy-image.sarif') != ''
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      with:
+        name: ${{ inputs.service }}-trivy-image
+        path: trivy-image.sarif

@@ -29,11 +29,11 @@ from app.main import app
 
 
 @pytest_asyncio.fixture
-async def api_client(db_session: AsyncSession):
+async def api_client(seeded_db_session: AsyncSession):
     """Provide an AsyncClient wired to the test DB session and a fresh InMemoryCacheProvider."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
     app.state.cache = InMemoryCacheProvider(default_ttl_seconds=300)
@@ -410,11 +410,11 @@ async def test_cache_disabled_setting_bypasses_middleware(
 
 
 @pytest.mark.asyncio
-async def test_redis_failure_fails_open_and_serves_from_database(db_session: AsyncSession):
+async def test_redis_failure_fails_open_and_serves_from_database(seeded_db_session: AsyncSession):
     """If Redis throws a connection error mid-request, the endpoint still returns 200 OK from DB."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     broken_redis = AsyncMock()
     broken_redis.get.side_effect = RedisError("Redis socket timeout")

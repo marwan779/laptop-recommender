@@ -1,0 +1,45 @@
+name: node service CI
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        shell: bash
+        working-directory: frontend
+        run: npm ci
+      - name: Lint frontend source
+        shell: bash
+        working-directory: frontend
+        run: npm run lint
+      - name: Run frontend tests with the 80% coverage gate
+        shell: bash
+        working-directory: frontend
+        run: npm run test:coverage
+      - name: Audit frontend dependencies
+        shell: bash
+        working-directory: frontend
+        run: npm audit --audit-level=high
+      - name: Build and check the container
+        if: "!cancelled() && steps.checkout.outcome == 'success'"
+        uses: ./.github/actions/container-checks
+        with:
+          service: frontend
+          directory: frontend
+          build-args: VITE_GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}

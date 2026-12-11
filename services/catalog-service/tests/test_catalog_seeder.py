@@ -1,4 +1,6 @@
 import uuid
+from unittest.mock import Mock
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -189,6 +191,60 @@ def _build_sample_catalog_item(
             },
         },
     }
+
+
+@pytest.mark.asyncio
+async def test_seeder_stages_catalog_entities_before_price_history():
+    session = Mock(spec=AsyncSession)
+    result = Mock()
+    result.scalars.return_value.all.return_value = []
+    session.execute.return_value = result
+    item = _build_sample_catalog_item("seed-unit", mpn=" seed-mpn ", min_price=55000)
+    item["derived_metrics"]["community_reviews"] = {"review_sources": []}
+
+    summary = await CatalogSeederRepository(session).upsert_catalog(
+        {"laptops": [{"title": "Missing catalog identifier"}, item]}
+    )
+
+    staged = [call.args[0] for call in session.add.call_args_list]
+    laptop, = [obj for obj in staged if isinstance(obj, LaptopConfiguration)]
+    history = [obj for obj in staged if isinstance(obj, OfferPriceHistory)]
+    assert summary.total_laptops_processed == 2
+    assert (summary.new_laptops_created, summary.offers_created, summary.metrics_created) == (1, 2, 1)
+    assert laptop.canonical_id == "seed-unit"
+    assert laptop.mpn == "seed-mpn"
+    assert laptop.ram_speed_mhz == 5600
+    assert float(laptop.metrics.gpu_score) == 88.0
+    assert {entry.offer_id for entry in history} == {offer.id for offer in laptop.offers}
+    assert all(entry.laptop_configuration_id == laptop.id for entry in history)
+    assert session.flush.await_count == 4
+
+
+@pytest.mark.asyncio
+async def test_seeder_reuses_hardware_match_and_records_changed_offer_prices():
+    session = Mock(spec=AsyncSession)
+    existing = LaptopConfiguration(id=uuid.uuid4(), canonical_id="original", review_sources=[])
+    seeder = CatalogSeederRepository(session)
+    item = _build_sample_catalog_item("original", mpn="SEED-MPN", min_price=55000)
+    result = Mock()
+    result.scalars.return_value.all.return_value = [existing]
+    session.execute.return_value = result
+    await seeder.upsert_catalog({"laptops": [item]})
+    offer_ids = {offer.store_key: offer.id for offer in existing.offers}
+    session.reset_mock()
+
+    updated = _build_sample_catalog_item("new-identifier", mpn="seed-mpn", min_price=52000)
+    summary = await seeder.upsert_catalog({"laptops": [updated]})
+
+    assert summary.new_laptops_created == 0
+    assert (summary.laptops_updated, summary.offers_updated, summary.metrics_updated) == (1, 2, 1)
+    assert existing.canonical_id == "new-identifier"
+    assert existing.previous_min_price_egp == 55000
+    assert existing.min_price_egp == 52000
+    assert {offer.store_key: offer.id for offer in existing.offers} == offer_ids
+    history = [call.args[0] for call in session.add.call_args_list]
+    assert history and all(isinstance(entry, OfferPriceHistory) for entry in history)
+    assert {entry.offer_id for entry in history} == set(offer_ids.values())
 
 
 @pytest.mark.asyncio
