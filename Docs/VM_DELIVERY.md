@@ -53,12 +53,12 @@ Docker should print its version. The last two checks should exit successfully. I
 
 ## 2. Ask the owner to create and install the GitHub App
 
-**`marwan779` does this in GitHub.** The project is owned by their account.
+**An owner of the `lappick` organization does this in GitHub.** The repository is now `lappick/laPick`. If the App was installed before the move, confirm that its installation in the `lappick` organization includes `laPick`. Use that installation's ID for the VM.
 
-1. Go to **Settings → Developer settings → GitHub Apps → New GitHub App**. Name it **Lapick VM Delivery** and enter `https://github.com/marwan779/laptop-recommender` as its homepage.
+1. Open the **lappick organization settings → Developer settings → GitHub Apps → New GitHub App**. Name it **Lapick VM Delivery** and enter `https://github.com/lappick/laPick` as its homepage.
 2. Turn off **Webhook → Active** and leave the callback URL blank. The VM calls GitHub directly.
 3. Under **Repository permissions**, set **Contents → Read-only** and **Deployments → Read and write**. Choose **Only on this account**, then create the app.
-4. Open **Install App → Only select repositories**, select `laptop-recommender`, and install. Record the **App ID** from the app settings and the **Installation ID** from the installation settings URL.
+4. Open **Install App → Only select repositories**, select `laPick`, and install. Record the **App ID** from the app settings and the **Installation ID** from the installation settings URL.
 5. In the app settings, click **Generate a private key** to download the `.pem`. You need that file and both IDs for the VM setup. [Register an app](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app) · [Install an app](https://docs.github.com/en/apps/using-github-apps/installing-your-own-github-app)
 
 ## 3. Copy the downloaded key to the VM
@@ -129,7 +129,7 @@ jwt = b".".join((unsigned, encode(signature))).decode()
 request = Request(
     f"https://api.github.com/app/installations/{installation}/access_tokens",
     data=json.dumps({
-        "repositories": ["laptop-recommender"],
+        "repositories": ["laPick"],
         "permissions": {"contents": "read", "deployments": "write"},
     }).encode(),
     headers={
@@ -208,14 +208,17 @@ This login lets Docker download the image. The GitHub App token handles release 
 Do the first switch during an approved VM change, with automatic delivery disabled for Frontend. Use the same checkout directory, Compose project name, and environment files you use today. That keeps the existing containers, networks, and volumes associated with the same project.
 
 1. **Save the local Frontend image.** Give the image currently running a local backup tag. You can use it to recover if the first switch fails.
-2. **Choose and pull one stable Frontend release.** Read its `lapick-image.json` asset in GitHub. Use its `image` and `digest` together, such as `ghcr.io/marwan779/lapick-frontend@sha256:…`. Pull it before replacing the container so a registry failure leaves the current site serving.
+2. **Choose and pull one stable Frontend release.** Read its `lapick-image.json` asset in GitHub. Use its `image` and `digest` together, such as `ghcr.io/lappick/lapick-frontend@sha256:…`. Pull it before replacing the container so a registry failure leaves the current site serving.
 3. **Switch just Frontend.** Apply a temporary override with that image and target only `frontend`. `--no-build` uses the pulled image, and `--no-deps` leaves related services alone. Reload Nginx after the replacement so it picks up Frontend's container address, then check the site through HTTPS. Expect a brief interruption when the single Frontend container is replaced. [Compose rollout options](https://docs.docker.com/reference/cli/docker/compose/up/)
 
-The approved change can use the commands below. Replace the image reference with the value from the release asset.
+Choose a release built under the new `lappick` namespace. If you only have
+a prerelease from the old namespace, publish a new candidate from the moved
+repository before promoting it. The approved change can use the commands
+below. Replace the image reference with the value from the release asset.
 
 ```sh
 compose_file=docker-compose-local.yml
-release_image='ghcr.io/marwan779/lapick-frontend@sha256:<release-digest>'
+release_image='ghcr.io/lappick/lapick-frontend@sha256:<release-digest>'
 frontend_id=$(docker compose -f "$compose_file" ps -q frontend)
 running_image=$(docker inspect --format '{{.Image}}' "$frontend_id")
 docker image tag "$running_image" lapick-frontend:before-delivery
@@ -244,13 +247,13 @@ GitHub metadata without deploying or posting a status.
 
 ```sh
 sudo -H -u lapick-deploy python3 scripts/deploy/lapick.py \
-  --repo marwan779/laptop-recommender --compose docker-compose-local.yml \
+  --repo lappick/laPick --compose docker-compose-local.yml \
   adopt --service frontend --tag '<stable-frontend-tag>' --digest 'sha256:<release-digest>'
 
 sudo systemd-run --wait --pipe --collect \
   --property=User=lapick-deploy --property=WorkingDirectory="$PWD" \
   --property=LoadCredential=github-token:/run/lapick-credentials/github-token \
-  /usr/bin/python3 scripts/deploy/lapick.py --repo marwan779/laptop-recommender \
+  /usr/bin/python3 scripts/deploy/lapick.py --repo lappick/laPick \
   --compose docker-compose-local.yml reconcile --service frontend
 ```
 
@@ -302,6 +305,6 @@ Once the watcher manages Frontend, keep manual `--build` commands targeted to se
 - **Failure.** The rollout failed. If the VM verified rollback, the status names the version it restored.
 - **Unconfirmed.** The VM result did not reach GitHub within 20 minutes. A delayed callback can update the deployment history later. The promotion run still records the timeout.
 
-Add one service at a time after verifying the first automatic Frontend rollout and a rollback on a disposable stack. Keep database migrations on their own approved path, since an image rollback cannot reverse a schema change. When you onboard the AI batch worker, promotion prepares its image for the next batch. The watcher reports that it ran successfully after the batch exits successfully. Run it with `python3 scripts/deploy/lapick.py --repo marwan779/laptop-recommender --compose docker-compose-local.yml batch` from the same checkout.
+Add one service at a time after verifying the first automatic Frontend rollout and a rollback on a disposable stack. Keep database migrations on their own approved path, since an image rollback cannot reverse a schema change. When you onboard the AI batch worker, promotion prepares its image for the next batch. The watcher reports that it ran successfully after the batch exits successfully. Run it with `python3 scripts/deploy/lapick.py --repo lappick/laPick --compose docker-compose-local.yml batch` from the same checkout.
 
 For a local check of the watcher, run `python3 -B -m unittest discover -s scripts/deploy -v`.

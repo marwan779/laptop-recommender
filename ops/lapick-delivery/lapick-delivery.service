@@ -12,6 +12,6 @@ StateDirectory=lapick-delivery
 StateDirectoryMode=0700
 LoadCredential=github-token:/run/lapick-credentials/github-token
 Environment=GH_PROMPT_DISABLED=1
-ExecStart=/usr/bin/python3 /opt/lapick/scripts/deploy/lapick.py --repo marwan779/laptop-recommender --gateway-ca /etc/lapick-delivery/origin-ca.pem reconcile --service frontend --apply
+ExecStart=/usr/bin/python3 /opt/lapick/scripts/deploy/lapick.py --repo lappick/laPick --gateway-ca /etc/lapick-delivery/origin-ca.pem reconcile --service frontend --apply
 TimeoutStartSec=18min
 NoNewPrivileges=true
