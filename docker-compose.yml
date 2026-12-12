@@ -276,6 +276,18 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+      - ./docker/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    command:
+      - sh
+      - -c
+      - |
+        (
+          until su-exec rabbitmq rabbitmq-diagnostics -q check_running >/dev/null 2>&1; do
+            sleep 1
+          done
+          su-exec rabbitmq rabbitmqctl import_definitions /etc/rabbitmq/definitions.json
+        ) &
+        exec docker-entrypoint.sh rabbitmq-server
     healthcheck:
       test:
         - CMD-SHELL

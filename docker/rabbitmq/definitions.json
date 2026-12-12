@@ -1,0 +1,64 @@
+{
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "laptop_events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "laptop_events.dlx",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "ai.reviews.ready.jobs.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "ai.reviews.ready.jobs",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "laptop_events.dlx",
+        "x-dead-letter-routing-key": "dlq.ai.reviews.ready.jobs"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "laptop_events.dlx",
+      "vhost": "/",
+      "destination": "ai.reviews.ready.jobs.dlq",
+      "destination_type": "queue",
+      "routing_key": "dlq.ai.reviews.ready.jobs",
+      "arguments": {}
+    },
+    {
+      "source": "laptop_events",
+      "vhost": "/",
+      "destination": "ai.reviews.ready.jobs",
+      "destination_type": "queue",
+      "routing_key": "reviews.ready.event",
+      "arguments": {}
+    }
+  ]
+}
