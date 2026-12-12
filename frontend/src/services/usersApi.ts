@@ -23,6 +23,7 @@ import type {
   VerifyEmailRequest,
   WishlistItem,
 } from '../types/users'
+import { generateIdempotencyKey, IDEMPOTENCY_HEADER, isMutatingMethod } from '../utils/idempotency'
 
 const USERS_API_BASE = '/api/v1/users'
 const LEGACY_ACCESS_TOKEN_KEY = 'lr_access_token'
@@ -76,6 +77,7 @@ export async function refreshAccessToken(): Promise<string | null> {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
+          [IDEMPOTENCY_HEADER]: generateIdempotencyKey(),
         },
         body: JSON.stringify({}),
       })
@@ -110,6 +112,9 @@ async function usersFetch<T>(
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
+  if (isMutatingMethod(init.method) && !headers.has(IDEMPOTENCY_HEADER)) {
+    headers.set(IDEMPOTENCY_HEADER, generateIdempotencyKey())
+  }
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
   }
@@ -123,7 +128,7 @@ async function usersFetch<T>(
   if (response.status === 401 && retryOnUnauthorized) {
     const newToken = await refreshAccessToken()
     if (newToken) {
-      return usersFetch<T>(path, init, false)
+      return usersFetch<T>(path, { ...init, headers }, false)
     }
   }
 

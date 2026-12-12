@@ -11,6 +11,7 @@ import {
   formatTelemetryHeader,
   getPageTelemetrySnapshot,
 } from '../hooks/useInteractionTelemetry'
+import { generateIdempotencyKey, IDEMPOTENCY_HEADER } from '../utils/idempotency'
 
 const API_BASE = '/api/v1'
 ensurePageTelemetryListener()
@@ -40,12 +41,14 @@ async function getRecommendSessionToken(forceRefresh = false): Promise<string | 
 export async function fetchRecommendations(
   req: RecommendationRequest,
   retryOnForbidden = true,
+  idempotencyKey = generateIdempotencyKey(),
 ): Promise<RecommendationResponse> {
   const token = await getRecommendSessionToken()
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
     'X-Interaction-Telemetry': formatTelemetryHeader(getPageTelemetrySnapshot()),
+    [IDEMPOTENCY_HEADER]: idempotencyKey,
   }
   if (token) {
     headers['X-Recommend-Token'] = token
@@ -61,7 +64,7 @@ export async function fetchRecommendations(
     cachedRecommendToken = null
     const freshToken = await getRecommendSessionToken(true)
     if (freshToken) {
-      return fetchRecommendations(req, false)
+      return fetchRecommendations(req, false, idempotencyKey)
     }
   }
 

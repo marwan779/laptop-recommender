@@ -1,4 +1,5 @@
 import { getAccessToken } from './usersApi'
+import { generateIdempotencyKey, IDEMPOTENCY_HEADER } from '../utils/idempotency'
 import type {
   BatchReviewDecision,
   BatchReviewResponse,
@@ -60,6 +61,7 @@ export async function submitBatchReview(
       headers: {
         ...buildAdminHeaders(),
         'Content-Type': 'application/json',
+        [IDEMPOTENCY_HEADER]: generateIdempotencyKey(),
       },
       credentials: 'include',
       body: JSON.stringify({
