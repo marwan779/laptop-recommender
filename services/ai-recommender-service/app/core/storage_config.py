@@ -13,13 +13,22 @@ _AMBIENT_AWS_AUTH_ENV_VARS = (
     "AWS_CONTAINER_CREDENTIALS_FULL_URI",
     "AWS_PROFILE",
 )
+_DEV_ENVIRONMENTS = frozenset({"dev", "development", "local", "test"})
+
+
+def _resolve_env_file() -> Path | None:
+    """Load local .env only in dev/local/test environments; prod relies solely on machine/IAM injection."""
+    env = os.getenv("ENVIRONMENT", "development").strip().lower()
+    if env in _DEV_ENVIRONMENTS:
+        return Path(__file__).resolve().parent.parent.parent / ".env"
+    return None
 
 
 class StorageSettings(BaseSettings):
     """Configuration for Object Storage (AWS S3 & S3-Compatible providers like MinIO/LocalStack)."""
 
     model_config = SettingsConfigDict(
-        env_file=Path(__file__).resolve().parent.parent.parent / ".env",
+        env_file=_resolve_env_file(),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -65,4 +74,4 @@ class StorageSettings(BaseSettings):
 @lru_cache(maxsize=1)
 def get_storage_settings() -> StorageSettings:
     """Singleton provider for StorageSettings."""
-    return StorageSettings()
+    return StorageSettings(_env_file=_resolve_env_file())

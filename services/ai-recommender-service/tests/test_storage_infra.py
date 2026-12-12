@@ -380,3 +380,19 @@ def test_storage_settings_empty_strings_fall_back_to_defaults(monkeypatch: pytes
     settings = StorageSettings(_env_file=None)
     assert settings.aws_s3_use_ssl is True
     assert settings.aws_s3_force_path_style is False
+
+
+def test_resolve_env_file_by_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.storage_config import _resolve_env_file
+
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    assert _resolve_env_file() is not None
+
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    assert _resolve_env_file() is not None
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    assert _resolve_env_file() is None
+
+    monkeypatch.setenv("ENVIRONMENT", "prod")
+    assert _resolve_env_file() is None

@@ -79,6 +79,22 @@ def test_storage_settings_configuration(monkeypatch):
     assert empty_env.aws_s3_force_path_style is False
 
 
+def test_resolve_env_file_by_environment(monkeypatch):
+    from app.core.storage_config import _resolve_env_file
+
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    assert _resolve_env_file() is not None
+
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    assert _resolve_env_file() is not None
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    assert _resolve_env_file() is None
+
+    monkeypatch.setenv("ENVIRONMENT", "prod")
+    assert _resolve_env_file() is None
+
+
 def test_storage_factory_resolution(storage_settings, mock_s3_client):
     service = StorageFactory.create(settings=storage_settings, boto3_client=mock_s3_client)
     assert isinstance(service, IObjectStorageService)
