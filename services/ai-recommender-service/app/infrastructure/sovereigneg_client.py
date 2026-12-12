@@ -46,8 +46,17 @@ def _call_sovereigneg_model(
     """
     load_enricher_env()
     url_base = (base_url or os.getenv("ENRICHER_LLM_BASE_URL") or "").strip().rstrip("/")
-    token = (api_key or os.getenv("ENRICHER_LLM_API_KEY") or "").strip()
-    if not url_base or not token:
+    if api_key is not None:
+        candidate_tokens = [api_key.strip()] if api_key.strip() else []
+    else:
+        primary_tok = (os.getenv("ENRICHER_LLM_API_KEY") or "").strip()
+        fallback_tok = (os.getenv("ENRICHER_LLM_FALLBACK_API_KEY") or "").strip()
+        candidate_tokens = []
+        for tok in (primary_tok, fallback_tok):
+            if tok and tok not in candidate_tokens:
+                candidate_tokens.append(tok)
+
+    if not url_base or not candidate_tokens:
         return None, {
             "model": model,
             "latency_sec": 0.0,
@@ -61,10 +70,6 @@ def _call_sovereigneg_model(
         }
 
     endpoint = f"{url_base}/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json",
-    }
 
     m_low = model.lower()
     req_messages = [
@@ -110,34 +115,45 @@ def _call_sovereigneg_model(
 
     try:
         with httpx.Client(timeout=timeout_sec) as client:
-            resp = client.post(endpoint, headers=headers, json=payload)
-            http_status = resp.status_code
-            # Retry selectively on HTTP 400 if provider rejects optional thinking or format params
-            if resp.status_code == 400:
-                err_body = resp.text.lower()
-                retry_payload = dict(payload)
-                changed = False
-                if "chat_template_kwargs" in retry_payload and (
-                    "chat_template_kwargs" in err_body
-                    or "enable_thinking" in err_body
-                    or "extra" in err_body
-                    or "unknown" in err_body
-                    or "unrecognized" in err_body
-                ):
-                    retry_payload.pop("chat_template_kwargs", None)
-                    changed = True
-                if "reasoning_effort" in err_body and "reasoning_effort" in retry_payload:
-                    retry_payload.pop("reasoning_effort", None)
-                    changed = True
-                if "response_format" in err_body and "response_format" in retry_payload:
-                    retry_payload.pop("response_format", None)
-                    changed = True
-                if not changed and "chat_template_kwargs" in retry_payload:
-                    retry_payload.pop("chat_template_kwargs", None)
-                    changed = True
-                if changed:
-                    resp = client.post(endpoint, headers=headers, json=retry_payload)
-                    http_status = resp.status_code
+            resp = None
+            for idx, tok in enumerate(candidate_tokens):
+                headers = {
+                    "Authorization": f"Bearer {tok}",
+                    "Content-Type": "application/json",
+                }
+                resp = client.post(endpoint, headers=headers, json=payload)
+                http_status = resp.status_code
+                # Fall back to backup key on auth/quota/rate-limit errors
+                if http_status in (401, 402, 403, 429) and idx + 1 < len(candidate_tokens):
+                    continue
+                # Retry selectively on HTTP 400 if provider rejects optional thinking or format params
+                if resp.status_code == 400:
+                    err_body = resp.text.lower()
+                    retry_payload = dict(payload)
+                    changed = False
+                    if "chat_template_kwargs" in retry_payload and (
+                        "chat_template_kwargs" in err_body
+                        or "enable_thinking" in err_body
+                        or "extra" in err_body
+                        or "unknown" in err_body
+                        or "unrecognized" in err_body
+                    ):
+                        retry_payload.pop("chat_template_kwargs", None)
+                        changed = True
+                    if "reasoning_effort" in err_body and "reasoning_effort" in retry_payload:
+                        retry_payload.pop("reasoning_effort", None)
+                        changed = True
+                    if "response_format" in err_body and "response_format" in retry_payload:
+                        retry_payload.pop("response_format", None)
+                        changed = True
+                    if not changed and "chat_template_kwargs" in retry_payload:
+                        retry_payload.pop("chat_template_kwargs", None)
+                        changed = True
+                    if changed:
+                        resp = client.post(endpoint, headers=headers, json=retry_payload)
+                        http_status = resp.status_code
+                break
+            assert resp is not None
             resp.raise_for_status()
             resp_json = resp.json()
     except Exception as exc:
