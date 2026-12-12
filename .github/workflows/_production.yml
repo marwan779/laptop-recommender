@@ -14,14 +14,17 @@ jobs:
   promote:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: production
+    timeout-minutes: 30
+    environment:
+      name: production
+      deployment: false
     concurrency:
       group: lapick-release-${{ inputs.service }}
       cancel-in-progress: false
     permissions:
       contents: write
       packages: write
+      deployments: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -35,10 +38,12 @@ jobs:
           password: ${{ github.token }}
 
       - name: Promote the verified prerelease image
+        id: promotion
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           SERVICE: ${{ inputs.service }}
+          VM_DELIVERY_SERVICES: ${{ vars.LAPICK_VM_DELIVERY_SERVICES }}
           PRERELEASE: ${{ inputs.prerelease }}
           GHCR_IMAGE_PREFIX: ${{ vars.GHCR_IMAGE_PREFIX || 'lapick' }}
         run: |
@@ -84,7 +89,42 @@ jobs:
           fi
           test "$(image_digest "$image:$stable")" = "$digest"
           mkdir "$work/stable"
-          jq --arg tag "$stable" '.tag = $tag' "$work/lapick-image.json" > "$work/stable/lapick-image.json"
-          gh release create "$stable" "$work/stable/lapick-image.json" --repo "$GITHUB_REPOSITORY" \
+          manifest="$work/stable/lapick-image.json"
+          jq --arg tag "$stable" '.tag = $tag' "$work/lapick-image.json" > "$manifest"
+
+          if [[ " $VM_DELIVERY_SERVICES " == *" $SERVICE "* ]]; then
+            deadline=$(( $(date +%s) + 1200 ))
+            jq --argjson deadline "$deadline" '.rollout_deadline = $deadline' "$manifest" > "$work/payload.json"
+            jq --arg ref "$commit" --arg service "$SERVICE" --arg tag "$stable" '
+              {
+                ref: $ref, task: "lapick:vm", auto_merge: false, required_contexts: [],
+                environment: ("production/" + $service), production_environment: true,
+                description: $tag, payload: .
+              }
+            ' "$work/payload.json" > "$work/deployment.json"
+            deployment_id=$(gh api --method POST "repos/$GITHUB_REPOSITORY/deployments" --input "$work/deployment.json" |
+              jq -er '.id | select(type == "number" and . > 0)')
+            jq --argjson id "$deployment_id" '.deployment_id = $id' "$work/payload.json" > "$manifest"
+          fi
+
+          if ! gh release create "$stable" "$manifest" --repo "$GITHUB_REPOSITORY" \
             --target "$commit" --latest=false --title "$stable" \
-            --notes "Promoted $PRERELEASE using image $image@$digest."
+            --notes "Promoted $PRERELEASE using image $image@$digest."; then
+            if [[ -n "${deployment_id:-}" ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses" \
+                -f state=error -f description='Could not publish the stable release' -F auto_inactive=false >/dev/null
+            fi
+            exit 1
+          fi
+          echo "deployment_id=${deployment_id:-}" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for VM rollout result
+        if: steps.promotion.outputs.deployment_id != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_ID: ${{ steps.promotion.outputs.deployment_id }}
+          SERVICE: ${{ inputs.service }}
+        run: |
+          python3 scripts/deploy/lapick.py --repo "$GITHUB_REPOSITORY" wait \
+            --deployment-id "$DEPLOYMENT_ID" --service "$SERVICE"

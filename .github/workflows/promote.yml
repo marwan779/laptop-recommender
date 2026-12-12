@@ -28,6 +28,7 @@ jobs:
     permissions:
       contents: write
       packages: write
+      deployments: write
     uses: ./.github/workflows/_production.yml
     with:
       service: ${{ inputs.service }}
