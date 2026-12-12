@@ -45,6 +45,20 @@ class ICacheProvider(ABC):
         ...
 
     @abstractmethod
+    async def set_nx(self, key: str, value: bytes, ttl_seconds: int = 86400) -> bool:
+        """Atomically store a value only if the key does not already exist.
+
+        Args:
+            key: Unique cache key to claim.
+            value: Raw payload bytes to store on successful claim.
+            ttl_seconds: Expiration time for the claim in seconds.
+
+        Returns:
+            True if the key was claimed, False if it already existed.
+        """
+        ...
+
+    @abstractmethod
     async def delete(self, key: str) -> None:
         """Remove a specific key from the cache.
 

@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import setup_exception_handlers
-from app.api.middlewares import CorrelationIdMiddleware, ResponseCacheMiddleware
+from app.api.middlewares import CorrelationIdMiddleware, IdempotencyMiddleware, ResponseCacheMiddleware
 from app.api.routes.catalog import router as catalog_router
 from app.api.routes.health import router as health_router
 from app.api.routes.recommendations import router as recommendations_router
@@ -109,7 +109,8 @@ app = FastAPI(
 # Exception handlers
 setup_exception_handlers(app)
 
-# Middlewares (LIFO execution: CorrelationId -> ResponseCache -> Route)
+# Middlewares (LIFO execution: CORS -> CorrelationId -> ResponseCache -> Idempotency -> Route)
+app.add_middleware(IdempotencyMiddleware)
 app.add_middleware(ResponseCacheMiddleware)
 app.add_middleware(CorrelationIdMiddleware)
 app.add_middleware(
@@ -117,8 +118,8 @@ app.add_middleware(
     allow_origins=settings.cors_allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Recommend-Token", "X-Correlation-ID", "Authorization", "X-API-Key"],
-    expose_headers=["X-Cache", "X-Correlation-ID"],
+    allow_headers=["Content-Type", "X-Recommend-Token", "X-Correlation-ID", "Authorization", "X-API-Key", "Idempotency-Key"],
+    expose_headers=["X-Cache", "X-Correlation-ID", "Idempotency-Replayed"],
 )
 
 # Register routes

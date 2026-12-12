@@ -14,6 +14,12 @@ public interface ICacheProvider
         int? ttlSeconds = null,
         CancellationToken cancellationToken = default);
 
+    Task<bool> SetIfNotExistsAsync(
+        string key,
+        byte[] value,
+        int ttlSeconds,
+        CancellationToken cancellationToken = default);
+
     Task DeleteAsync(string key, CancellationToken cancellationToken = default);
 
     Task<int> ClearPrefixAsync(string prefix, CancellationToken cancellationToken = default);

@@ -10,6 +10,7 @@ namespace Users.Infrastructure.Caching;
 public sealed class InMemoryCacheProvider(IDateTimeProvider dateTimeProvider) : ICacheProvider
 {
     private readonly ConcurrentDictionary<string, CacheEntry> _entries = new(StringComparer.Ordinal);
+    private readonly object _lock = new();
 
     public Task<byte[]?> GetAsync(string key, CancellationToken cancellationToken = default)
     {
@@ -43,6 +44,34 @@ public sealed class InMemoryCacheProvider(IDateTimeProvider dateTimeProvider) : 
 
         _entries[key] = new CacheEntry(value, expiresAt);
         return Task.CompletedTask;
+    }
+
+    public Task<bool> SetIfNotExistsAsync(
+        string key,
+        byte[] value,
+        int ttlSeconds,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_lock)
+        {
+            var now = dateTimeProvider.UtcNow;
+            if (_entries.TryGetValue(key, out var existing))
+            {
+                if (existing.ExpiresAtUtc is null || existing.ExpiresAtUtc > now)
+                {
+                    return Task.FromResult(false);
+                }
+            }
+
+            DateTime? expiresAt = ttlSeconds > 0
+                ? now.AddSeconds(ttlSeconds)
+                : null;
+
+            _entries[key] = new CacheEntry(value, expiresAt);
+            return Task.FromResult(true);
+        }
     }
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken = default)

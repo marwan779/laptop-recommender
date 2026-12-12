@@ -58,6 +58,17 @@ class InMemoryCacheProvider(ICacheProvider):
 
         self._store[key] = (raw_bytes, expires_at)
 
+    async def set_nx(self, key: str, value: bytes | str, ttl_seconds: int = 86400) -> bool:
+        """Atomically claim a key; returns False when an unexpired entry already exists."""
+        if not self._healthy:
+            return True
+
+        if await self.get(key) is not None:
+            return False
+
+        await self.set(key, value, ttl_seconds=ttl_seconds)
+        return True
+
     async def delete(self, key: str) -> None:
         self._store.pop(key, None)
 

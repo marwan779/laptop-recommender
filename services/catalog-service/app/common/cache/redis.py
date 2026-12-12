@@ -90,6 +90,23 @@ class RedisCacheProvider(ICacheProvider):
         except (RedisError, OSError) as exc:
             logger.warning("Redis SET failed for key '%s' (%s); continuing.", key, exc)
 
+    async def set_nx(self, key: str, value: bytes | str, ttl_seconds: int = 86400) -> bool:
+        """Atomically claim a key using SET NX EX; fail-open on Redis errors."""
+        if self._client is None:
+            return True
+
+        raw_bytes = value.encode("utf-8") if isinstance(value, str) else value
+        try:
+            result = await self._client.set(key, raw_bytes, ex=ttl_seconds, nx=True)
+            return bool(result)
+        except (RedisError, OSError) as exc:
+            logger.warning(
+                "Redis SET NX failed for key '%s' (%s); allowing processing (fail-open).",
+                key,
+                exc,
+            )
+            return True
+
     async def delete(self, key: str) -> None:
         """Delete a key from Redis; logs and continues on connection error."""
         if self._client is None:

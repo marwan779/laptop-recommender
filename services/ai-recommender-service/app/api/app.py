@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.middlewares import APIKeyAuthMiddleware
+from app.api.middlewares import APIKeyAuthMiddleware, IdempotencyMiddleware
 from app.api.routes import _get_service, router
 from app.common.cache import InMemoryCacheProvider, RedisCacheProvider
 from app.common.logger import configure_logging, get_logger
@@ -86,5 +86,6 @@ app = FastAPI(
     description="10-column Vector TOPSIS + Jina-v3 (512d) Dual-Vector ChromaDB + Deterministic Workloads API.",
     lifespan=lifespan,
 )
+app.add_middleware(IdempotencyMiddleware)
 app.add_middleware(APIKeyAuthMiddleware)
 app.include_router(router)

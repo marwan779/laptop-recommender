@@ -70,6 +70,31 @@ public sealed class RedisCacheProvider(
         }
     }
 
+    public async Task<bool> SetIfNotExistsAsync(
+        string key,
+        byte[] value,
+        int ttlSeconds,
+        CancellationToken cancellationToken = default)
+    {
+        if (connectionMultiplexer is null)
+        {
+            return MissingConnection(true);
+        }
+
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var database = connectionMultiplexer.GetDatabase();
+            var expiry = ttlSeconds > 0 ? TimeSpan.FromSeconds(ttlSeconds) : (TimeSpan?)null;
+            return await database.StringSetAsync(key, value, expiry, When.NotExists);
+        }
+        catch (Exception ex) when (IsCacheFailure(ex))
+        {
+            LogFailure(ex, nameof(SetIfNotExistsAsync), key);
+            return true;
+        }
+    }
+
     public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
     {
         if (connectionMultiplexer is null)

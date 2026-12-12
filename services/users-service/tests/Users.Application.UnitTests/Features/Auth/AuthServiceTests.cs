@@ -406,6 +406,13 @@ public sealed class AuthServiceTests
             return Task.CompletedTask;
         }
 
+        public Task<bool> SetIfNotExistsAsync(
+            string key,
+            byte[] value,
+            int ttlSeconds,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(_store.TryAdd(key, value));
+
         public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
         {
             _store.Remove(key);

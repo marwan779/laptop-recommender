@@ -89,6 +89,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseMiddleware<ResponseCacheMiddleware>();
+app.UseMiddleware<IdempotencyMiddleware>();
 
 app.MapControllers();
 

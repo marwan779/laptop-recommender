@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.middlewares import APIKeyAuthMiddleware
+from app.api.middlewares import APIKeyAuthMiddleware, IdempotencyMiddleware
 from app.api.routes.price_monitor import router as price_monitor_router
 from app.api.routes.scrape import router as scrape_router
 from app.common.cache import InMemoryCacheProvider, RedisCacheProvider
@@ -97,15 +97,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Middlewares run in LIFO order: the API key guard is registered first so
-# CORSMiddleware remains the outermost layer and decorates 401/503 responses too.
+# Middlewares run in LIFO order: CORSMiddleware -> APIKeyAuthMiddleware -> IdempotencyMiddleware -> Route.
+app.add_middleware(IdempotencyMiddleware)
 app.add_middleware(APIKeyAuthMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[],
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["X-API-Key", "Content-Type"],
+    allow_headers=["X-API-Key", "Content-Type", "Idempotency-Key"],
+    expose_headers=["Idempotency-Replayed"],
 )
 
 # Route mounts

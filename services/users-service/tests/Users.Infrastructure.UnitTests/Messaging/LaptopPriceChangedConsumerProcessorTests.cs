@@ -196,6 +196,9 @@ public sealed class LaptopPriceChangedConsumerProcessorTests
         public Task SetAsync(string key, byte[] value, int? ttlSeconds = null, CancellationToken cancellationToken = default)
             => Task.CompletedTask;
 
+        public Task<bool> SetIfNotExistsAsync(string key, byte[] value, int ttlSeconds, CancellationToken cancellationToken = default)
+            => Task.FromResult(true);
+
         public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
             => Task.CompletedTask;
 

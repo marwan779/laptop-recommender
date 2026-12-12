@@ -132,6 +132,7 @@ public sealed class DependencyInjectionAndAuthEdgeTests
         private readonly Dictionary<string, byte[]> _d = new();
         public Task<byte[]?> GetAsync(string key, CancellationToken cancellationToken = default) => Task.FromResult(_d.TryGetValue(key, out var v) ? v : null);
         public Task SetAsync(string key, byte[] value, int? ttlSeconds = null, CancellationToken cancellationToken = default) { _d[key] = value; return Task.CompletedTask; }
+        public Task<bool> SetIfNotExistsAsync(string key, byte[] value, int ttlSeconds, CancellationToken cancellationToken = default) => Task.FromResult(_d.TryAdd(key, value));
         public Task DeleteAsync(string key, CancellationToken cancellationToken = default) { _d.Remove(key); return Task.CompletedTask; }
         public Task<int> ClearPrefixAsync(string prefix, CancellationToken cancellationToken = default) => Task.FromResult(0);
         public Task<bool> HealthCheckAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);

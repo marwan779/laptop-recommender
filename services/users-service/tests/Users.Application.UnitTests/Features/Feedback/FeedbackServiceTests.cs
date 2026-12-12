@@ -177,6 +177,7 @@ public sealed class FeedbackServiceTests
     {
         public Task<byte[]?> GetAsync(string key, CancellationToken cancellationToken = default) => Task.FromResult<byte[]?>(null);
         public Task SetAsync(string key, byte[] value, int? ttlSeconds = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<bool> SetIfNotExistsAsync(string key, byte[] value, int ttlSeconds, CancellationToken cancellationToken = default) => Task.FromResult(true);
         public Task DeleteAsync(string key, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task<int> ClearPrefixAsync(string prefix, CancellationToken cancellationToken = default) => Task.FromResult(1);
         public Task<bool> HealthCheckAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
