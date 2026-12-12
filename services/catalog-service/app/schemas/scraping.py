@@ -28,6 +28,10 @@ class ScrapeTriggerRequest(BaseModel):
         default=False,
         description="Whether to dispatch summary email notification upon completion",
     )
+    skip_icecat: bool = Field(
+        default=False,
+        description="Whether scraper-service skips Stage 3/4 Icecat enrichment",
+    )
 
 
 class ScrapeTriggerResponse(BaseModel):

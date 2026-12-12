@@ -364,6 +364,39 @@ async def test_scraping_runner_no_upload_to_s3_flag_sets_payload_false(db_sessio
 
 
 @pytest.mark.asyncio
+async def test_scraping_runner_skip_icecat_flag_sets_payload_true(db_session: AsyncSession):
+    import json
+    from scripts.run_scraping_cron import ScrapingCronCliRunner
+
+    engine = _fake_engine()
+    runner = ScrapingCronCliRunner(
+        session_factory=lambda: db_session,
+        engine=engine,
+        stdout=io.StringIO(),
+    )
+
+    exit_code = await runner.run(["--commit", "--store", "compumarts", "--skip-icecat"])
+
+    assert exit_code == 0
+    assert runner.received_options.skip_icecat is True
+    row = (
+        (
+            await db_session.execute(
+                select(OutboxMessage)
+                .where(OutboxMessage.event_type == EventType.CATALOG_SCRAPE_COMMAND)
+                .order_by(OutboxMessage.created_at.desc())
+            )
+        )
+        .scalars()
+        .first()
+    )
+    assert row is not None
+    payload = json.loads(row.payload_json)["payload"]
+    assert payload["skip_icecat"] is True
+    engine.dispose.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_reviews_runner_limit_and_no_upload_to_s3(db_session: AsyncSession):
     import json
     from scripts.run_reviews_cron import ReviewsCronCliRunner
@@ -423,3 +456,51 @@ async def test_reviews_runner_limit_and_no_upload_to_s3(db_session: AsyncSession
     assert len(payload["targets"]) == 1
     assert payload["upload_to_s3"] is False
     engine.dispose.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_scraping_runner_icecat_cli_flags_and_client_payload(monkeypatch):
+    from unittest.mock import MagicMock
+    from app.schemas.scraping import ScrapeTriggerRequest
+    from app.services.scraper_client import ScraperClientService
+    from scripts.run_scraping_cron import ScrapingCronCliRunner
+
+    runner = ScrapingCronCliRunner(stdout=io.StringIO())
+    parser = runner.build_parser()
+
+    default_opts = runner.build_options(parser.parse_args(["--commit"]))
+    assert default_opts.skip_icecat is False
+
+    skip_opts = runner.build_options(parser.parse_args(["--commit", "--skip-icecat"]))
+    assert skip_opts.skip_icecat is True
+
+    with_opts = runner.build_options(parser.parse_args(["--commit", "--with-icecat"]))
+    assert with_opts.skip_icecat is False
+
+    captured = {}
+
+    class FakeBatchRepo:
+        def __init__(self, _session):
+            pass
+
+        async def record_batch_log(self, **_kwargs):
+            return MagicMock(status="QUEUED", pointers_sent=[])
+
+    class FakeOutboxRepo:
+        def __init__(self, _session):
+            pass
+
+        async def insert_outbox_event(self, **kwargs):
+            captured["command"] = kwargs["payload"]
+
+    monkeypatch.setattr("app.services.scraper_client.BatchLogRepository", FakeBatchRepo)
+    monkeypatch.setattr("app.services.scraper_client.OutboxRepository", FakeOutboxRepo)
+    monkeypatch.setattr(ScraperClientService, "get_active_store_pointers", AsyncMock(return_value=[]))
+
+    fake_session = AsyncMock()
+    await ScraperClientService().trigger_scrape_job(
+        session=fake_session,
+        request=ScrapeTriggerRequest(store_key="compumarts", skip_icecat=True),
+        dispatch_mode="outbox",
+    )
+    assert captured["command"].payload.skip_icecat is True

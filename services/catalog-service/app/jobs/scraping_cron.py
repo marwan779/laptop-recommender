@@ -33,6 +33,7 @@ class ScrapingCronJob:
         level: int | None = None,
         send_email: bool | None = None,
         upload_to_bucket: bool = True,
+        skip_icecat: bool = False,
         commit: bool = False,
         dry_run: bool = False,
     ) -> ScrapeTriggerResponse:
@@ -46,6 +47,7 @@ class ScrapingCronJob:
             force_full_crawl=force_full_crawl,
             upload_to_bucket=upload_to_bucket,
             send_email=send_email if send_email is not None else settings.scraping_cron_send_email,
+            skip_icecat=skip_icecat,
         )
 
         logger.info(

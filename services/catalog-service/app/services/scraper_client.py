@@ -99,6 +99,7 @@ class ScraperClientService:
                 force_full_crawl=request.force_full_crawl,
                 upload_to_bucket=request.upload_to_bucket,
                 send_email=request.send_email,
+                skip_icecat=request.skip_icecat,
             ),
         )
         await outbox_repo.insert_outbox_event(
@@ -135,6 +136,7 @@ class ScraperClientService:
             "until_model": until_models if until_models else None,
             "send_email": request.send_email,
             "upload_to_bucket": request.upload_to_bucket,
+            "skip_icecat": request.skip_icecat,
         }
 
         # Dispatch non-blocking request to scraper-service

@@ -134,6 +134,7 @@ class ScraperMessageConsumer:
             output_dir=None if payload.upload_to_bucket else "scraping results",
             upload_to_bucket=payload.upload_to_bucket,
             send_email=payload.send_email,
+            skip_icecat=payload.skip_icecat,
         )
 
         if not await self._claim(command.event_id, command.event_type):

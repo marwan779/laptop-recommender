@@ -43,6 +43,7 @@ class ScrapingCliOptions(BaseCliJobOptions):
     level: int | None = None
     send_email: bool | None = None
     upload_to_bucket: bool = True
+    skip_icecat: bool = False
     wait: bool = False
     timeout_seconds: float = 600.0
 
@@ -92,6 +93,20 @@ class ScrapingCronCliRunner(BaseCliJobRunner[ScrapingCliOptions, ScrapeTriggerRe
             default=True,
             help="Skip S3 upload, save JSON locally on disk, and emit catalog.ready.event with s3_key=None",
         )
+        icecat_group = parser.add_mutually_exclusive_group()
+        icecat_group.add_argument(
+            "--skip-icecat",
+            dest="skip_icecat",
+            action="store_true",
+            default=False,
+            help="Skip Stage 3/4 Icecat enrichment during scraping",
+        )
+        icecat_group.add_argument(
+            "--with-icecat",
+            dest="skip_icecat",
+            action="store_false",
+            help="Run Stage 3/4 Icecat enrichment during scraping (default)",
+        )
         parser.add_argument(
             "--wait",
             action="store_true",
@@ -114,6 +129,7 @@ class ScrapingCronCliRunner(BaseCliJobRunner[ScrapingCliOptions, ScrapeTriggerRe
             level=parsed_args.level,
             send_email=parsed_args.send_email,
             upload_to_bucket=parsed_args.upload_to_bucket,
+            skip_icecat=parsed_args.skip_icecat,
             wait=parsed_args.wait,
             timeout_seconds=parsed_args.timeout,
         )
@@ -127,6 +143,7 @@ class ScrapingCronCliRunner(BaseCliJobRunner[ScrapingCliOptions, ScrapeTriggerRe
             level=options.level,
             send_email=options.send_email,
             upload_to_bucket=options.upload_to_bucket,
+            skip_icecat=options.skip_icecat,
         )
 
     def render_summary(self, result: ScrapeTriggerResponse, options: ScrapingCliOptions) -> None:
@@ -141,6 +158,7 @@ class ScrapingCronCliRunner(BaseCliJobRunner[ScrapingCliOptions, ScrapeTriggerRe
         print(f"Stores Targeted: {', '.join(result.stores_targeted)}", file=self._stdout)
         print(f"Watermarks Sent: {len(result.pointers_used)} stores with pointers", file=self._stdout)
         print(f"Upload To S3:    {options.upload_to_bucket}", file=self._stdout)
+        print(f"Skip Icecat:     {options.skip_icecat}", file=self._stdout)
         print("=" * 60 + "\n", file=self._stdout)
 
     async def after_commit(self, result: ScrapeTriggerResponse, options: ScrapingCliOptions) -> int | None:

@@ -100,6 +100,10 @@ class ScrapeCatalogPayload(BaseModel):
         default=True,
         description="Whether to send email report after completion",
     )
+    skip_icecat: bool = Field(
+        default=False,
+        description="Whether to skip Stage 3/4 Icecat enrichment",
+    )
 
 
 class ScrapeCatalogCommand(BaseEvent):

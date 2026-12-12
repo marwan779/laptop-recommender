@@ -452,3 +452,66 @@ async def test_handle_catalog_scrape_command_no_s3_emits_ready_with_null_s3_key(
     assert ready_evt.payload.s3_bucket is None
     assert ready_evt.payload.total_laptops == 5
     assert ready_evt.payload.pointers_found == {"compumarts": ["LOQ 15"]}
+
+
+@pytest.mark.anyio
+async def test_handle_catalog_scrape_command_propagates_skip_icecat(mock_broker, mock_orchestrator, tmp_path):
+    from unittest.mock import patch
+    from app.matching.models import UnifiedCatalog
+    from app.services.orchestrator import ScrapeOrchestrator
+
+    consumer = ScraperMessageConsumer(
+        broker=mock_broker,
+        orchestrator=mock_orchestrator,
+    )
+
+    mock_target = ScrapeTargetResult(
+        target_type="store",
+        target_key="compumarts",
+        target_name="Compumarts",
+        level=2,
+        items_scraped=1,
+        store_result=StoreCatalogResult(
+            store_key="compumarts",
+            store_name="Compumarts",
+            store_domain="compumarts.com",
+            total_products=1,
+            latest_pointers=["LOQ 15"],
+        ),
+    )
+    mock_orchestrator.execute.return_value = ScrapeResponse(
+        results=[mock_target],
+        total_targets=1,
+        total_items_scraped=1,
+        unified_storage_key=None,
+        unified_storage_bucket=None,
+        unified_total_laptops=1,
+    )
+
+    cmd = ScrapeCatalogCommand(
+        payload=ScrapeCatalogPayload(
+            batch_id="batch-skip-icecat-001",
+            targets=["compumarts"],
+            level=2,
+            upload_to_bucket=False,
+            skip_icecat=True,
+        )
+    )
+
+    await consumer.handle_catalog_scrape_command(cmd.model_dump())
+
+    req_sent = mock_orchestrator.execute.call_args.args[0]
+    assert req_sent.skip_icecat is True
+
+    orch = ScrapeOrchestrator(email_service=MagicMock(), upload_to_bucket=False)
+    fake_unified = UnifiedCatalog(stores_included=["compumarts"], laptops=[])
+    with (
+        patch.object(orch, "_scrape_store", return_value=mock_target),
+        patch.object(orch, "_collect_store_catalogs", return_value=[mock_target.store_result]),
+        patch("app.matching.combiner.CatalogCombiner.combine_catalogs", return_value=fake_unified),
+        patch("app.pipeline.icecat.enricher.IcecatCatalogEnricher") as mock_enricher,
+        patch.dict("os.environ", {"SKIP_ICECAT_ENRICHMENT": ""}),
+    ):
+        req_sent.output_dir = str(tmp_path)
+        orch.execute(req_sent)
+        mock_enricher.assert_not_called()
