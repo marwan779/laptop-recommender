@@ -1,1264 +1,1166 @@
 {
   "entries": {
-    "acer:travelmate-p2-nx-vpqem-008:travelmate-p2-nx-vpqem-008": {
-      "delta_hash": "2d81a6ca3c5436ab673ad0bdcabd483b535d7439ff6592074028b760c6a1a1b9",
-      "model_used": "curated_preserved",
-      "path_taken": "zero_doc_preserved",
-      "evidence_count": 6,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "dell:dell-pro:dellpronb16-e001": {
-      "delta_hash": "a7365691f65e23dbdbde81a83afa1bf8b6f0df06a56d77159d401b899314fc25",
-      "model_used": "curated_preserved",
-      "path_taken": "zero_doc_preserved",
-      "evidence_count": 6,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "hp:hp-essential:15-fd2002ne": {
-      "delta_hash": "7948066db50d2a54391cd51553b3d8640063049a0886876a91545b1f34b69cda",
-      "model_used": "curated_preserved",
-      "path_taken": "zero_doc_preserved",
-      "evidence_count": 6,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "hp:hp-essential:15-fd2040ne": {
-      "delta_hash": "7584cb32e4335769fcace17668b1a312c3af186447a124c733f089e435a2b812",
-      "model_used": "curated_preserved",
-      "path_taken": "zero_doc_preserved",
-      "evidence_count": 6,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "hp:hp-essential:2e9j0ea": {
-      "delta_hash": "5480f171097ed6fca23ed3ceb1c69cdf7c19684a1831944d4a3b70b2f8e3d8bb",
-      "model_used": "curated_preserved",
-      "path_taken": "zero_doc_preserved",
-      "evidence_count": 6,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "asus:tuf-gaming:asus-tuf-gaming-a16-fa608pm-rv169w": {
-      "delta_hash": "bd9b1869ce788f8cdcdcbe612916e1b69021d05026177d439cd9ca60153a9d66",
+    "lenovo:loq:83dv01hsed": {
+      "delta_hash": "019fb020c9fbd7c476ecb3a8a9783b8f50d04410ad0e2bafb0f6c7a7044c24c6",
       "model_used": "claude-haiku-5.5",
-      "path_taken": "benchmark_seed",
-      "evidence_count": 26,
-      "updated_at": "2026-11-14T20:05:03Z"
+      "path_taken": "primary",
+      "evidence_count": 17,
+      "updated_at": "2026-12-07T13:45:10Z"
     },
     "hp:victus:hp-victus-15-fa2082wm": {
-      "delta_hash": "0fe0313dc8bb0d2d304530b639853a7fdde0d879f0f730052d93d87e1c408b07",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "benchmark_seed",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "lenovo:loq:83dv01hsed": {
-      "delta_hash": "ea4637997c1c66e4f37eca4f7cbad7e56b56f241d9c13b342ce5de1c9760e932",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "benchmark_seed",
-      "evidence_count": 21,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "msi:cyborg:15-black-edition-a13ve": {
-      "delta_hash": "387a4c1d8ad00df1b82aa5ac0f168ee1ace646f224b79810a83a2fc4b1669f5d",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "benchmark_seed",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "lenovo:legion:83f0006elk-machine-type-83f0": {
-      "delta_hash": "31ca9bfff8db8e0aaa3af29cda267bc959d46bb88d97470787d4472d9c7ea705",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "benchmark_seed",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "lenovo:ideapad-slim:3-15irh10": {
-      "delta_hash": "1a0907ea5c79bada04aa45a2b04af09996c626ad86d8a6acaf0325ac2544db1e",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "benchmark_seed",
-      "evidence_count": 20,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "asus:zenbook:14-ux3405ca-su157w": {
-      "delta_hash": "04374c8725193db1aad0708f49d561ca6e6c5379f023b271e4de53e47ac50df1",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "benchmark_seed",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "hp:hp:omnibook-5-flip-14-fp0023dx": {
-      "delta_hash": "36e4f71cc04b566553a24834905dcf04cfbafa073c77772f2dd7835b7845d114",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "benchmark_seed",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "lenovo:thinkpad:21u20032gr": {
-      "delta_hash": "9db09f436a5403e05eecc57c92caa543041a53526e3577f0dc87cf80163d31aa",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "benchmark_seed",
-      "evidence_count": 29,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "msi:prestige:msi-prestige-13-ai-evo-a1mg": {
-      "delta_hash": "ca989939d341f0182dce861e5c181e0014d52abc840d732dc7c193f922a1d1a6",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "benchmark_seed",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:05:03Z"
-    },
-    "asus:tuf-gaming:asus-tuf-gaming-a16-fa608pp-rv169w": {
-      "delta_hash": "ec669e0a30362b42a8c688a1412f2aa3284ea02b62dac448079f3f27a129e47d",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 27,
-      "updated_at": "2026-11-14T20:26:19Z"
-    },
-    "asus:proart:asus-proart-p16-h7606ww-se926w-creator-laptop": {
-      "delta_hash": "b4f5fce660709cc5207808c498e64edfe208502823ee76ee43e5fdaf1e3e7b84",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 31,
-      "updated_at": "2026-11-14T20:26:20Z"
-    },
-    "acer:nitro-v:acer-nitro-v-15-anv15-52-9340": {
-      "delta_hash": "e860c400eafb37230def01bd17c9c9086553dfa2161838bf91f7df87df67eeda",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 27,
-      "updated_at": "2026-11-14T20:26:20Z"
-    },
-    "msi:cyborg:msi-cyborg-15-max-c2we": {
-      "delta_hash": "6fbd00f08f18278de82a69bbb66b05587333cc578f7286530d1a98ced50d74d3",
+      "delta_hash": "2d066a07d6acf31cfaee97125e9cfa090fbc8544ea3ed457f5bd41a2676f2f6b",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:20Z"
-    },
-    "asus:vivobook:asus-vivobook-16-x1607ca-ul005w": {
-      "delta_hash": "967d06722ccc8c24a455a092e3a4708408e3889701c2fe51c0726cc8a49aa591",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 25,
-      "updated_at": "2026-11-14T20:26:20Z"
-    },
-    "asus:tuf-gaming:fx608jmr-rv057w": {
-      "delta_hash": "ece19a453e6370b69f52ea3c72d1169c1ab9a4456bc73a65b6ddf5e9d2d91729",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 29,
-      "updated_at": "2026-11-14T20:26:20Z"
-    },
-    "lenovo:loq:15irx10-ai-powered-gaming-laptop": {
-      "delta_hash": "0bd5a93d7b57b9c556fda4ec7973e510529fb2bbf8f367ab8e3ee5a2806a9e42",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:26:21Z"
-    },
-    "asus:tuf-gaming:asus-tuf-gaming-a15-fa506ncg-hn857w": {
-      "delta_hash": "7fb2fc2b52c5c3f40e9dc223351506896375d8e47ee06c2a120a4f46faa7c079",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 26,
-      "updated_at": "2026-11-14T20:26:21Z"
-    },
-    "asus:tuf-gaming:fx607vu-rl167w": {
-      "delta_hash": "a48de74060fb6e3f42c25376e3cf74b185f50d5a43d07292fc3c7b4e6a97fb47",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 29,
-      "updated_at": "2026-11-14T20:26:21Z"
-    },
-    "asus:tuf:asus-tuf-f16-fx610jh-tu657w": {
-      "delta_hash": "f39c215586911fc1fe0e3928ec0ae1b406b65b4654b600ce2011666dc4487be3",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 24,
-      "updated_at": "2026-11-14T20:26:21Z"
-    },
-    "asus:tuf-gaming:asus-tuf-gaming-a15-fa506ncq-hn167w": {
-      "delta_hash": "d66fb9bc0ff7ebb457181696d5f039880f97a029f39969ebca74809c6153e925",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 26,
-      "updated_at": "2026-11-14T20:26:23Z"
+      "updated_at": "2026-12-07T13:45:11Z"
     },
     "msi:cyborg:msi-cyborg-15-max-c13wg-019eg": {
-      "delta_hash": "f07973e5dd83d12a87bf6b53f5b5f132ef1ad9685194c6dd40b12f2535ac4881",
+      "delta_hash": "e4ae8a98874f3f1842fd4b9bbf6c23cddccc25aadcb42092ca42e8e268682224",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:23Z"
+      "updated_at": "2026-12-07T13:45:11Z"
+    },
+    "msi:cyborg:15-black-edition-a13ve": {
+      "delta_hash": "477d05a7d4cf7c83da2464c5569ccdf4fb9d22be8b8f280fd52cbaf03fc0ba28",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:11Z"
+    },
+    "lenovo:loq:15irx10-ai-powered-gaming-laptop": {
+      "delta_hash": "1b360a3c68f701e24999d6c9715a39d260decd43b94c9e50101b1f84bfff553f",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:11Z"
+    },
+    "acer:nitro-v:acer-nitro-v-15-anv15-52-9340": {
+      "delta_hash": "a81f28de265a6983d0875172831e7d3fd835f81feae89d031c3f4fdee7d2038e",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:11Z"
+    },
+    "asus:tuf-gaming:asus-tuf-gaming-a16-fa608pm-rv169w": {
+      "delta_hash": "d4bfaa452a1e1ac8e0005eabad0c8dafd40ab8dd1fcaede2fac1f2779b67d874",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:12Z"
+    },
+    "asus:tuf-gaming:fx608jmr-rv057w": {
+      "delta_hash": "f7f48e5fdb829b713c4ed2930faa0fd2a198f54a93e9383ce58449b171248a56",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:12Z"
+    },
+    "msi:cyborg:msi-cyborg-15-max-c2we": {
+      "delta_hash": "b8b18543664f43ecba0cac6a257fc18445970726d883dc86575c0b396ca6066c",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:15Z"
+    },
+    "asus:vivobook:asus-vivobook-16-x1607ca-ul005w": {
+      "delta_hash": "53c09094d9cef5254c14a1c737e9f7597ab1c791a4dafb532106649b1ea008f5",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:16Z"
+    },
+    "asus:tuf-gaming:asus-tuf-gaming-a15-fa506ncg-hn857w": {
+      "delta_hash": "8e6d0aec176f462638bf6caf44c25f09cc23b06831e371d6e6735c49b4c6b3ba",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:16Z"
+    },
+    "asus:tuf-gaming:asus-tuf-gaming-a15-fa506ncq-hn167w": {
+      "delta_hash": "55b29778f73aa8f8d9ffdf46928839b69c0f7fcc5f90159185d7288de79db6bd",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:17Z"
+    },
+    "asus:proart:asus-proart-p16-h7606ww-se926w-creator-laptop": {
+      "delta_hash": "b0e0e9c5567452e55247c3990dbc18b328f001abd741c545a8b0d2079d15ec4b",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 22,
+      "updated_at": "2026-12-07T13:45:17Z"
+    },
+    "asus:tuf-gaming:asus-tuf-gaming-a16-fa608pp-rv169w": {
+      "delta_hash": "4ed748abb267fa94eae9c67b12b83a60fbd77fb2342e8c5193f6acf43d67c25b",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:18Z"
+    },
+    "asus:tuf-gaming:fx607vu-rl167w": {
+      "delta_hash": "78396d45bcdc4d00ec75aa4b625b9c88175c130d2d3a9674373a9e2a18f0cc9c",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:18Z"
+    },
+    "asus:tuf:asus-tuf-f16-fx610jh-tu657w": {
+      "delta_hash": "a6ed16d7ae491eb2e58d737a8316f25804833741d5b58029e859e265661ee4d5",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:18Z"
     },
     "asus:rog-strix:asus-rog-strix-g16-g614ph-rv161w": {
-      "delta_hash": "cfb86b54e69d5ff020f57d7f67562bece17b400d1d1963dd4ac98d68f37c5f5c",
+      "delta_hash": "82438c39b06fbe5cc52085c9c7408353cc5d003b9aee141ec6ddef133ca59798",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 23,
-      "updated_at": "2026-11-14T20:26:25Z"
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:21Z"
     },
     "asus:tuf-gaming:asus-tuf-gaming-f16-fx608jhr-rv057w": {
-      "delta_hash": "96b2fd02a6c4639a17522df18f72dec3bb685a403b1cac6ec45979beca53c5cf",
+      "delta_hash": "a5741028b22448328a2e258f40f4703d7a155e2bcf51b1a8c96b7df4fd7e55ed",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 24,
-      "updated_at": "2026-11-14T20:26:26Z"
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:21Z"
     },
     "asus:rog-strix:g16-g614pr-g016w-pn-90nr0nj7-m00440": {
-      "delta_hash": "5ccbdf1c3f00d9de4cdfe1d02ee4aeb2edaf4bc3ed1982077c31e0fe66ce5890",
+      "delta_hash": "0ad2b1d654349fc281981bd228c59f1279deb2abea214922398596ddb97e5fac",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 27,
-      "updated_at": "2026-11-14T20:26:27Z"
-    },
-    "asus:tuf-gaming:a16-fa608p-series": {
-      "delta_hash": "6076e22aa7ebfa793dac610359d13523fe58950319a7600f1f929c335b95eb6d",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 27,
-      "updated_at": "2026-11-14T20:26:27Z"
-    },
-    "asus:vivobook:s14-s3407aa-sf155w": {
-      "delta_hash": "6fca569ac09df30902e2dbc6f71954d5d7c35e7e14972567104385e941401c2d",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 25,
-      "updated_at": "2026-11-14T20:26:27Z"
-    },
-    "asus:vivobook:15": {
-      "delta_hash": "a14906551474eab50d5e4980f036cc41e9ec672423d6c68e1464e3bf481fae4e",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 25,
-      "updated_at": "2026-11-14T20:27:14Z"
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:22Z"
     },
     "asus:vivobook:s14-m3407ka-sf155w": {
-      "delta_hash": "efc97a3feb0ebf1d715e67ae25748e25d345f17a782f95b1a247852c4f9e0957",
+      "delta_hash": "41d942906f86f6711003a3743a9bb04b4fa58c41915286d77076932bc29be6b7",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 25,
-      "updated_at": "2026-11-14T20:26:29Z"
-    },
-    "acer:nitro:anv15-52-786f": {
-      "delta_hash": "e0f5645af8ab8b4786c5c272c0b953189ff81b934406db0c2dc12641b0400760",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:26:29Z"
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:22Z"
     },
     "asus:rog-strix:g615lm-rv009w-rog-strix-g16": {
-      "delta_hash": "9ee9d486848226640f6d5c45e71d68e2155154630d85d3cc6377a97d197b2983",
+      "delta_hash": "4674d43f81ad2faf68ac4eb2dac0b87162fd3a941097bdd2b5a8150e445021c3",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 23,
-      "updated_at": "2026-11-14T20:26:29Z"
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:22Z"
+    },
+    "asus:vivobook:15": {
+      "delta_hash": "24abb45e1cf6a24d061acf12b98ac274debe7b34ef758aa68dd79a4b3e13b40e",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T14:23:54Z"
+    },
+    "asus:vivobook:s14-s3407aa-sf155w": {
+      "delta_hash": "0441f3dab86a50ab303717b88aa7001f5655f5fa08f07f0f15aab2ffd73bd322",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:24Z"
+    },
+    "asus:tuf-gaming:a16-fa608p-series": {
+      "delta_hash": "00e1ac34d07ff62ab36f6dba1a22e5533772d6b1e94e9bc961dc4f43923730f8",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:24Z"
+    },
+    "acer:nitro:anv15-52-786f": {
+      "delta_hash": "8248df6fb709c4c702a1b6299c546032aefbf79f234b1f3a50b9ea492444f3e7",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 22,
+      "updated_at": "2026-12-07T13:45:26Z"
     },
     "dell:dell-pro:14-pc14250-ultra-7-255u": {
-      "delta_hash": "4cdaa8ce25282c094ab9378264459193a0ea6328fddc3c35b2d96cb6e335d80c",
+      "delta_hash": "3da4d709f6befe7c6a45d73081b5dbc596f3dcdf0c25fe3c8d21ec8375bcb9d6",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 18,
-      "updated_at": "2026-11-14T20:26:29Z"
-    },
-    "dell:vostro:15-3530-120hz": {
-      "delta_hash": "be1d3018098b2ce1b76ec1e809293a6dd9fc045c3af7e9cd9576e295beca3749",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:29Z"
+      "updated_at": "2026-12-07T13:45:27Z"
     },
     "gigabyte:aero:gigabyte-aero-x16-1vh93usc94ah-16-wqxga-165hz-creator-laptop": {
-      "delta_hash": "85cc5a8af1d0009996c954e432a8d5d758ec0922833c7e98ec714ed926c17663",
+      "delta_hash": "66235514f06533b6010304ab68c676f5cf7499164464caab4f9ad0a6c4021f77",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 21,
-      "updated_at": "2026-11-14T20:26:30Z"
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:27Z"
     },
     "gigabyte:gaming-a16:gigabyte-gaming-a16-ga63h": {
-      "delta_hash": "e9e391aa23493fc1436cf5002cf125ba01fc5c76dc250c7845bf03846f6f5b3d",
+      "delta_hash": "957222d055e8a0dce6f0b2bdc28a7b3a074f6052abf7019b744cc3077fe49e81",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:34Z"
+      "updated_at": "2026-12-07T13:45:27Z"
     },
-    "lenovo:legion-pro:83f500fbin": {
-      "delta_hash": "3aef6fbcd0368735af7bff87639037aa7020d60386afcd448f4474f4d64a0db4",
+    "lenovo:legion:83f0006elk-machine-type-83f0": {
+      "delta_hash": "086e667cf8dada92738f64633c81398af79001656c97c7617b15a71cc509da53",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:34Z"
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:28Z"
     },
     "lenovo:loq:83jc0057ps": {
-      "delta_hash": "cbd5146964e216628f40256faff14eda6f79b703c3ed5114b00a18b5a6114cb5",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:26:34Z"
-    },
-    "lenovo:loq-essential:essential-15iax9e": {
-      "delta_hash": "463a7e58c38c0389825ac9f454770a3813062e5c039c97313a5394d4f44e024c",
+      "delta_hash": "9c3d32fbdfb08b5623510b594c613790fa3ddf118afd91237f1e43044a555e9b",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:34Z"
+      "updated_at": "2026-12-07T13:45:30Z"
     },
-    "lenovo:legion-pro:5": {
-      "delta_hash": "d9f719e0774caa02efd050832303977ed8ccab7e5d3f3edd44ebe7565ac8f6f3",
+    "lenovo:ideapad-slim:3-15irh10": {
+      "delta_hash": "c13723deb26c5dee9e511c75d57b359c18f271ab587c32505248094792776010",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:36Z"
+      "updated_at": "2026-12-07T13:45:30Z"
     },
-    "lenovo:legion:5-15irx10": {
-      "delta_hash": "ee799315c55e6141126275f0fd53a6695ac7f0448bcd792081b69d50b4278f14",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:26:36Z"
-    },
-    "lenovo:loq-essential:15irx11-83sc000dax": {
-      "delta_hash": "6a0a3823e4b73aa6fadbe940e515158839761069fc2d048bb30447f6fd35ef4d",
+    "lenovo:legion-pro:83f500fbin": {
+      "delta_hash": "b79c5eaa1dac68f9d482d10a330abd3b3cb476d59397241487d1f9e3defb1b20",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:36Z"
-    },
-    "msi:cyborg:max-c13wf-020eg": {
-      "delta_hash": "5833577fb3aef96eb86627b357610f7502fd993ee4d0249257975c1df7d9b3ef",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 18,
-      "updated_at": "2026-11-14T20:26:36Z"
-    },
-    "msi:katana:15-hx-b14wgk": {
-      "delta_hash": "519febd8b04f980bd1a37f9689cecb3b2ee04fead9bcccac34d8fd0d442155cf",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:36Z"
+      "updated_at": "2026-12-07T13:45:31Z"
     },
     "lenovo:legion-pro:lenovo-legion-pro-5-16adr10-83lt0031lk": {
-      "delta_hash": "468e3ea524d376cfb4c351e117661c52debac65e78d1074f1bde7bc30465cdbb",
+      "delta_hash": "0ea37c00a774e87914d6f5392d842186da0deb7f2b4a418c720956a983a85428",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:36Z"
+      "updated_at": "2026-12-07T13:45:31Z"
+    },
+    "lenovo:legion:5-15irx10": {
+      "delta_hash": "7d9f24cfe20bda61b781b368f2b2ff1e5fa04ce8e17e6c7a499fc2e9ace99aa6",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:32Z"
+    },
+    "lenovo:loq-essential:15irx11-83sc000dax": {
+      "delta_hash": "09edca9415bd8c56a7ae71b41a0079e99dc9888b2055b6eae8907bb7cb8a41b6",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T13:45:33Z"
+    },
+    "lenovo:loq-essential:essential-15iax9e": {
+      "delta_hash": "4e7593bb8cbc3862280d4e2161c1ce4dcc583b4890e4e7a92683c5543feff81f",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:33Z"
+    },
+    "lenovo:legion-pro:5": {
+      "delta_hash": "c1586fc97573a4212fcd1c2abd1399b71607e83ad623c878d1891f1065e496d9",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:34Z"
+    },
+    "msi:katana:15-hx-b14wgk": {
+      "delta_hash": "519fd8bcac6d04f04260c58dc4bfe7a225ddc819b33254696a04c7726a15ce34",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T13:45:38Z"
+    },
+    "asus:zenbook:14-ux3405ca-su157w": {
+      "delta_hash": "dd34e2206641427665f6d7ec0456838373ed9615055a561cd5c8cc5d9cb7b292",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 23,
+      "updated_at": "2026-12-07T13:45:38Z"
+    },
+    "msi:cyborg:max-c13wf-020eg": {
+      "delta_hash": "525fd68d19d1ba78ae117bd3eff339496f40fc316a4a74d02002c0a3a1ab005b",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 17,
+      "updated_at": "2026-12-07T13:45:38Z"
     },
     "msi:raider:msi-raider-18-hx-ai-a2xwjg": {
-      "delta_hash": "dbeac6075ae41f99cc1604a372b7b7bc9e4a4f6990e7566831faecde8f5b4c8e",
+      "delta_hash": "44075d9d603dbdb3396c19a91df8e525fbeb7e09f7e60aac70cdb74961eeab9c",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:37Z"
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:38Z"
     },
     "msi:vector:msi-vector-17-hx-ai-a2xwjg-204eg": {
-      "delta_hash": "68560228da481a83b080cd4c174c1399be00282cc3f9d798bbdb43ff8c605fbb",
+      "delta_hash": "78c2a81f78953248fe06c22e04a16e9a123e26c68828689ebcbe12a2ecdea436",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:26:38Z"
-    },
-    "msi:thin:msi-thin-15-b13uc": {
-      "delta_hash": "4cb9ea6619693fb6d05c2c374eaab7443c28168f46f10bf43e92a72338f45471",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 17,
-      "updated_at": "2026-11-14T20:26:39Z"
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T13:45:38Z"
     },
     "asus:rog-strix-scar:asus-rog-strix-g16-g615lp-rv329w": {
-      "delta_hash": "5a0748d21e3d96b823b09a96c99c3a6f9d7932fcf9ce3e867c691831d8668323",
+      "delta_hash": "3ac9c446cca8a6707213d39b39dc55b61e1c6be1e4f75dc0df68d38501cc5cbd",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:26:40Z"
-    },
-    "asus:proart:asus-proart-gopro-edition-px13-hn7306eac-lx11w": {
-      "delta_hash": "030229257d635940adcaf93c78e1c1b151b5eaca763b4592afa9a03140368b3e",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 26,
-      "updated_at": "2026-11-14T20:26:40Z"
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T13:45:38Z"
     },
     "asus:rog-strix-scar:asus-rog-strix-scar-18-g835lx-ai464w": {
-      "delta_hash": "6d90dee71755d6e0e994a1c85953741baf47a37860d160d89f571ba492210e1e",
+      "delta_hash": "fce27f05dff6f31ca67f546ffff0d928a650b16c6cc06573bb67862faf2f0d2f",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 26,
-      "updated_at": "2026-11-14T20:26:41Z"
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:39Z"
     },
-    "asus:tuf-gaming:asus-tuf-gaming-f16-fx607vjb-rl165w": {
-      "delta_hash": "9ef689d3b0dddc10547cdb5ad0411c08e72c1fd07be7c0947e3a1dfba700a37e",
+    "asus:proart:asus-proart-gopro-edition-px13-hn7306eac-lx11w": {
+      "delta_hash": "db28338ae4f3b8b44bef96051019effbcc3abdcac03c9c5d69fecb506b231744",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 24,
-      "updated_at": "2026-11-14T20:26:42Z"
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:39Z"
     },
     "asus:vivobook:asus-vivobook-16-x1605va-oled507w": {
-      "delta_hash": "c887cd5d653ff934489458e4b01d8752e6131711db528da35f7e8d333fa0f655",
+      "delta_hash": "714f7629913b1c80b15db2689b8e9f00d7bad401237b7638d3cefcbca0d2510f",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 35,
-      "updated_at": "2026-11-14T20:26:42Z"
-    },
-    "asus:vivobook:asus-e203": {
-      "delta_hash": "d23267d826b22587e88c73ae7f8866bcb5334e174f7bdab049f4b8333cad556c",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 34,
-      "updated_at": "2026-11-14T20:26:42Z"
-    },
-    "asus:expertbook:b1503cva-i78512g0d": {
-      "delta_hash": "d3bfaf95b857939fab8ad49ab2193edf0e2e55ebde31972cda0780e64ed69d8e",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:26:43Z"
-    },
-    "asus:vivobook:asus-x1607qa-mb054w": {
-      "delta_hash": "b43a6eacdfed78808c6065a7487a299c5eceb080c0f5c8f1d2d1c44ad81e19bb",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 35,
-      "updated_at": "2026-11-14T20:26:43Z"
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:42Z"
     },
     "asus:vivobook-pro:asus-vivobook-pro-15-oled-n6506": {
-      "delta_hash": "69f4cf7123b481cba69811cab0d4b66e4f46fdead32b8c67aedbbe45b7af4c8f",
+      "delta_hash": "5915e5cd4ae9d91b87efbd7ec5b07bfce1a2de9153fa12afd2ecefa0087f972e",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 30,
-      "updated_at": "2026-11-14T20:26:44Z"
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:42Z"
+    },
+    "asus:expertbook:b1503cva-i78512g0d": {
+      "delta_hash": "ab4a57c30d127c1ebd58f194867c0de6c7e0225406c7d31344bf1203fe4e660a",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:43Z"
+    },
+    "asus:vivobook:asus-e203": {
+      "delta_hash": "cf251424333fad71cdb652cd4c4d251703943ae502a82a4160839fb7c46a8e79",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:45Z"
+    },
+    "asus:vivobook:asus-x1607qa-mb054w": {
+      "delta_hash": "a1b33ce9d7b3c48654d9acbeb0cc405a23817a4ae7a9f34e3f3634386bf7acdc",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:45Z"
+    },
+    "asus:tuf-gaming:asus-tuf-gaming-f16-fx607vjb-rl165w": {
+      "delta_hash": "6922494e4ee5be0a352df88d701335b63ab3450331df870df1855297bc1be5c0",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:45Z"
     },
     "asus:tuf:f16-fx607vjr-tu855w": {
-      "delta_hash": "9e2b794fd46bc23f0fe17189577d413aa7378ebe1e24ad72aee52e4404e01063",
+      "delta_hash": "bac94011601566c58531d1ec6c499c2e445ddca836a2f685c59f06d71c9f62b6",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 24,
-      "updated_at": "2026-11-14T20:26:44Z"
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:45Z"
     },
     "asus:tuf-gaming:fx608jmi-tu657w": {
-      "delta_hash": "7d34a91fca3dce05cfc61f4e2d15ce3f91380dc32fc935ff9eba10a8736fabad",
+      "delta_hash": "f4a4d6e5b5eda7116a86da72dc1d35c21a679a5cb716f5749ccd04c1614a5dd4",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 29,
-      "updated_at": "2026-11-14T20:26:45Z"
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:45Z"
     },
     "asus:rog-strix:rog-strix": {
-      "delta_hash": "eb59da64642a9ebd62af31241060e327de33b068c976ef4925f8f41d9b1f51d6",
+      "delta_hash": "427e05a50c1625ac68504263859718be35db780bf16891adba3f0e3748c8c4e6",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 23,
-      "updated_at": "2026-11-14T20:27:03Z"
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T14:24:00Z"
     },
     "asus:tuf:f16-fx608jpr-rv027w": {
-      "delta_hash": "b1646fbbed6844fdb20bc5e21c43db347eee8ba95e8ec86de8ed288f64ee92a2",
+      "delta_hash": "872834f0ec578bf00b41ad5866c3fcb44b5956d2968d93ca76b2df37236eac61",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 24,
-      "updated_at": "2026-11-14T20:26:48Z"
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:48Z"
     },
     "asus:rog-strix:g614jir-n3009w": {
-      "delta_hash": "e9d3266b3581644c24c1c4f535762599063dae76b46dc525b71f532fba9c76ff",
+      "delta_hash": "223cf73bed6fc1a4bb27311418b574d7e9740899963fede6a1b5db16b06544a0",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 30,
-      "updated_at": "2026-11-14T20:26:49Z"
-    },
-    "asus:rog-strix:g614pw-ts161w": {
-      "delta_hash": "3221332e8de0fda55eef88b80c9b05908a3c531fd0083d41a2ce03e7a133ee40",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 30,
-      "updated_at": "2026-11-14T20:26:49Z"
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:49Z"
     },
     "asus:rog-strix:g614jv-n3487w": {
-      "delta_hash": "43dd860c2f33f2745263dc9b5c614efacf85499c465902400da748775bccde58",
+      "delta_hash": "bfcb420961c22254b5a71ac800a3de86b7442fe40580b9cdd31b0efacf4ae179",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:49Z"
+    },
+    "asus:rog-strix:g614pw-ts161w": {
+      "delta_hash": "1b93fc229ae23d03aa61dcc6e332cacb59164e56ad71efa2eef1c90400a55e05",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:45:50Z"
+    },
+    "asus:rog-strix-scar:g635lr-ai321w": {
+      "delta_hash": "98e6592f73ca85d3791f19b568de316b8f13a6c8495aed4d329f95bf647a3b01",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:50Z"
+    },
+    "asus:rog-strix-scar:g635lw-ai264w": {
+      "delta_hash": "59510521f7d1903828b57b27397a6b6574af44e36a61da7b71cc21ac7bc7f77b",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:51Z"
+    },
+    "asus:rog-strix-scar:g834jzr-n6027w": {
+      "delta_hash": "757ac29b5de5c183164b0488fd9faef0e60a506f8057871c7cf22f0972e2d213",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:53Z"
+    },
+    "asus:rog-strix-scar:g834jyr-r6041w": {
+      "delta_hash": "1baafe5d41412723a2de51d8fa95f0924d227c6e7f9b6f769bd8e9bdccece532",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:54Z"
+    },
+    "asus:rog-strix-scar:g835lr-ai3201w": {
+      "delta_hash": "3191960dadb9fbfcf0546206bc8595e59455e941f54e6eba5dc8e93533857b09",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:54Z"
+    },
+    "asus:rog-strix-scar:g835lw-ai642w-rog-strix-scar-18": {
+      "delta_hash": "e62e9fa55e6696dcd2c00adc2dcdf391c5a94aa64f6295cebd26386325bfdc37",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:54Z"
+    },
+    "asus:rog-zephyrus:gu605my-qr061w": {
+      "delta_hash": "6fa359f6d91b0d4a5eae50ce6661afa5e6e17220575f7986c6a02f779ab3b16b",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:55Z"
+    },
+    "asus:rog-zephyrus:gu605cw-gr164w": {
+      "delta_hash": "c778ae63d8bf5ba89c670370e13cc76f8f353009c580399e35626a269246d261",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:55Z"
+    },
+    "asus:rog-zephyrus:gu605cr-qr232w": {
+      "delta_hash": "7f8b4cedd7f109b198c83e562d077a5bbd6b097bd7c9616c353f682f651dd591",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:45:56Z"
+    },
+    "asus:rog-zephyrus:gu606ar-tb321w": {
+      "delta_hash": "033591bccd0403555306005b7ba1a12b06ba676a69d19f4a70246a923c97c893",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:45:56Z"
+    },
+    "asus:rog-flow:gv601vu-nf060w": {
+      "delta_hash": "a9e493fbd89fa197ea1391d7c82f32b75c6921e505088440474a2631d6d714c4",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 22,
+      "updated_at": "2026-12-07T13:45:58Z"
+    },
+    "asus:rog-strix-scar:16": {
+      "delta_hash": "c96983f082a182aab0dc61506df3000218584aa0a849b6256956fd43568b92a1",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:46:01Z"
+    },
+    "asus:vivobook:s14-s5408qa-tm8552w": {
+      "delta_hash": "272dcf11656cfd18bc266fac84462f7f81214b67850066caba371fb03a693adb",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T13:46:01Z"
+    },
+    "asus:vivobook:s14-s5452ma-tm857w": {
+      "delta_hash": "00d10896f1e1f5bd72a1d87b28902a91f8f54e7fb2327dde766e8ceb6f2dc235",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T13:46:01Z"
+    },
+    "asus:vivobook:s14-flip-tp5408qa-sg155w": {
+      "delta_hash": "7b3d1fea7ddb26e27df71bdb9de602efe6f2a2c0cb677352071bd5fe04e0b8b4",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T13:46:01Z"
+    },
+    "asus:vivobook:s3407ca-ly065w": {
+      "delta_hash": "ea0f72c02dc89b27b873c39b4026d1bf0640b0bf487cd2e6d437480650a08e57",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:46:03Z"
+    },
+    "asus:tuf-gaming:tuf-gaming": {
+      "delta_hash": "1ed9a396102c1beb9cb3e0a4cdd33d3973e88dca5ed5668a49d39a0103b0f2c2",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:46:05Z"
+    },
+    "asus:tuf-gaming:asus-tuf-gaming-f16-tuf608jpr-rv084": {
+      "delta_hash": "c85b27237d5dcb441be5d7399ff6652878d8050f2d0ca31bec2fbc220ff9c3f2",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:46:06Z"
+    },
+    "asus:zenbook-duo:ux8407aa-snl319w": {
+      "delta_hash": "d0d0528bc036536b02a7616df1a4dc98c585bcb30f43316a4d7f568393d40f63",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:46:06Z"
+    },
+    "asus:tuf-gaming-a16:fa608uhi-tu657w": {
+      "delta_hash": "2510c7aea06f5b371e528caf0899179833e07be776cec577aa60ee1182459157",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:46:07Z"
+    },
+    "asus:vivobook:tp3407sa-sg157w": {
+      "delta_hash": "b6f7e629d20636ca950f6e644ddecb157fb9cc2fd33d512f3b6c031e9a09c9eb",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:46:08Z"
+    },
+    "asus:zenbook:ux3407qa-qd155w": {
+      "delta_hash": "31a60f0df0087a12bd7ad8b4e72e7828904911ffcca278fe774cc57b71d2bbb2",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 30,
-      "updated_at": "2026-11-14T20:26:49Z"
-    },
-    "asus:rog-strix-scar:g834jzr-n6027w": {
-      "delta_hash": "66df98517fdb3d661600889b7e77c279b211c6383bdb77e52837d4ab5bbeb871",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 23,
-      "updated_at": "2026-11-14T20:26:51Z"
-    },
-    "asus:rog-strix-scar:g835lr-ai3201w": {
-      "delta_hash": "679af9bd9d2249b4e140b8c418e5406ad734a54c5db225bd3f982a686d0b0f88",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 23,
-      "updated_at": "2026-11-14T20:26:51Z"
-    },
-    "asus:rog-strix-scar:g834jyr-r6041w": {
-      "delta_hash": "c6ee085af85cb5683c313017a481f00db9a2533614f7bc8c8af77f297c88860d",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 23,
-      "updated_at": "2026-11-14T20:26:51Z"
-    },
-    "asus:rog-strix-scar:g635lw-ai264w": {
-      "delta_hash": "1696d8187b821be69e55e400f227d7c234fa1db8771765e0afeb83477fcaffa4",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 23,
-      "updated_at": "2026-11-14T20:26:51Z"
-    },
-    "asus:rog-strix-scar:g635lr-ai321w": {
-      "delta_hash": "0f2cb871466300e26503d12b8eedba0a8ad3f2b2c4343c7d820257a8aec536a6",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 23,
-      "updated_at": "2026-11-14T20:26:53Z"
-    },
-    "asus:rog-strix-scar:g835lw-ai642w-rog-strix-scar-18": {
-      "delta_hash": "53c6803aaac2c895f4d5047a702610d468fe48fd5bfb488d109ebed42b1b4c94",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 23,
-      "updated_at": "2026-11-14T20:26:53Z"
-    },
-    "asus:rog-zephyrus:gu605cr-qr232w": {
-      "delta_hash": "024975f787d00916d93f79ca313aebee484b791cd8861893c5c999743dba79da",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:26:54Z"
-    },
-    "asus:rog-zephyrus:gu605my-qr061w": {
-      "delta_hash": "6fb9ad0a317b12950813142c6359f1f2942071304fa3c25b4c893c23402d5f00",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:26:57Z"
-    },
-    "asus:rog-zephyrus:gu606ar-tb321w": {
-      "delta_hash": "610baea1dcdf069eb4b71c897a0a32c8844baae27b74d41e4f88c5cf79620ecb",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:26:57Z"
-    },
-    "asus:expertbook:p1503cva-s72825": {
-      "delta_hash": "6d11b09c436580e57891d8039a2661557eac8a0d0fa84abdfc029a1b315dc775",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 17,
-      "updated_at": "2026-11-14T20:26:58Z"
-    },
-    "asus:rog-flow:gv601vu-nf060w": {
-      "delta_hash": "c3940865175651f1d492aadfe4f7778c695db36565fe58e47c071f37c95a3657",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:26:58Z"
-    },
-    "asus:rog-strix-scar:16": {
-      "delta_hash": "9f1d83a0a50d91a13d4a74a3b2e146c01e06ea8123d04ded71f2a3356e12fd98",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 23,
-      "updated_at": "2026-11-14T20:27:02Z"
-    },
-    "asus:rog-zephyrus:gu605cw-gr164w": {
-      "delta_hash": "e24c9a51f422865a6b008fe5fbb1ec98d72c3f219c10123af33cbbffc3767b4e",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:27:03Z"
-    },
-    "asus:vivobook:s14-s5408qa-tm8552w": {
-      "delta_hash": "b0dd940d7702b6eb3189feabb3b07d8acbfb7d7bef50a9b30a23df2f80f40e0a",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 27,
-      "updated_at": "2026-11-14T20:27:03Z"
-    },
-    "asus:vivobook:s14-flip-tp5408qa-sg155w": {
-      "delta_hash": "eb94c0e9bed8f25189a17f337847a4537521deb294ae723d466b870dac7ab1f9",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 25,
-      "updated_at": "2026-11-14T20:27:03Z"
-    },
-    "asus:vivobook:s14-s5452ma-tm857w": {
-      "delta_hash": "339607d494e5eb1f02e5a49c4258c085a900be7c27c51dfc0b531980345ea8d6",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 27,
-      "updated_at": "2026-11-14T20:27:06Z"
-    },
-    "asus:vivobook:s3407ca-ly065w": {
-      "delta_hash": "6e2b1941c780abde5b3a7295f683b5605ada052d898f5e3866bd008bb7d5f091",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 35,
-      "updated_at": "2026-11-14T20:27:06Z"
-    },
-    "asus:tuf-gaming:asus-tuf-gaming-f16-tuf608jpr-rv084": {
-      "delta_hash": "11d22d733c59c503aa43404e0c3e5a649a0a453c39c98c1e7d30137dd2f47b83",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 24,
-      "updated_at": "2026-11-14T20:27:07Z"
-    },
-    "asus:vivobook:tp3407sa-sg157w": {
-      "delta_hash": "1b27cd3e76d0f548014ab0274b9e461f99f80ba69676e37a8b1a295ac7a27160",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 35,
-      "updated_at": "2026-11-14T20:27:07Z"
-    },
-    "asus:tuf-gaming-a16:fa608uhi-tu657w": {
-      "delta_hash": "be6d42fddae9bc7a9b86d22e81097179bce1306e5a34ae9457e2bf4738d0449e",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:27:13Z"
+      "updated_at": "2026-12-07T13:46:08Z"
     },
     "asus:v16:asus-v16-v3607vh-eg005w": {
-      "delta_hash": "27d0c942f4bb50fa0c9acfae67f21b7092673a1732ceeba7e102ec8c988ed3f6",
+      "delta_hash": "c064d7205e7129ed8f0372def40e2a9654cc7a1dc52c1319fb1bfc0c1bdee2b4",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:13Z"
-    },
-    "asus:vivobook:16": {
-      "delta_hash": "87bb4d908ae0bcd6e892f4679c4e8b35d8ab90b53081412f228081bbc754f643",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 35,
-      "updated_at": "2026-11-14T20:27:14Z"
+      "updated_at": "2026-12-07T13:46:08Z"
     },
     "asus:tuf-gaming:f16-2025": {
-      "delta_hash": "6ca0f8fdaac99ec7e1626840f2af5d0656afb22b58dd9306cc53368b2f5d702d",
+      "delta_hash": "2b8408d8f65cde69b7d6378b17aa64d00b350a5602fde93ace4d8d1ae7ef4943",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 24,
-      "updated_at": "2026-11-14T20:27:14Z"
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T13:46:08Z"
     },
-    "asus:zenbook-duo:ux8407aa-snl319w": {
-      "delta_hash": "b3f3c23c28ab2901b40204356390840b401b53ec3ad12be394bd7edc60a39303",
+    "asus:vivobook:16": {
+      "delta_hash": "fd781c2aea6a3ff6e5fab47bbfa956fdcf10495d9f689e3f47035a5280e0adbb",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T13:46:12Z"
+    },
+    "asus:vivobook-go:15": {
+      "delta_hash": "1556a925a79f41645b1f8794a989d5d75fc49c1f9739a309e285d319e78031e4",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:46:12Z"
+    },
+    "asus:notebook:vivobook-16-x1607ca-mb157w": {
+      "delta_hash": "36206fb49885fa7a481c2ae924421aa9555318fc9f5702aa52bbfa80e3277676",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:46:12Z"
+    },
+    "asus:vivobook-15:x1504ma-bq8515w": {
+      "delta_hash": "8eaa7f8574bef0b496c04d7afa2258dd4567ce7a47eaad17dced256cac2dcb2a",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T13:46:15Z"
+    },
+    "acer:nitro:anv15-51-767g": {
+      "delta_hash": "efc21c97e1b2bf39457da33b9050ffc6719b25a7cc81b37e7fe4e1bf90a6d07b",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T14:24:02Z"
+    },
+    "asus:vivobook-16:x1607aa-mb155w": {
+      "delta_hash": "32e014e3c71a5752d8615ed7272c2fa9a6bbcee44e10eaa28e48f198603e9df2",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:02Z"
+    },
+    "asus:zenbook:ux3405ca-nt319w": {
+      "delta_hash": "635c2417e2b898acc55a503867540351a23b01a6256d1131c848869e5bd401d3",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 30,
+      "updated_at": "2026-12-07T14:24:02Z"
+    },
+    "acer:nitro:anv16s-71-79tt": {
+      "delta_hash": "6409da08a844321c8cac9124b9baaa95113558a46ba940560501a9983f42503e",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 22,
-      "updated_at": "2026-11-14T20:27:15Z"
+      "updated_at": "2026-12-07T14:24:06Z"
     },
-    "asus:vivobook-go:15": {
-      "delta_hash": "21ddabd4bb0224987544a1023aa0e86896abd6bf5b98684d757347de906b0e34",
+    "acer:nitro:acer-nitro-lite-nl16-71g-500l": {
+      "delta_hash": "a908eb70622c95c9832601ff1f9c262ac38263ce88146c9fa1467762d2a8a90a",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T14:24:06Z"
+    },
+    "acer:aspire-go:acer-aspire-go-16-ag16-71p-96tx": {
+      "delta_hash": "6476c0f71f39ca8073e97abbf2e8e7517a2550fd7cbfffc1655d39d543162c43",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 17,
+      "updated_at": "2026-12-07T14:24:07Z"
+    },
+    "acer:nitro-v:acer-nitro-v-16s-anv16s-71-71u7": {
+      "delta_hash": "75a69982a09ec5564422653efe23ceac79f44edf543a4ac8056916c60053f7c1",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:15Z"
+      "updated_at": "2026-12-07T14:24:10Z"
     },
-    "asus:vivobook-15:x1504ma-bq8515w": {
-      "delta_hash": "3d7c3d54cfa2569450a93aa8f24277936f87e524a01590b1d8fcc603795d6d23",
+    "acer:predator-helios-neo:acer-predator-helios-neo-16-ai-phn16-73-71v6": {
+      "delta_hash": "8b3c00ff982785948a889b7a5419ec1ff9fdda7bde99741569fb604752d1dd68",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 29,
-      "updated_at": "2026-11-14T20:27:15Z"
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:11Z"
     },
-    "asus:zenbook:ux3407qa-qd155w": {
-      "delta_hash": "d0739b71f2eb5c9abbdafdb20fc2c65ddae125389239063c6266eab0820e6743",
+    "acer:nitro:lite-nl-16-71g-53a0": {
+      "delta_hash": "16c90e4f01f7de35a07fd0242d45c3e07baf892a70108fc6d6019750da188882",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 38,
-      "updated_at": "2026-11-14T20:27:15Z"
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T14:24:12Z"
     },
-    "asus:tuf-gaming:tuf-gaming": {
-      "delta_hash": "3b13bd595227bfee520f48d51a0eab43abc33c4c3e22038a6194e4029d1e2b5a",
+    "acer:nitro-v:15": {
+      "delta_hash": "e927f82aa09e2bed80c618c7c788228f641a5973268ce77d52f4a6b3ac9b9dd6",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T14:24:13Z"
+    },
+    "dell:g15:5530": {
+      "delta_hash": "0d295d71e0719c9788a4f174fd17f6957af5d9db9cd010a8ab0d73c5369629dd",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:24:15Z"
+    },
+    "acer:predator-helios:16-ai-ph16-73-92v4": {
+      "delta_hash": "3504144be459db89dd532de71d3ac2c00423e23b9e1ef406006d9a5571e9df2d",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T14:24:16Z"
+    },
+    "acer:predator-helios-neo:16": {
+      "delta_hash": "2c703531149ba5e7a9d149e96cf80088803a44d58e4095bf05fea6ca1d8d48fd",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:17Z"
+    },
+    "dell:dell-pro:dellpronb16-e001": {
+      "delta_hash": "7860e1f90a63743868b3e0e4dc95cedd29739bd22fa57b43e4d524dc151ce1d0",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 3,
+      "updated_at": "2026-12-07T14:24:20Z"
+    },
+    "dell:alienware:16": {
+      "delta_hash": "1e606efd57e59e3ee23888cd6b5492116b8bf94e098ad9ad5ccdd5c0ba6c59b0",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 11,
+      "updated_at": "2026-12-07T14:24:21Z"
+    },
+    "dell:alienware:dell-alienware-ac1620": {
+      "delta_hash": "8e6bfe37943507132424e2d33e63715cbb9a05206166aa7f5404222d70684937",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 14,
+      "updated_at": "2026-12-07T14:24:22Z"
+    },
+    "dell:dell-latitude:3450": {
+      "delta_hash": "49dd0d976a0bf393b6c641447369f8371f11426e0861ae03e2a543b7c2571063",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:24:23Z"
+    },
+    "dell:latitude:dell-latitude-5550": {
+      "delta_hash": "312b2272e3018c133080408d3ed8560e6b5386424c066f56f143d09b8a0eaa47",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:26Z"
+    },
+    "dell:inspiron:14-7440-2-in-1": {
+      "delta_hash": "b53c8d942ac90c07dfff38b391fe6ad40939afb4efa336390898af5f6a234abf",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:27Z"
+    },
+    "gigabyte:aorus:16x-2024": {
+      "delta_hash": "bd25b654e01dd375b5e849b64fb53e20f2a7ba3d4b3e5cdac4263fc96897c27f",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T14:24:28Z"
+    },
+    "dell:pro-15-essential:pv15250": {
+      "delta_hash": "9fda64b75f9c49339063d2a6021320941be55d0b06f62d40cfb0d77304a833b2",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:24:29Z"
+    },
+    "gigabyte:g5:kf5-2024": {
+      "delta_hash": "a8c65ccba472b2c9659b14e868548c70448e01968d8d254a41a5aabd97037636",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 17,
+      "updated_at": "2026-12-07T14:24:32Z"
+    },
+    "gigabyte:g6:kf": {
+      "delta_hash": "c2b9628235434d2f44e3a5fed1d1f184e97b8a5d262cfea0162c591d0f2c2e7e",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 17,
+      "updated_at": "2026-12-07T14:24:33Z"
+    },
+    "hp:victus:15-fa2317tx": {
+      "delta_hash": "5a62b5a2322a435d8b729ca80cafca3791490dddaadbdfccfc2814d0612b4bf3",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:33Z"
+    },
+    "gigabyte:gigabyte-g-series:g6x-9kg-43ae853sd": {
+      "delta_hash": "fd925600cf42f362b97aa89aa61ec91c7e87d2a690069f7b0a90399e93b499d0",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:34Z"
+    },
+    "hp:victus:15-fa2394tx": {
+      "delta_hash": "84463279070c4371ce066e961c7424d41bcd192730445f34c8898275a242cd3e",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:37Z"
+    },
+    "hp:victus:15-fa2025nia": {
+      "delta_hash": "050fa4491bc47de30fc9ee37bed4fa14227d19657c20f4d0640f77de0a622a8e",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:38Z"
+    },
+    "hp:victus:15-fa1018nia": {
+      "delta_hash": "b3d762b087486ac54ef57c35429c117d83cb10bed5ebe45fe2aff0fbce6158ee",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:39Z"
+    },
+    "hp:victus:15-fa2787nr": {
+      "delta_hash": "d99b0fea5921574fcb7ed2938e2e60e855f85d9f2f6d48df10afb0e081c047cf",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:39Z"
+    },
+    "hp:victus:15-fb3093dx": {
+      "delta_hash": "6984f6c4e9a2fcc49de9e77b0f9927edbbd9365d3700069d99e22edc0d4ce08d",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:42Z"
+    },
+    "hp:hp-essential:15-fd1063ne": {
+      "delta_hash": "8735103423b0e983713f7d1414dfe2fbbb8e8e537834d8ee30fab32391e81231",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:24:44Z"
+    },
+    "hp:hp-essential:15-fd1052ne": {
+      "delta_hash": "c81c982ea7d5142e74803437b7e47e8441c6618f4852eef4efd8426aca5680fb",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 15,
+      "updated_at": "2026-12-07T14:24:44Z"
+    },
+    "hp:hp-essential:15-fd2003ne": {
+      "delta_hash": "0dc9ed7b2b39fd6cca512579158d7e7e905d3453fc00b9289806b2840954c305",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:24:46Z"
+    },
+    "hp:victus:15-r0050nia": {
+      "delta_hash": "e5db44e803e05acbe6e10282a9163f872276f0bb9dea6cae076cc4a63957cde5",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:47Z"
+    },
+    "hp:omen:16-an008tx": {
+      "delta_hash": "2a2d2ccb3081109f13a5e3814f804470f453d819bfc9bd800b39d4b15d316072",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:49Z"
+    },
+    "hp:omen-16:16-am0056ne": {
+      "delta_hash": "609151473d17343dc06017714d0c3ce21e53820cd177e3f6e2bc3e31e5c0b5b6",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:50Z"
+    },
+    "hp:omen:16-am0073dx": {
+      "delta_hash": "777ac8014cfcbdec0cd9d2ce7a2c1c3e438cf38cc05227304820c29e9ffe150d",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:52Z"
+    },
+    "hp:255:g8": {
+      "delta_hash": "f31d042c31c7fbce74d616f841b7a8e6cbc74363bd219566fb1b96d173df46f0",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:24:52Z"
+    },
+    "hp:hp:255r-g10": {
+      "delta_hash": "0b7eec6b1bc55af042e9f525d61d906fd37e073160cccc108e35577d8961df71",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 17,
+      "updated_at": "2026-12-07T14:24:53Z"
+    },
+    "hp:envy-x360:hp-envy-x360-14-es1013dx-2-in-1-intel-core-5-120u": {
+      "delta_hash": "af39e2b7c53a6cbc41d402eb0ae3f2537ef163e7fe50108da703a80a7cb35ce0",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T14:24:55Z"
+    },
+    "hp:250:hp-250-g10": {
+      "delta_hash": "a9818cb6983ff51a4842afb18df024cc5595ab74032565772d3afe1021759d86",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:24:57Z"
+    },
+    "hp:hp-essential:hp-laptop-15-fd1062ne": {
+      "delta_hash": "b38bb208b0f87d5863bc0300dc8512ef1296b4580b896edbbbe7f86da77d7cfb",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:24:59Z"
+    },
+    "hp:probook:hp-probook-4-g2i-16": {
+      "delta_hash": "af28a2721f5a24ef9c1bc32c268d3baedda62a9b9afeb3b0bc55b0d2c385e835",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:25:00Z"
+    },
+    "hp:hp-omen-16-slim-16-am0001nia:hp-omen-16-slim-16-am0001nia": {
+      "delta_hash": "f652f6a9608a4b19f54d892aefe2fcaf80ad60e2f5e278f3c0f9c7bcd31b3c99",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 10,
+      "updated_at": "2026-12-07T14:25:01Z"
+    },
+    "hp:victus:hp-victus-15-fa1014nia-801t6ea": {
+      "delta_hash": "a94735865fa2936e0d7ed0393bda5dcec44cb882501b40063eb6cf93fa73f1f2",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:25:02Z"
+    },
+    "hp:victus:hp-victus-15-fa2352tx-gaming-laptop": {
+      "delta_hash": "9764382bfd780cba0694dcbf8362e8653d23766859b1856b9f06d6cc5c54b62d",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:25:06Z"
+    },
+    "hp:omen:max": {
+      "delta_hash": "793460096604c296de5736e8c4e10ca0fda90fd26770d387882cd323f88bc29c",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 25,
-      "updated_at": "2026-11-14T20:27:15Z"
+      "updated_at": "2026-12-07T14:25:06Z"
     },
-    "asus:vivobook-16:x1607aa-mb155w": {
-      "delta_hash": "6b3c13a67cfa868ea706e1c5d5ea105d166b231ccf63c407f8b312eef42a8045",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:15Z"
-    },
-    "asus:notebook:vivobook-16-x1607ca-mb157w": {
-      "delta_hash": "f480f11ea6b33bbc017b6646a167269f71e6e4a67e1de29ed8969230c5393465",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:27:16Z"
-    },
-    "acer:nitro:anv16s-71-79tt": {
-      "delta_hash": "6ec15788a1d5be1824a7c79ebc0f71be0f9e34d0d79d4f3af3f555edfaf513a7",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:27:20Z"
-    },
-    "acer:aspire-go:acer-aspire-go-16-ag16-71p-96tx": {
-      "delta_hash": "33050f9d225d472b035eefb1ea6494a970e971b77f3a1ef66f31beb4297602d5",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:23Z"
-    },
-    "acer:nitro-v:acer-nitro-v-16s-anv16s-71-71u7": {
-      "delta_hash": "1481fcbf7637dac77af00e5eeb38906b96ddceaea15bc3c7d3dc40562cb1e7f5",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 21,
-      "updated_at": "2026-11-14T20:27:25Z"
-    },
-    "acer:nitro:lite-nl-16-71g-53a0": {
-      "delta_hash": "cf8a7bc7d51870cb6b74412b55feebb124de6c146956e3707a30da58ec287fd6",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:27:25Z"
-    },
-    "asus:zenbook:ux3405ca-nt319w": {
-      "delta_hash": "542fec0472c99f7d3f4bf4f4d66ad4e928996a34c1b504cf6792c9b4c70f7531",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 38,
-      "updated_at": "2026-11-14T20:27:25Z"
-    },
-    "acer:nitro-v:15": {
-      "delta_hash": "7fbb25c3de66baa23751a39140ed846dc7f292e83caf016c9b6c02dc698fe3e7",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 21,
-      "updated_at": "2026-11-14T20:27:25Z"
-    },
-    "acer:nitro:acer-nitro-lite-nl16-71g-500l": {
-      "delta_hash": "e57ee3ff002ade2f8ab6dd153c2ce007b171e8c8a6e6b1a4635799887f30715d",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 27,
-      "updated_at": "2026-11-14T20:27:28Z"
-    },
-    "acer:predator-helios-neo:16": {
-      "delta_hash": "ea145404dfadc966b13ce1b89b0ec5079aa16543f53598486499fe6079101df0",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:28Z"
-    },
-    "dell:g15:5530": {
-      "delta_hash": "562d24b1a5e96c8a592237b173455ed752ad64ed67eac7056df80fcf770bca35",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:29Z"
-    },
-    "acer:predator-helios-neo:acer-predator-helios-neo-16-ai-phn16-73-71v6": {
-      "delta_hash": "afc9b6e1a1a2bc23cc07986cf0682c6390c9db6f95e4773c0cbff5f1f4b1dd1a",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:31Z"
-    },
-    "acer:predator-helios:16-ai-ph16-73-92v4": {
-      "delta_hash": "9496967ec69c16fdb415ed794eda143939e96600951a625d89c2edeae20c7000",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 23,
-      "updated_at": "2026-11-14T20:27:34Z"
-    },
-    "gigabyte:aorus:16x-2024": {
-      "delta_hash": "f8d124aab0e99ed6abd27dea79b4bb7e6c45efcad899bee306eb34fdbf99d619",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 26,
-      "updated_at": "2026-11-14T20:27:34Z"
-    },
-    "dell:alienware:16": {
-      "delta_hash": "f7e2dcb039aeb34d00dc975824048674f40470be34f07a5a077370f5d3e39dd3",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 21,
-      "updated_at": "2026-11-14T20:27:35Z"
-    },
-    "dell:inspiron:14-7440-2-in-1": {
-      "delta_hash": "7a27678d2c3c13b8a91409f37697a3a255da53e12a2867274f474edae1c8dab5",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 20,
-      "updated_at": "2026-11-14T20:27:35Z"
-    },
-    "dell:pro-15-essential:pv15250": {
-      "delta_hash": "5d7ba2f2085ba85e91421ffd10a07933aeab270eb291c8c22edd593eee30241d",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:36Z"
-    },
-    "dell:latitude:dell-latitude-5550": {
-      "delta_hash": "51d0b7bb684fd1c381e5c155cb7aab272b609e1dd56d62cc3d5615216abc5cdc",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 21,
-      "updated_at": "2026-11-14T20:27:37Z"
-    },
-    "xpg:xenia-xe:xeniaxe15ti5g11gxelx-sgcus": {
-      "delta_hash": "163c581bd759c0a116967eeea8fc5e1ffb1cfdb04cce31f2141113b8de089b4e",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 17,
-      "updated_at": "2026-11-14T20:27:37Z"
-    },
-    "dell:alienware:dell-alienware-ac1620": {
-      "delta_hash": "aa06ef52e4fe45596e965f5c4309b4a0106723286fb940b8adfd80c798da25d9",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 21,
-      "updated_at": "2026-11-14T20:27:37Z"
-    },
-    "dell:dell-latitude:3450": {
-      "delta_hash": "fc2eee7a791943cdec035b0e358727da92aff1e44184c512017174653e826948",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 20,
-      "updated_at": "2026-11-14T20:27:37Z"
-    },
-    "acer:nitro:anv15-51-767g": {
-      "delta_hash": "41340a19f2eb85116d422bf5f6588c7e9c17b2b1f2db09d078e480dc447a8d45",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:27:38Z"
-    },
-    "gigabyte:g5:kf5-2024": {
-      "delta_hash": "591169f74852e1aa68f57131e8032f0f8ce72aa7858ff2b02f080196046901d2",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 17,
-      "updated_at": "2026-11-14T20:27:43Z"
-    },
-    "gigabyte:gigabyte-g-series:g6x-9kg-43ae853sd": {
-      "delta_hash": "0bb4fd10ab1ae84c24e2aa7bb452f43a404c244d859f6413cb762dd906952d65",
+    "hp:hp:omnibook-5-flip-14-fp0023dx": {
+      "delta_hash": "c76d969a9334e788b8634bcce3971e2dda8a79f694a2b89d941236b3802269c7",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 18,
-      "updated_at": "2026-11-14T20:27:43Z"
-    },
-    "hp:victus:15-fa2317tx": {
-      "delta_hash": "88352e6941068a3a07462d0b906f4611ba08054d12b92d0d106399e071d8e3c2",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:43Z"
-    },
-    "hp:hp:14-fm0013dx": {
-      "delta_hash": "c531c7b175eba76a6ead023b636e237d64434b8b6fc7e689313dffed99381a1e",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 27,
-      "updated_at": "2026-11-14T20:27:43Z"
-    },
-    "gigabyte:g6:kf": {
-      "delta_hash": "a5ff281c4dd4bcf879737f70c3606351c4e541b9c994266bf2c45a1d2481c529",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 18,
-      "updated_at": "2026-11-14T20:27:43Z"
-    },
-    "hp:victus:15-fa2394tx": {
-      "delta_hash": "2b98386404dd8a3da3fde5749a59d73f8d38a9b6a033f9518abf67572dc28e3d",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:44Z"
-    },
-    "dell:latitude:dell-3510-core-i5-1135g7-4gb-1tb-hdd-mx350-2gb": {
-      "delta_hash": "bd0fbba0c997612c72732bfae6106b1ae2c65a30d20dab4048aa283f922dc1fd",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 18,
-      "updated_at": "2026-11-14T20:27:44Z"
-    },
-    "hp:victus:15-fa1018nia": {
-      "delta_hash": "bbb1b80fc3b938d1f1bea82d7a5c1c0db43b4e93d245f5fcf9163c49cebc0fc0",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:44Z"
-    },
-    "hp:victus:15-fa2025nia": {
-      "delta_hash": "635f8b935b98d35ced359bc75e5889086ce2cf614cca581993ab4958f940dbdc",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:44Z"
-    },
-    "hp:hp-essential:15-fd0531nia": {
-      "delta_hash": "adf6e86be197347a883cd35c519a09448abebc8390994fc79a94d37267a44c4d",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 18,
-      "updated_at": "2026-11-14T20:27:44Z"
-    },
-    "hp:victus:15-fa2787nr": {
-      "delta_hash": "7070892247f7d64a6991ebb10fee89b68b1fc5305c95b34b267b5c545aa3798b",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:49Z"
-    },
-    "hp:victus:15-fb3093dx": {
-      "delta_hash": "39428875eb859f722c45bc9a549b0347312f430166c68925d754428f4878f386",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:49Z"
-    },
-    "hp:victus:15-r0050nia": {
-      "delta_hash": "ccbb6d38d6d438349b0ced62b2a481ad2d43ee5fe228feb76f2adf53cf62f5e8",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:50Z"
-    },
-    "hp:hp-essential:15-fd1052ne": {
-      "delta_hash": "a765b7f77fe99c34c408eea93f36d5559c8fc898d817a5fb4f1cd9af4d311df8",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 18,
-      "updated_at": "2026-11-14T20:27:51Z"
-    },
-    "hp:omen-16:16-am0056ne": {
-      "delta_hash": "a04db7e4317095b2ed9270b2b0de5ddd05dba6be20a749459997bd14ce0e18d3",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:52Z"
-    },
-    "hp:envy-x360:hp-envy-x360-14-es1013dx-2-in-1-intel-core-5-120u": {
-      "delta_hash": "8ec261e5c32bc06c9f5bc17dc33860d5e1c3e19693cc3424b47e5455fcc34314",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:27:53Z"
-    },
-    "hp:omen:16-an008tx": {
-      "delta_hash": "ccf3fa7cfb7522e39f061fdebbb307fa13262d21ebc59c630828143d96453c0c",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:27:53Z"
-    },
-    "hp:omen:16-am0073dx": {
-      "delta_hash": "efc76c752999cb98f3ad7d22918388ec02141e2b0bf8e8f6ec1dd61bcb37147a",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 27,
-      "updated_at": "2026-11-14T20:27:53Z"
-    },
-    "hp:hp-essential:15-fd1063ne": {
-      "delta_hash": "7ecc935205a75a979c3927b770c599b875d5b589976d64cf3ecbb7913c20ee65",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:53Z"
-    },
-    "hp:hp-essential:15-fd2003ne": {
-      "delta_hash": "bb967c30d6d3aa500127f7c6055f4000d6258205695ec21be2c9a10223b84b87",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 18,
-      "updated_at": "2026-11-14T20:27:54Z"
-    },
-    "hp:hp:255r-g10": {
-      "delta_hash": "7719d189fdbaf083e83aef2ba2489bed17b68f646c5fd172e923057ac1af2b28",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 36,
-      "updated_at": "2026-11-14T20:27:55Z"
-    },
-    "hp:255:g8": {
-      "delta_hash": "b8d8c6c1948dc2673695f94f728d97e22d7ac3d47ad8795eabd8804027d56ba4",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 27,
-      "updated_at": "2026-11-14T20:27:55Z"
-    },
-    "hp:250:hp-250-g10": {
-      "delta_hash": "44c484cb26defb830e813f3e339c6fe060b7356f0343dd2d1b9f735552719789",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:57Z"
-    },
-    "hp:hp-omen-16-slim-16-am0001nia:hp-omen-16-slim-16-am0001nia": {
-      "delta_hash": "80efbfd7b9e609070e0dea69e7cde146e1e6790813aeb00c71e48afbaa2ac20b",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 8,
-      "updated_at": "2026-11-14T20:27:57Z"
-    },
-    "hp:victus:hp-victus-15-fa1014nia-801t6ea": {
-      "delta_hash": "c22aa2c29e73a501017c028ccd2dec3307687418fa171b72d76453a50f44f22a",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:58Z"
-    },
-    "hp:hp-essential:hp-laptop-15-fd1062ne": {
-      "delta_hash": "6e0276f3a2891d7b6c38016da524f663def725008e45980fc0df0c930d9c07cb",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 26,
-      "updated_at": "2026-11-14T20:27:58Z"
-    },
-    "hp:probook:hp-probook-4-g2i-16": {
-      "delta_hash": "f006a125095bf426dec973389562d785cf2b6cd408be82cdf9f21c20bc38491e",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:27:58Z"
-    },
-    "hp:victus:15": {
-      "delta_hash": "461ae476cca2abfd67f84efeccef13413f15fe6b6d9fda0e26b4834229d4c050",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:28:01Z"
-    },
-    "hp:victus:hp-victus-15-fa2352tx-gaming-laptop": {
-      "delta_hash": "90fcd6e97cbb83ce939205aa340150906abcfee9625bc2854d26b7abb56aae28",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:00Z"
+      "updated_at": "2026-12-07T14:25:06Z"
     },
     "hp:probook:460-g11": {
-      "delta_hash": "ed1093e89296ed4045596743b224f718ada61aa214aee9183390b93bff19a9c4",
+      "delta_hash": "ef17ff5e3cae47e5589037f5f7b1957f4c05ffba352da7dd15129edbb29bdee3",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 17,
-      "updated_at": "2026-11-14T20:28:00Z"
+      "updated_at": "2026-12-07T14:25:08Z"
     },
-    "hp:omen:max": {
-      "delta_hash": "a7894e2cc1ac2b568fc2a502bde513bcc7175d7c0960a1e53a6bc73d504a3617",
+    "hp:victus:15": {
+      "delta_hash": "07fc3afa621a012dcef8c577a0637df259e5a25e1c36eef74d91fb503c1ea7be",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 37,
-      "updated_at": "2026-11-14T20:28:02Z"
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:25:13Z"
     },
     "hp:victus:15-fa2013dx": {
-      "delta_hash": "d9997a6d14a458c897f422cf0eea56f95d1d4ef92a1692f8f33a81a8c220356d",
+      "delta_hash": "3ac6bd7c7565cdd9d49acf7f87b40d930ff9d8b307d6b680a55f949c73c8a94e",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:28:03Z"
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:25:16Z"
     },
     "hp:victus:16": {
-      "delta_hash": "ade0e31189fe3fd02b142affee30f0154640b03a53136f492eff8a71300a8c17",
+      "delta_hash": "60ee4d0a7a75c226744bf45deaf629689c4658f9aba77aba7fe004add3d79a85",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:28:05Z"
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T14:25:17Z"
     },
     "hp:victus:16-r0051ne": {
-      "delta_hash": "7bb8efe41e2db27d1e3491456234672ecfe35b55818fd4665e003a68c3b3308a",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:28:04Z"
-    },
-    "hp:victus:16-r1048ne": {
-      "delta_hash": "63ac4d217f414ca552fe99be92f0f426ca63f33125930c20edbe5ad1b3723b83",
+      "delta_hash": "99f4031ae9d3200af5af89f9f4c82aa27eea790aff4c7f2f59aa3b30c250c2ce",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:05Z"
+      "updated_at": "2026-12-07T14:25:21Z"
     },
     "hp:victus:gaming-laptop-16-r1011nia": {
-      "delta_hash": "6c2397c5c47aa49854a9820957d3f49f94edde1c5960177dbe8208ffa9c03a38",
+      "delta_hash": "5c51388011505470d06e1bba0102b68211ddb7c8da57a31bbf8ac14cebea73c3",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:06Z"
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:25:22Z"
     },
-    "lenovo:loq:15arp10e": {
-      "delta_hash": "1092a1b54dcb3e87be18e33ab9a662ac66d46394e59fe514564919c3b8c4b914",
+    "hp:victus:16-r1048ne": {
+      "delta_hash": "b97681291bc8abea7412b49b57e55b8c2f4c4d431bfa94ac2a8dfa673fb86d3f",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 20,
-      "updated_at": "2026-11-14T20:28:09Z"
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:25:22Z"
     },
     "hp:hp-essential:laptop-hp-15-gw0054nia": {
-      "delta_hash": "2e6959ef4edeb6abd85a55370e44ab5ec291186398a20c8526ef0421531bda8e",
+      "delta_hash": "21dbaa2d1e9986fc01638a58d7aa0df69d97d8ec9260c63d163fea034c22273f",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:12Z"
-    },
-    "hp:ultra-7:fd1062ne": {
-      "delta_hash": "7c7668afb8a329a0155619e3b52abb422e34debb5aca76492d2afa725b9315d5",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:12Z"
+      "updated_at": "2026-12-07T14:25:23Z"
     },
     "lenovo:thinkpad:21srs1c500": {
-      "delta_hash": "6ce6b62144a8501b96edaec1d16e040addc1125901d8d66d462f035524538dd0",
+      "delta_hash": "b73c840004da1f90bae58c6af42e5298ab99275eb1feb32567ad65a2176363e1",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:28:12Z"
+      "evidence_count": 3,
+      "updated_at": "2026-12-07T14:25:26Z"
     },
-    "lenovo:ideapad-slim:82x700hblk": {
-      "delta_hash": "0dc7ba75649637d17755a77766e6de6ab15e040be27698da9be4f6ee0b3a0067",
+    "lenovo:loq:15arp10e": {
+      "delta_hash": "71ea8d62bd406ac1a4ccc40b9261c439dce11890ab246929731b36bb098556b8",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 20,
-      "updated_at": "2026-11-14T20:28:12Z"
-    },
-    "lenovo:ideapad:83ug002qed": {
-      "delta_hash": "bb02cacc9c624fb591f5f39e89581ebd89b79015c050dbb2566e1abc9210c898",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:28:12Z"
-    },
-    "lenovo:legion:83m0005xed": {
-      "delta_hash": "69d9b30c2e59ff6f7b6a2d09a4e872fc9b783bfcd736d5cc08c6f0f0a49f2738",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 36,
-      "updated_at": "2026-11-14T20:28:12Z"
+      "updated_at": "2026-12-07T14:25:27Z"
     },
     "lenovo:thinkpad:21nss29y00": {
-      "delta_hash": "9847cf3a1f4427d8718f4f3b2bd5650d1ab968e4c1362838782f4407e55c5f80",
+      "delta_hash": "fb8f3a92d1dbdc9a5087385390c5036e13b8a0cc3b19dde7ed2920a6693c9f6a",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:28:12Z"
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:25:28Z"
     },
-    "lenovo:loq:83sl001med": {
-      "delta_hash": "8cfbf1f682e23239c23a98d552b23a27a477f40ab6287eb8136e0ce4cea0562b",
+    "lenovo:thinkpad:21u20032gr": {
+      "delta_hash": "04ae03aced4751e5656471d7c00f2d2c48971c8088f1de1086bb311f8a84fafa",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 20,
-      "updated_at": "2026-11-14T20:28:12Z"
+      "updated_at": "2026-12-07T14:25:28Z"
     },
-    "lenovo:ideapad-slim:83ur003yed": {
-      "delta_hash": "f3a294640ae7b3fbc4ded15044eafb1a1c30acdb31931a0365cec2c85d600cab",
+    "lenovo:ideapad-slim:82x700hblk": {
+      "delta_hash": "573275511e5c9d2411e183ad840ba9bc3586e9cda3cb7024ac6f706eae67c969",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:16Z"
+      "evidence_count": 17,
+      "updated_at": "2026-12-07T14:25:32Z"
+    },
+    "lenovo:legion:83m0005xed": {
+      "delta_hash": "c501c3fd78d2ad94608b8764b69a55efdf4a55f4377e442a6eca9034f90ffe8b",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 20,
+      "updated_at": "2026-12-07T14:25:33Z"
+    },
+    "lenovo:ideapad:83ug002qed": {
+      "delta_hash": "252288b3028925f4f2f4f96891c9c57688513a7b46fba9e3f41090fe59bbefaa",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 17,
+      "updated_at": "2026-12-07T14:25:34Z"
     },
     "lenovo:loq-essential:83s000c2in": {
-      "delta_hash": "1e91a419aa7d49f59f38f08f0c4c017ebc1a59631c5a91cfa928e99d4d2cc935",
+      "delta_hash": "f4d56304245cea594afc9eeb373d3183be618ecb1d4c52e7948423faf9932c38",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 17,
+      "updated_at": "2026-12-07T14:25:34Z"
+    },
+    "lenovo:loq:83sl001med": {
+      "delta_hash": "92b355af2dc0ca9f608cf9ebf646ad94a2ad7f5e7525d4aeb26f5919b11f77e0",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:16Z"
-    },
-    "lenovo:lenovo:flex-5-14iau7": {
-      "delta_hash": "0af50fe209aa861015cf45ef49152bb9aabfce94aa3d0ab5f5437f1fc78d01ad",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 27,
-      "updated_at": "2026-11-14T20:28:19Z"
-    },
-    "lenovo:ideapad:gaming-3": {
-      "delta_hash": "2e2dd4d349cc77cc3cda3277c707f600b9bbf77e4af31ef64e00880b8b3c3acf",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 21,
-      "updated_at": "2026-11-14T20:28:19Z"
-    },
-    "lenovo:loq-15arp9:loq-15arp9": {
-      "delta_hash": "221054181a0a7c16c88633d211441d0f21297791fb491d8668ac73bc5da1cfcc",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:23Z"
-    },
-    "lenovo:legion-pro:lenovo-legion-pro-5-16iax10-83f3004fed": {
-      "delta_hash": "33e581a1e8f005d7424d74fc902b5988dd2fdef494a08bfcf0e7563f446f1ad9",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:23Z"
-    },
-    "lenovo:ideapad:5-2-in-1": {
-      "delta_hash": "e2bc448bea3554b6d4b7240c972b35ed1fdedee11d8bbee55e2e192ebb7bf894",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 21,
-      "updated_at": "2026-11-14T20:28:23Z"
+      "updated_at": "2026-12-07T14:25:38Z"
     },
     "lenovo:loq:15ahp10": {
-      "delta_hash": "9b6a0bb02efafadf5e6b41ec9b64db686855bea1734aef47e65e04d7d5f52903",
+      "delta_hash": "0c219b01809cb7a5d8e462abf86f66efd88591773eea092ef0bbe412627a2fbb",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 20,
-      "updated_at": "2026-11-14T20:28:23Z"
+      "updated_at": "2026-12-07T14:25:39Z"
     },
-    "lenovo:yoga:7": {
-      "delta_hash": "4acfb4d77603ad48e740b7d45b79de46fbcea691ee7ed723add04e05eaede2ff",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 26,
-      "updated_at": "2026-11-14T20:28:24Z"
-    },
-    "msi:cyborg:msi-laptop-cyborg-15-a2rve-2274eg": {
-      "delta_hash": "bc273cdcd06f8d9eed6343fd67a6c8ce1c1dda25f6dfae9330959252fd2a7238",
+    "lenovo:ideapad:5-2-in-1": {
+      "delta_hash": "d480b77c068accdca11dedeed8e5017a421f13eeabb099eaa96b5bdf75051b53",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:24Z"
+      "updated_at": "2026-12-07T14:25:40Z"
+    },
+    "lenovo:ideapad:gaming-3": {
+      "delta_hash": "38eedd4f76f28351e60f30f9e53dc359273ab4c6b662e9e874ccb8507dc751a5",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:25:40Z"
+    },
+    "lenovo:loq-15arp9:loq-15arp9": {
+      "delta_hash": "8266d915d9ee5c4f71bd86411c018063804bb52016c6af8f0a1780f0c54d8aa9",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:25:43Z"
     },
     "lenovo:loq:15iax9": {
-      "delta_hash": "0b1141e74555d8b66d6f0e9eb3d07ca00dab0f21ca4c8d29ae2975cca3a5df07",
+      "delta_hash": "bf817571b5a74bd634aa15669771bfa87aed739895ed0ae9d84f71e30c53893c",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:25:45Z"
+    },
+    "lenovo:legion:5-16irx9": {
+      "delta_hash": "ad9432be61d0edc1cc64916c9d6705f0a7e4ac91b035c70549c98b53a5eea531",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 20,
-      "updated_at": "2026-11-14T20:28:24Z"
+      "updated_at": "2026-12-07T14:25:45Z"
+    },
+    "lenovo:legion-pro:lenovo-legion-pro-5-16iax10-83f3004fed": {
+      "delta_hash": "3359372c165c7d2168bc58a00c3a1ae0a7de5b5e868d1ae3d6ba4b3e3d941f9f",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:25:46Z"
+    },
+    "lenovo:yoga:7": {
+      "delta_hash": "5b3f120391f70d66f5b2f278cf5ae9b0944aa638f03b5e0272f4818419c8d265",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 21,
+      "updated_at": "2026-12-07T14:25:48Z"
     },
     "msi:vector-16-hx-ai:a2xwig": {
-      "delta_hash": "c4ad02f10c4589549e07dbf8d940e004989d4dcba53f3b1d07ce0fae6ae50d98",
+      "delta_hash": "c546442abae78c8e2699e5e2a80def67446288675ad175a9b3f2a86cf0b59df6",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:25Z"
+      "updated_at": "2026-12-07T14:25:50Z"
     },
     "msi:crosshair:16-hx-ai-d2xwgkg-271ng": {
-      "delta_hash": "b7d2d2553a681d6cdfca72d3b305a1c957926ea4b800c1817573de4e650898d6",
+      "delta_hash": "6f17e32a96175950562c9d614f8b5d407bfe91ac042a77a7b76ca021dc2ff394",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:25Z"
+      "updated_at": "2026-12-07T14:25:51Z"
     },
-    "msi:modern:15-f1mg": {
-      "delta_hash": "c82b67adb66fc3713143fa7e8c1f014d272c415305080172cd950fe6cf06595a",
+    "msi:prestige:msi-prestige-13-ai-evo-a1mg": {
+      "delta_hash": "52e40d91c21e0c293df1e648eda139ee9f40011d1057f2a05d66d5d097bd02a5",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:25Z"
+      "updated_at": "2026-12-07T14:25:53Z"
+    },
+    "msi:cyborg:msi-laptop-cyborg-15-a2rve-2274eg": {
+      "delta_hash": "f05bfb1255a9cf2c4c071648487d0d624ff17be47bce05eb1cd499d639e34acb",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 19,
+      "updated_at": "2026-12-07T14:25:53Z"
     },
     "msi:thin:msi-thin-15-b13ve": {
-      "delta_hash": "716ee9fd87f76889dd85a8c48b2f89e5462925656db3dea7e26e62ad1154636f",
+      "delta_hash": "e1ea2b32962c23ebe5f401829f6c98f0eed0b31722d23bd2ae156775edc1704c",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:25:55Z"
+    },
+    "msi:modern:15-f1mg": {
+      "delta_hash": "7c66b91b8c6bdcbf9ef7d85d0f13fcea746880603e98dfbc83b9b89dfde1763e",
+      "model_used": "claude-haiku-5.5",
+      "path_taken": "primary",
+      "evidence_count": 18,
+      "updated_at": "2026-12-07T14:25:56Z"
+    },
+    "msi:prestige:14": {
+      "delta_hash": "f513eb4e4b9d928f6386c0c405f0e157f905dd98a649619ec8a0c9852022aa41",
       "model_used": "claude-haiku-5.5",
       "path_taken": "primary",
       "evidence_count": 19,
-      "updated_at": "2026-11-14T20:28:26Z"
-    },
-    "lenovo:legion:5-16irx9": {
-      "delta_hash": "03e95422e327b95c5563d99e76762bfdef326a58e9212ae11ee4b715ced65b00",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 28,
-      "updated_at": "2026-11-14T20:28:26Z"
-    },
-    "msi:prestige:14": {
-      "delta_hash": "c3a807d213278300fc2d5fbedcc7c8c9af2cf6acf2daca34e319fc4740827c6d",
-      "model_used": "claude-haiku-5.5",
-      "path_taken": "primary",
-      "evidence_count": 22,
-      "updated_at": "2026-11-14T20:28:29Z"
+      "updated_at": "2026-12-07T14:25:58Z"
     }
   },
   "schema_version": "v2_yt_pipeline"
