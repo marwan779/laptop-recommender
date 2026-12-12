@@ -1,3 +1,4 @@
+
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -24,7 +25,7 @@ from app.services.price_sync_service import PriceSyncService
 configure_logging()
 logger = get_logger("catalog.main")
 
-
+# test release 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("Starting %s in %s mode", settings.service_name, settings.environment)
