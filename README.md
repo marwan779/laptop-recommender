@@ -721,6 +721,8 @@ laptop-recommender/
 
   To enable Google sign-in, set `GOOGLE_CLIENT_ID` as a GitHub Actions repository variable before publishing the frontend image. Set the same ID in the VM's root `.env` for the users service.
 
+- For release-driven VM rollouts and GitHub callbacks, see [VM release delivery](Docs/VM_DELIVERY.md).
+
 - For a local build, add `-f docker-compose-local.yml` to the database commands below. Start the full stack with `docker compose -f docker-compose-local.yml up -d --build`.
 
 ### 3. Full-Stack Deployment with Docker Compose
