@@ -2,7 +2,6 @@ from functools import lru_cache
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# test -release
 class EmailSettings(BaseSettings):
     """Configuration for scraper-service email notification publishing."""
 
@@ -12,7 +11,7 @@ class EmailSettings(BaseSettings):
         extra="ignore",
     )
 
-    # Comma-separated list of recipient emails, or a single email string
+    # Comma-separated list of recipient emails, or a one single email string
     report_recipients: str = ""
 
     # Global master switch (disabled by default in favor of Slack webhook alerts)
