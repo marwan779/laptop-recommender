@@ -1,0 +1,54 @@
+name: Publish Lapick prereleases
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'services/catalog-service/**'
+      - 'services/ai-recommender-service/**'
+      - 'services/users-service/**'
+      - 'services/notifications-service/**'
+      - 'services/scraper-service/**'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - 'scripts/ci/**'
+      - 'docker-compose*.yml'
+      - 'docker/**'
+      - 'nginx/**'
+      - 'dockerfile_security.rego'
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Select services to publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      services: ${{ steps.select.outputs.services }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: select
+        env:
+          PUSH_BASE_SHA: ${{ github.event.before }}
+        run: python3 scripts/ci/select-services.py
+
+  publish:
+    needs: changes
+    if: needs.changes.outputs.services != '[]'
+    permissions:
+      contents: write
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
+    uses: ./.github/workflows/_release.yml
+    with:
+      service: ${{ matrix.service }}
+      directory: ${{ matrix.service == 'frontend' && 'frontend' || format('services/{0}', matrix.service) }}

@@ -147,11 +147,11 @@ async def test_redis_provider_fail_open_on_errors():
 
 
 @pytest.mark.asyncio
-async def test_middleware_caches_get_laptop_detail_and_sets_headers(db_session: AsyncSession):
+async def test_middleware_caches_get_laptop_detail_and_sets_headers(seeded_db_session: AsyncSession):
     """GET /api/v1/laptops/{id} returns MISS on 1st call and HIT on 2nd identical call."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
     app.state.cache = InMemoryCacheProvider(default_ttl_seconds=300)
@@ -162,15 +162,11 @@ async def test_middleware_caches_get_laptop_detail_and_sets_headers(db_session: 
         r1 = await client.get("/api/v1/laptops/laptop_msi_prestige_9s713q222261")
         assert r1.status_code == 200
         assert r1.headers.get("X-Cache") == "MISS"
-        assert "X-Cache-Key" in r1.headers
-        assert "X-Cache-Lookup-Time-Ms" in r1.headers
-        key_1 = r1.headers["X-Cache-Key"]
 
         # 2nd identical request -> HIT
         r2 = await client.get("/api/v1/laptops/laptop_msi_prestige_9s713q222261")
         assert r2.status_code == 200
         assert r2.headers.get("X-Cache") == "HIT"
-        assert r2.headers.get("X-Cache-Key") == key_1
         assert r2.json() == r1.json()
 
     app.dependency_overrides.clear()
@@ -178,14 +174,15 @@ async def test_middleware_caches_get_laptop_detail_and_sets_headers(db_session: 
 
 
 @pytest.mark.asyncio
-async def test_middleware_strict_100_percent_matching_on_post_recommendations(db_session: AsyncSession):
+async def test_middleware_strict_100_percent_matching_on_post_recommendations(seeded_db_session: AsyncSession):
     """Only 100% identical requests hit the same cache entry; any small change creates a new entry."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
-    app.state.cache = InMemoryCacheProvider(default_ttl_seconds=300)
+    cache = InMemoryCacheProvider(default_ttl_seconds=300)
+    app.state.cache = cache
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -199,7 +196,6 @@ async def test_middleware_strict_100_percent_matching_on_post_recommendations(db
         )
         assert resp1.status_code == 200
         assert resp1.headers["X-Cache"] == "MISS"
-        key_1 = resp1.headers["X-Cache-Key"]
 
         # 2. Second 100% identical request -> HIT on key_1
         resp2 = await client.post(
@@ -209,8 +205,8 @@ async def test_middleware_strict_100_percent_matching_on_post_recommendations(db
         )
         assert resp2.status_code == 200
         assert resp2.headers["X-Cache"] == "HIT"
-        assert resp2.headers["X-Cache-Key"] == key_1
         assert resp2.json() == resp1.json()
+        assert len(cache._store) == 1
 
         # 3. Small change in budget (50000 -> 50001) -> MISS, new entry key_2
         raw_payload_2 = b'{"budget": 50001, "persona": "student_and_office", "top_k": 3}'
@@ -221,8 +217,6 @@ async def test_middleware_strict_100_percent_matching_on_post_recommendations(db
         )
         assert resp3.status_code == 200
         assert resp3.headers["X-Cache"] == "MISS"
-        key_2 = resp3.headers["X-Cache-Key"]
-        assert key_2 != key_1
 
         # 4. Small change in key order -> MISS, new entry key_3
         raw_payload_3 = b'{"persona": "student_and_office", "budget": 50000, "top_k": 3}'
@@ -233,20 +227,18 @@ async def test_middleware_strict_100_percent_matching_on_post_recommendations(db
         )
         assert resp4.status_code == 200
         assert resp4.headers["X-Cache"] == "MISS"
-        key_3 = resp4.headers["X-Cache-Key"]
-        assert key_3 != key_1
-        assert key_3 != key_2
+        assert len(cache._store) == 3
 
     app.dependency_overrides.clear()
     app.state.cache = None
 
 
 @pytest.mark.asyncio
-async def test_middleware_does_not_cache_404_or_422_errors(db_session: AsyncSession):
+async def test_middleware_does_not_cache_404_or_422_errors(seeded_db_session: AsyncSession):
     """Error responses (404, 422) must never be stored in cache."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
     cache = InMemoryCacheProvider(default_ttl_seconds=300)
@@ -269,14 +261,15 @@ async def test_middleware_does_not_cache_404_or_422_errors(db_session: AsyncSess
 
 
 @pytest.mark.asyncio
-async def test_middleware_caches_get_laptop_price_history(db_session: AsyncSession):
+async def test_middleware_caches_get_laptop_price_history(seeded_db_session: AsyncSession):
     """GET /api/v1/laptops/{id}/price-history returns MISS on 1st call and HIT on 2nd identical call."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
-    app.state.cache = InMemoryCacheProvider(default_ttl_seconds=300)
+    cache = InMemoryCacheProvider(default_ttl_seconds=300)
+    app.state.cache = cache
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -284,22 +277,18 @@ async def test_middleware_caches_get_laptop_price_history(db_session: AsyncSessi
         r1 = await client.get("/api/v1/laptops/laptop_msi_prestige_9s713q222261/price-history?days=90")
         assert r1.status_code == 200
         assert r1.headers.get("X-Cache") == "MISS"
-        assert "X-Cache-Key" in r1.headers
-        assert r1.headers["X-Cache-Key"].startswith("catalog:price_history:")
-        key_1 = r1.headers["X-Cache-Key"]
 
         # 2nd identical request -> HIT
         r2 = await client.get("/api/v1/laptops/laptop_msi_prestige_9s713q222261/price-history?days=90")
         assert r2.status_code == 200
         assert r2.headers.get("X-Cache") == "HIT"
-        assert r2.headers.get("X-Cache-Key") == key_1
         assert r2.json() == r1.json()
 
         # Query with different days -> MISS (distinct cache key)
         r3 = await client.get("/api/v1/laptops/laptop_msi_prestige_9s713q222261/price-history?days=30")
         assert r3.status_code == 200
         assert r3.headers.get("X-Cache") == "MISS"
-        assert r3.headers["X-Cache-Key"] != key_1
+        assert len(cache._store) == 2
 
     app.dependency_overrides.clear()
     app.state.cache = None

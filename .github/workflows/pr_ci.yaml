@@ -1,0 +1,90 @@
+name: Pull Request CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Select changed services
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      services: ${{ steps.select.outputs.services }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: select
+        run: python3 scripts/ci/select-services.py
+
+  catalog-service:
+    name: Catalog CI
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'catalog-service')
+    uses: ./.github/workflows/_ci-python.yml
+    with:
+      service: catalog-service
+
+  scraper-service:
+    name: Scraper CI
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'scraper-service')
+    uses: ./.github/workflows/_ci-python.yml
+    with:
+      service: scraper-service
+
+  users-service:
+    name: Users CI
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'users-service')
+    uses: ./.github/workflows/_ci-dotnet.yml
+
+  frontend:
+    name: Frontend CI
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'frontend')
+    uses: ./.github/workflows/_ci-node.yml
+
+  ai-recommender-service:
+    name: AI Recommender CI
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'ai-recommender-service')
+    uses: ./.github/workflows/_ci-python.yml
+    with:
+      service: ai-recommender-service
+
+  notifications-service:
+    name: Notifications CI
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'notifications-service')
+    uses: ./.github/workflows/_ci-go.yml
+
+  pr_ci:
+    name: PR CI
+    if: always()
+    needs: [changes, catalog-service, scraper-service, users-service, frontend, ai-recommender-service, notifications-service]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check selected service jobs
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          SELECTED: ${{ needs.changes.outputs.services }}
+        run: |
+          jq -e --argjson selected "${SELECTED:-[]}" '
+            . as $jobs |
+            .changes.result == "success" and ($selected | length > 0) and
+            all($selected[]; $jobs[.].result == "success") and
+            all(to_entries[] | select(.key != "changes");
+                .key as $service |
+                .value.result == (if $selected | index($service) != null then "success" else "skipped" end))
+          ' <<< "$RESULTS"

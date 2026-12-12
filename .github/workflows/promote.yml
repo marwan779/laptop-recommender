@@ -1,0 +1,35 @@
+name: Promote a Lapick prerelease
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Service to promote
+        required: true
+        type: choice
+        options:
+          - scraper-service
+          - catalog-service
+          - ai-recommender-service
+          - users-service
+          - frontend
+          - notifications-service
+      prerelease:
+        description: GitHub prerelease tag for the selected service
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      packages: write
+      deployments: write
+    uses: ./.github/workflows/_production.yml
+    with:
+      service: ${{ inputs.service }}
+      prerelease: ${{ inputs.prerelease }}

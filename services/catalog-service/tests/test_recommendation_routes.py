@@ -37,11 +37,11 @@ async def test_recommendations_endpoint_missing_persona_fails():
 
 
 @pytest.mark.asyncio
-async def test_recommendations_endpoint_success(db_session: AsyncSession):
+async def test_recommendations_endpoint_success(seeded_db_session: AsyncSession):
     """Happy path with valid budget and persona returns 200 OK with ranked results and product URLs."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -80,11 +80,11 @@ async def test_recommendations_endpoint_success(db_session: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_recommendations_endpoint_arabic_prompt(db_session: AsyncSession):
+async def test_recommendations_endpoint_arabic_prompt(seeded_db_session: AsyncSession):
     """Free-text Arabic prompt extracts constraints (OLED) and applies dynamic boosts."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -112,11 +112,11 @@ async def test_recommendations_endpoint_arabic_prompt(db_session: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_recommendations_endpoint_multiple_personas_blending(db_session: AsyncSession):
-    """Passing a list of multiple personas blends criteria weights smoothly."""
+async def test_recommendations_endpoint_uses_first_persona_from_legacy_list(seeded_db_session: AsyncSession):
+    """A legacy persona list supplies its first entry when no persona is given."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -135,18 +135,24 @@ async def test_recommendations_endpoint_multiple_personas_blending(db_session: A
 
         assert len(data["results"]) > 0
         weights = data["effective_weights"]
-        assert weights["gpu_compute_score"] > 0.10
-        assert weights["cpu_score"] >= 0.15
+        explicit = await client.post(
+            "/api/v1/recommendations",
+            json={"max_budget_egp": 80000.0, "persona": "gaming", "top_k": 5},
+        )
+        assert explicit.status_code == 200
+        assert data["persona"] == explicit.json()["persona"]
+        assert weights == explicit.json()["effective_weights"]
+        assert sum(weights.values()) == pytest.approx(1.0, abs=0.01)
 
     app.dependency_overrides.clear()
 
 
 @pytest.mark.asyncio
-async def test_recommendations_endpoint_brand_filter(db_session: AsyncSession):
+async def test_recommendations_endpoint_brand_filter(seeded_db_session: AsyncSession):
     """Brand filter returns only candidate laptops from that brand."""
 
     async def override_get_db():
-        yield db_session
+        yield seeded_db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
