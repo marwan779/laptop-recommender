@@ -41,14 +41,11 @@ from app.schemas.orchestrator import ScrapeRequest, ScrapeResponse, ScrapeTarget
 from app.notifications.service import ScraperNotificationService
 from app.common.storage.base import IObjectStorageService
 from app.common.storage.factory import get_storage_service
-from app.core.sovereign_config import SovereignConfig
-from app.domain.catalog.sovereign_prompt import should_use_sovereign_pipeline
 from app.stores.compumarts import CompumartsStoreScraper
 from app.stores.elbadr import ElBadrStoreScraper
 from app.stores.sigma import SigmaComputerStoreScraper
 
 from app.pipeline.catalog_pipeline import GenericCatalogPipeline, setup_ai_fallback
-from app.pipeline.sovereign_pipeline import SovereignSmallBatchPipeline
 
 logger = get_logger("scraper.orchestrator")
 
@@ -92,8 +89,6 @@ class ScrapeOrchestrator:
         use_onnx: bool = True,
         no_audit: bool = False,
         audit_batch_size: int = 1,
-        sovereign_config: SovereignConfig | None = None,
-        sovereign_pipeline_factory: Any = None,
     ) -> None:
         self.engine = engine or ScraplingEngine()
         self.email_service = email_service or ScraperNotificationService()
@@ -104,8 +99,6 @@ class ScrapeOrchestrator:
         self.use_onnx = use_onnx
         self.no_audit = no_audit
         self.audit_batch_size = audit_batch_size
-        self.sovereign_config = sovereign_config
-        self.sovereign_pipeline_factory = sovereign_pipeline_factory
 
     # ── public API ──────────────────────────────────────────────────────
 
@@ -136,148 +129,24 @@ class ScrapeOrchestrator:
                 should_send_email=should_send_email,
             )
 
-        use_sovereign = False
-        has_custom_scrape_store = "_scrape_store" in self.__dict__
-        precombined_unified: Any = None
         out_dir = self._resolve_safe_output_dir(request.output_dir)
 
-        if store_tasks and request.level == 2 and not has_custom_scrape_store:
-            # Phase 1: Scrape Level 2 PDPs + run lightweight pre-combiner extraction (ZERO ONNX loaded).
-            staged_stores: list[tuple[str, Any, list[Any], ScrapeTargetResult, float]] = []
-            for _, key in store_tasks:
-                store_start = time.perf_counter()
-                scraper, products, err_result = self._crawl_store_for_level2(key, request)
-                if err_result is not None:
-                    results.append(err_result)
-                    self._persist_and_notify_target(
-                        err_result,
-                        "store",
-                        key,
-                        request,
-                        time.perf_counter() - store_start,
-                        should_upload_to_bucket=should_upload_to_bucket,
-                        should_send_email=should_send_email,
-                    )
-                    continue
-
-                lightweight_res = self._run_store_pipeline_and_build_result(
-                    key=key,
-                    store_scraper=scraper,
-                    products=products,
-                    req=request,
-                    use_ai_fallback=False,
-                    save_output=False,
-                )
-                staged_stores.append((key, scraper, products, lightweight_res, store_start))
-
-            # Phase 2: Run CatalogCombiner FIRST so overlapping multi-store listings deduplicate
-            # before evaluating the batch-size threshold.
-            from app.matching.combiner import CatalogCombiner
-
-            lightweight_targets = [res for _, _, _, res, _ in staged_stores if res.store_result is not None]
-            lightweight_catalogs = self._collect_store_catalogs(lightweight_targets, out_dir)
-            precombined_unified = (
-                CatalogCombiner().combine_catalogs(lightweight_catalogs) if lightweight_catalogs else None
-            )
-            combined_unique_count = precombined_unified.total_unique_laptops if precombined_unified is not None else 0
-
-            cfg = self.sovereign_config or SovereignConfig.from_env()
-            effective_mode = "legacy" if (self.no_audit and request.pipeline_mode == "auto") else request.pipeline_mode
-            use_sovereign = should_use_sovereign_pipeline(
-                level1_count=combined_unique_count,
-                threshold=cfg.batch_threshold,
-                has_key=cfg.has_configured_key(),
-                mode=effective_mode,
+        for _, key in store_tasks:
+            start_time = time.perf_counter()
+            result = self._scrape_store(key, request)
+            elapsed_time = time.perf_counter() - start_time
+            results.append(result)
+            self._persist_and_notify_target(
+                result,
+                "store",
+                key,
+                request,
+                elapsed_time,
+                should_upload_to_bucket=should_upload_to_bucket,
+                should_send_email=should_send_email,
             )
 
-            logger.info(
-                "[Orchestrator] Post-Combiner routing decision: combined_unique=%d, threshold=%d, mode=%s, selected=%s",
-                combined_unique_count,
-                cfg.batch_threshold,
-                effective_mode,
-                "PIPELINE_B_SOVEREIGN" if use_sovereign else "PIPELINE_A_LEGACY",
-            )
-
-            if use_sovereign:
-                # Pipeline B keeps lightweight sanitized store outputs (no ONNX ever loaded)
-                for key, _, _, res, store_start in staged_stores:
-                    output_file = self._output_path(request, f"store_{key}.json")
-                    if output_file and res.store_result is not None:
-                        self._save_json(res.store_result, output_file)
-                    results.append(res)
-                    self._persist_and_notify_target(
-                        res,
-                        "store",
-                        key,
-                        request,
-                        time.perf_counter() - store_start,
-                        should_upload_to_bucket=should_upload_to_bucket,
-                        should_send_email=should_send_email,
-                    )
-            else:
-                # Pipeline A: upgrade staged stores with ONNX/AI fallback (when enabled) using
-                # already-fetched PDP products (zero redundant store HTTP requests).
-                if self.ai_type != "none" and any(prods for _, _, prods, _, _ in staged_stores):
-                    upgraded_stores: list[ScrapeTargetResult] = []
-                    for key, scraper, products, _, store_start in staged_stores:
-                        full_res = self._run_store_pipeline_and_build_result(
-                            key=key,
-                            store_scraper=scraper,
-                            products=products,
-                            req=request,
-                            use_ai_fallback=True,
-                            save_output=True,
-                        )
-                        upgraded_stores.append(full_res)
-                        results.append(full_res)
-                        self._persist_and_notify_target(
-                            full_res,
-                            "store",
-                            key,
-                            request,
-                            time.perf_counter() - store_start,
-                            should_upload_to_bucket=should_upload_to_bucket,
-                            should_send_email=should_send_email,
-                        )
-                    upgraded_catalogs = self._collect_store_catalogs(
-                        [r for r in upgraded_stores if r.store_result is not None],
-                        out_dir,
-                    )
-                    precombined_unified = (
-                        CatalogCombiner().combine_catalogs(upgraded_catalogs) if upgraded_catalogs else None
-                    )
-                else:
-                    for key, _, _, res, store_start in staged_stores:
-                        output_file = self._output_path(request, f"store_{key}.json")
-                        if output_file and res.store_result is not None:
-                            self._save_json(res.store_result, output_file)
-                        results.append(res)
-                        self._persist_and_notify_target(
-                            res,
-                            "store",
-                            key,
-                            request,
-                            time.perf_counter() - store_start,
-                            should_upload_to_bucket=should_upload_to_bucket,
-                            should_send_email=should_send_email,
-                        )
-        else:
-            for _, key in store_tasks:
-                start_time = time.perf_counter()
-                result = self._scrape_store(key, request)
-                elapsed_time = time.perf_counter() - start_time
-                results.append(result)
-                self._persist_and_notify_target(
-                    result,
-                    "store",
-                    key,
-                    request,
-                    elapsed_time,
-                    should_upload_to_bucket=should_upload_to_bucket,
-                    should_send_email=should_send_email,
-                )
-
-        # Stage 2, 3 & 4: Multi-Store Unified Enrichment (Pipeline B vs Pipeline A)
+        # Stage 2, 3 & 4: Multi-Store Unified Enrichment (Icecat + ONNX/NuExtract pipeline)
         uploaded_key: str | None = None
         uploaded_bucket: str | None = None
         unified_total_laptops: int | None = None
@@ -286,11 +155,8 @@ class ScrapeOrchestrator:
         if store_targets and request.level == 2:
             store_catalogs = self._collect_store_catalogs(store_targets, out_dir)
 
-            if len(store_catalogs) >= 1 or precombined_unified is not None:
-                logger.info(
-                    "[Orchestrator] Running Stage 3/4 (%s)...",
-                    "SovereignEG Dual-Source Pipeline B" if use_sovereign else "Icecat Enrichment (Pipeline A)",
-                )
+            if len(store_catalogs) >= 1:
+                logger.info("[Orchestrator] Running Stage 3/4 (Icecat Enrichment)...")
                 with resilient_boundary(
                     category=ErrorCategory.DOM_PARSING,
                     source_component="matching.combiner",
@@ -299,19 +165,23 @@ class ScrapeOrchestrator:
                     from app.matching.combiner import CatalogCombiner
                     from app.pipeline.icecat.enricher import IcecatCatalogEnricher
 
-                    unified_catalog = precombined_unified or CatalogCombiner().combine_catalogs(store_catalogs)
-
-                    if use_sovereign:
-                        cfg = self.sovereign_config or SovereignConfig.from_env()
-                        sovereign_pipeline = (
-                            self.sovereign_pipeline_factory(cfg, out_dir)
-                            if self.sovereign_pipeline_factory is not None
-                            else SovereignSmallBatchPipeline(
-                                config=cfg,
-                                cache_path=out_dir / "sovereign_extract_cache.json",
-                            )
+                    unified_catalog = CatalogCombiner().combine_catalogs(store_catalogs)
+                    env_skip_icecat = os.getenv("SKIP_ICECAT_ENRICHMENT", "").strip().lower() in (
+                        "1",
+                        "true",
+                        "yes",
+                    )
+                    skip_icecat = request.skip_icecat or env_skip_icecat
+                    if skip_icecat:
+                        reason = (
+                            "request.skip_icecat=True"
+                            if request.skip_icecat
+                            else "SKIP_ICECAT_ENRICHMENT=true"
                         )
-                        unified_catalog = sovereign_pipeline.enrich_unified_catalog(unified_catalog, out_dir=out_dir)
+                        logger.info(
+                            "[Orchestrator] Skipping Stage 3/4 Icecat Enrichment (%s).",
+                            reason,
+                        )
                     else:
                         enricher = IcecatCatalogEnricher(
                             cache_path=out_dir / "icecat_specs_cache.json",
@@ -493,7 +363,7 @@ class ScrapeOrchestrator:
             brand_result=catalog,
         )
 
-    # ── store dispatch helpers (Pipeline A + Pipeline B) ─────────────────
+    # ── store dispatch helpers ─────────────────────────────────────────────
 
     def _persist_and_notify_target(
         self,
@@ -552,50 +422,6 @@ class ScrapeOrchestrator:
                         except Exception as disk_exc:
                             logger.warning("[Orchestrator] Failed to load cached store '%s': %s", cand_path, disk_exc)
         return store_catalogs
-
-    def _crawl_store_for_level2(
-        self,
-        key: str,
-        req: ScrapeRequest,
-    ) -> tuple[Any, list[Any], ScrapeTargetResult | None]:
-        """Execute store-level Level-2 PDP crawl for one store target before post-combiner routing."""
-        try:
-            store_scraper = get_store_scraper(key, self.engine)
-        except ValueError as exc:
-            return (
-                None,
-                [],
-                ScrapeTargetResult(
-                    target_type="store",
-                    target_key=key,
-                    target_name=key,
-                    level=req.level,
-                    items_scraped=0,
-                    error=str(exc),
-                ),
-            )
-
-        try:
-            products = store_scraper.scrape_catalog(
-                level=2,
-                until_model=req.until_model,
-                max_pages=req.max_pages,
-                limit=req.limit,
-            )
-            return store_scraper, list(products or []), None
-        except Exception as exc:
-            return (
-                store_scraper,
-                [],
-                ScrapeTargetResult(
-                    target_type="store",
-                    target_key=key,
-                    target_name=getattr(store_scraper, "store_name", key),
-                    level=req.level,
-                    items_scraped=0,
-                    error=str(exc),
-                ),
-            )
 
     def _run_store_pipeline_and_build_result(
         self,
