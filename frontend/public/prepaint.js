@@ -1,3 +1,4 @@
+// comment for test
 // Pre-paint theme/lang restore: prevents any light/dark, title, or RTL flash.
 (function () {
   try {
