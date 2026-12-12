@@ -1,9 +1,18 @@
 from functools import lru_cache
+import os
 from pathlib import Path
 from typing import Any
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_AMBIENT_AWS_AUTH_ENV_VARS = (
+    "AWS_WEB_IDENTITY_TOKEN_FILE",
+    "AWS_ROLE_ARN",
+    "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI",
+    "AWS_CONTAINER_CREDENTIALS_FULL_URI",
+    "AWS_PROFILE",
+)
 
 
 class StorageSettings(BaseSettings):
@@ -45,11 +54,12 @@ class StorageSettings(BaseSettings):
 
     @property
     def is_configured(self) -> bool:
-        """Return True if bucket and credentials (or custom local endpoint) are present."""
+        """Return True if bucket and credentials, local endpoint, or ambient AWS IAM auth are present."""
         has_bucket = bool(self.aws_s3_bucket.strip())
         has_credentials = bool(self.aws_access_key_id.strip() and self.aws_secret_access_key.strip())
         is_local_endpoint = bool(self.aws_s3_endpoint_url and self.aws_s3_endpoint_url.strip())
-        return has_bucket and (has_credentials or is_local_endpoint)
+        has_ambient_aws_auth = any(os.environ.get(var, "").strip() for var in _AMBIENT_AWS_AUTH_ENV_VARS)
+        return has_bucket and (has_credentials or is_local_endpoint or has_ambient_aws_auth)
 
 
 @lru_cache(maxsize=1)
