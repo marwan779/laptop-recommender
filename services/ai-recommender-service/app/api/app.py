@@ -17,7 +17,7 @@ from app.services.messaging_consumer import AIRecommenderMessageConsumer
 configure_logging()
 logger = get_logger("ai_recommender.api.app")
 
-
+# test
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # 1. Warm up singleton Jina-v3 / ChromaDB recommendation pipeline
